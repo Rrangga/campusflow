@@ -34,11 +34,16 @@ export function createTestApp(
 }
 
 const TABLES = [
+  'survey_prompts',
+  'survey_responses',
+  'surveys',
+  'assignment_targets',
   'notifications',
   'push_subscriptions',
   'agendas',
   'class_schedules',
   'tasks',
+  'assignments',
   'sessions',
   'users',
 ];

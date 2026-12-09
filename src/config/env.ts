@@ -38,6 +38,17 @@ export const envSchema = z.object({
     'VAPID_SUBJECT harus diawali mailto: atau https://',
   ),
   DEMO_PASSWORD: z.string().optional(),
+  /** Email (dipisah koma) yang otomatis menjadi admin saat app start dan saat mendaftar. */
+  ADMIN_EMAILS: z
+    .string()
+    .default('')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.email({ error: 'ADMIN_EMAILS harus berisi email yang valid, dipisah koma' }))),
   APP_VERSION: z.string().default(process.env.npm_package_version ?? '1.0.0'),
 });
 

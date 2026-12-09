@@ -5,15 +5,19 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   time,
   timestamp,
+  uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 const tz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 const createdAt = () => tz('created_at').notNull().defaultNow();
@@ -31,6 +35,15 @@ export const notificationKind = pgEnum('notification_kind', [
   'reminder_3h',
   'daily_digest',
   'test',
+  'assignment_new',
+]);
+export const userRole = pgEnum('user_role', ['student', 'admin']);
+export const assignmentTarget = pgEnum('assignment_target', ['all', 'class_group', 'study_program', 'users']);
+export const surveyPromptStatus = pgEnum('survey_prompt_status', [
+  'shown',
+  'snoozed',
+  'dismissed',
+  'completed',
 ]);
 
 export const users = pgTable(
@@ -50,6 +63,11 @@ export const users = pgTable(
     notify3h: boolean('notify_3h').notNull().default(true),
     notifyDailyDigest: boolean('notify_daily_digest').notNull().default(true),
     icsToken: varchar('ics_token', { length: 64 }).unique(),
+    role: userRole('role').notNull().default('student'),
+    /** Kelas (mis. IF-5A), disimpan uppercase + trim. */
+    classGroup: varchar('class_group', { length: 30 }),
+    /** false = tidak bisa login; sesinya dihapus. */
+    isActive: boolean('is_active').notNull().default(true),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -89,11 +107,16 @@ export const tasks = pgTable(
     priority: taskPriority('priority').notNull().default('medium'),
     status: taskStatus('status').notNull().default('todo'),
     completedAt: tz('completed_at'),
+    /** Diisi bila tugas berasal dari penugasan admin (read-only bagi mahasiswa kecuali status). */
+    assignmentId: uuid('assignment_id').references((): AnyPgColumn => assignments.id, {
+      onDelete: 'cascade',
+    }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     index('tasks_user_status_due_idx').on(t.userId, t.status, t.dueAt),
+    uniqueIndex('tasks_assignment_user_unique').on(t.assignmentId, t.userId),
     index('tasks_due_active_idx')
       .on(t.dueAt)
       .where(sql`${t.status} <> 'done'`),
@@ -182,6 +205,113 @@ export const notifications = pgTable(
   (t) => [index('notifications_user_created_idx').on(t.userId, t.createdAt)],
 );
 
+export const assignments = pgTable(
+  'assignments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    title: varchar('title', { length: 120 }).notNull(),
+    course: varchar('course', { length: 80 }).notNull(),
+    description: varchar('description', { length: 1000 }),
+    dueAt: tz('due_at').notNull(),
+    priority: taskPriority('priority').notNull().default('medium'),
+    targetType: assignmentTarget('target_type').notNull(),
+    targetValue: varchar('target_value', { length: 100 }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('assignments_due_idx').on(t.dueAt)],
+);
+
+/** Penerima eksplisit untuk penugasan bertarget `users`. */
+export const assignmentTargets = pgTable(
+  'assignment_targets',
+  {
+    assignmentId: uuid('assignment_id')
+      .notNull()
+      .references(() => assignments.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.assignmentId, t.userId] })],
+);
+
+export const surveys = pgTable(
+  'surveys',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    title: varchar('title', { length: 150 }).notNull(),
+    description: varchar('description', { length: 1000 }),
+    consentText: varchar('consent_text', { length: 2000 }).notNull(),
+    questions: jsonb('questions').$type<SurveyQuestion[]>().notNull().default([]),
+    delaySeconds: integer('delay_seconds').notNull().default(60),
+    isActive: boolean('is_active').notNull().default(false),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('surveys_single_active')
+      .on(t.isActive)
+      .where(sql`${t.isActive}`),
+    check('surveys_delay_range', sql`${t.delaySeconds} between 10 and 3600`),
+  ],
+);
+
+export const surveyResponses = pgTable(
+  'survey_responses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    surveyId: uuid('survey_id')
+      .notNull()
+      .references(() => surveys.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    answers: jsonb('answers').$type<SurveyAnswers>().notNull(),
+    consentAt: tz('consent_at').notNull(),
+    durationSeconds: integer('duration_seconds'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('survey_responses_survey_user_unique').on(t.surveyId, t.userId),
+    index('survey_responses_survey_created_idx').on(t.surveyId, t.createdAt),
+  ],
+);
+
+export const surveyPrompts = pgTable(
+  'survey_prompts',
+  {
+    surveyId: uuid('survey_id')
+      .notNull()
+      .references(() => surveys.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: surveyPromptStatus('status').notNull(),
+    shownCount: integer('shown_count').notNull().default(0),
+    snoozeUntil: tz('snooze_until'),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.surveyId, t.userId] })],
+);
+
+export type SurveyQuestionType = 'single' | 'multiple' | 'scale' | 'short_text' | 'long_text';
+export interface SurveyQuestion {
+  id: string;
+  type: SurveyQuestionType;
+  label: string;
+  required: boolean;
+  options?: string[];
+  scaleMin?: number;
+  scaleMax?: number;
+  minLabel?: string;
+  maxLabel?: string;
+}
+export type SurveyAnswerValue = string | string[] | number;
+export type SurveyAnswers = Record<string, SurveyAnswerValue>;
+
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
@@ -189,3 +319,7 @@ export type ClassSchedule = typeof classSchedules.$inferSelect;
 export type Agenda = typeof agendas.$inferSelect;
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 export type Notification = typeof notifications.$inferSelect;
+export type Assignment = typeof assignments.$inferSelect;
+export type Survey = typeof surveys.$inferSelect;
+export type SurveyResponse = typeof surveyResponses.$inferSelect;
+export type SurveyPrompt = typeof surveyPrompts.$inferSelect;

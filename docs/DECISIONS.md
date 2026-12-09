@@ -106,3 +106,8 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
 - **Keputusan:** `public/index.html` dimasukkan ke `.prettierignore`. Markup diturunkan dari `legacy/` dan whitespace antar elemen inline (mis. `Campus<b>Flow</b>`, label + ikon) memengaruhi tampilan; reformat HTML berisiko mengubah tampilan tanpa manfaat fungsional.
 - **Konsekuensi:** file itu dirapikan manual; semua file lain lulus `prettier --check`.
 
+
+## ADR-022 Sprint Admin: kolom kelas di user dan lingkungan dev terpisah dari produksi
+- **Konteks:** SPRINT_ADMIN §2 meminta `users.class_group` kecuali repo sudah punya kolom setara. Repo hanya punya `class_schedules.class_name` (kelas per jadwal kuliah, bisa berbeda per mata kuliah), bukan kelas mahasiswa. Selain itu folder repo ini sekarang juga dipakai sebagai deployment produksi (`compose.yaml` + tunnel, project `campusflow`).
+- **Keputusan:** Tambah `users.class_group varchar(30)` (uppercase + trim), `users.role` (`user_role`), `users.is_active`. Pengembangan/test memakai stack terpisah `docker compose -p campusflow-dev -f compose.yaml -f compose.dev.yaml` dengan override image `campusflow-app:dev` (file override di luar repo), sehingga volume, container, dan tag image produksi tidak tersentuh. Migrasi `0001_admin_assignments_surveys` diuji pada salinan DB lama (51 user, 45 tugas): data utuh, semua user menjadi `student` aktif.
+- **Konsekuensi:** Kelas di profil terpisah dari kolom "Kelas" pada jadwal kuliah. Deploy versi baru ke produksi dilakukan pemilik (`docker compose up -d --build`).
