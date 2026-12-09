@@ -447,3 +447,39 @@ body.dark .priority-high,body.dark .tab-count{background:#3a1d24;color:#ffb3bd}
 body.dark .focus-rank{background:#1d3762;color:#8eb3ff}
 body.dark .focus-score{background:#3b2a1d;color:#f2b27c}
 .welcome-row h1 #greeting{color:inherit}
+/* ===== Bottom navigation (HP) ===== */
+.bottom-nav{display:none}
+@media(max-width:780px){
+.bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(22,48,91,.06)}
+.bottom-link{border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:700;padding:5px 2px;border-radius:9px;min-height:48px}
+.bottom-link span{font-size:18px;line-height:1}
+.bottom-link.active{color:var(--blue);background:#edf3ff}
+body.dark .bottom-link.active{background:#1d3762;color:#8eb3ff}
+.main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+.page-title-row{flex-wrap:wrap}
+.welcome-row h1{font-size:24px}
+.task-item{flex-wrap:wrap}
+.task-content{flex-basis:calc(100% - 60px)}
+.task-meta{text-align:left;min-width:0;flex:1;display:flex;align-items:center;gap:8px;margin-left:40px}
+.task-meta b{margin-bottom:0}
+.task-item .task-actions{flex-direction:row;margin-left:auto}
+.task-actions button{min-width:34px;min-height:34px}
+.footer{padding-bottom:8px}
+.settings-grid{gap:12px}
+.chat-layout{max-width:100%}
+.modal{padding:10px;align-items:end}
+.modal-card{max-height:92vh;border-radius:15px 15px 12px 12px}
+}
+@media(max-width:430px){.task-meta small{display:block}
+.right-column{grid-template-columns:1fr}
+.date-chip{width:100%}
+}
+/* Cegah overflow horizontal: kolom grid boleh menyusut di bawah lebar konten */
+.calendar-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+.calendar-cell{min-width:0;overflow:hidden}
+@media(max-width:780px){.dashboard-grid,.calendar-layout,.profile-layout{grid-template-columns:minmax(0,1fr)}
+.right-column{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-width:430px){.right-column{grid-template-columns:minmax(0,1fr)}
+}

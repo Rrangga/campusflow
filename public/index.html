@@ -196,6 +196,9 @@
               <button class="btn primary" type="submit"><span data-label>Simpan password</span></button>
             </form>
           </section>
+          <section class="panel edit-profile" aria-labelledby="sessionHeading"><h3 id="sessionHeading">Sesi</h3><p class="muted">Keluar dari CampusFlow di perangkat ini.</p>
+            <button type="button" class="btn ghost" id="settingsLogoutBtn">Keluar dari perangkat ini</button>
+          </section>
           <section class="panel edit-profile danger-zone" aria-labelledby="delHeading"><h3 id="delHeading">Hapus akun</h3><p class="muted">Menghapus akun beserta seluruh tugas, jadwal, agenda, dan notifikasimu secara permanen. Tindakan ini tidak bisa dibatalkan.</p>
             <button type="button" class="btn danger" id="deleteAccountBtn">Hapus akun saya</button>
           </section>
@@ -204,6 +207,13 @@
 
       <footer class="footer">© 2026 CampusFlow <span>Asisten pengelolaan tugas dan jadwal akademik mahasiswa</span></footer>
     </main>
+    <nav class="bottom-nav" aria-label="Navigasi utama">
+      <button type="button" class="bottom-link" data-page="dashboard"><span aria-hidden="true">⌂</span>Beranda</button>
+      <button type="button" class="bottom-link" data-page="tasks"><span aria-hidden="true">▤</span>Tugas</button>
+      <button type="button" class="bottom-link" data-page="calendar"><span aria-hidden="true">▦</span>Kalender</button>
+      <button type="button" class="bottom-link" data-page="assistant"><span aria-hidden="true">✧</span>Asisten</button>
+      <button type="button" class="bottom-link" data-page="profile"><span aria-hidden="true">♙</span>Profil</button>
+    </nav>
   </div>
 
   <div id="taskModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card"><div class="modal-heading"><div><span class="eyebrow">CATAT PEKERJAANMU</span><h2 id="taskModalTitle">Tambah Tugas</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div>

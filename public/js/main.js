@@ -73,14 +73,16 @@ onUnauthorized(() => {
   if (state.user) signedOut('Sesi kamu berakhir. Silakan masuk lagi.');
 });
 
-$('#logoutBtn').addEventListener('click', async () => {
+async function logout() {
   try {
     await post('/auth/logout');
   } catch {
     /* tetap keluar di sisi klien */
   }
   signedOut('Kamu telah keluar.');
-});
+}
+$('#logoutBtn').addEventListener('click', logout);
+$('#settingsLogoutBtn').addEventListener('click', logout);
 
 // --- Boot ---
 async function boot() {
