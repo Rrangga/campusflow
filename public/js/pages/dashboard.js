@@ -3,6 +3,7 @@ import { navigate } from '../router.js';
 import { state } from '../state.js';
 import { emptyHTML, errorHTML, taskHTML } from '../tasks-ui.js';
 import { $, deadlineInfo, esc, formatClock, formatLongDate, greeting, on } from '../utils.js';
+import { initBanners, renderBanners } from './banners.js';
 import { renderDashboardNews } from './information.js';
 import { openTaskModal, refreshTaskCounts } from './tasks.js';
 
@@ -145,6 +146,7 @@ async function renderUnread() {
 export async function renderDashboard() {
   renderHeader();
   renderDashboardNews();
+  renderBanners();
   const [s] = await Promise.all([
     refreshTaskCounts(),
     renderTaskList(),
@@ -161,6 +163,7 @@ export async function renderDashboard() {
 }
 
 export function initDashboard() {
+  initBanners();
   on('notifications:unread', showUnread);
   $('#quickAddTask').addEventListener('click', () => {
     navigate('tasks');

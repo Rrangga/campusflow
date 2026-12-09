@@ -611,3 +611,15 @@ body.dark .notif-icon{background:#1d3762;color:#8eb3ff}
 .push-device-row small{display:block;font-size:9px;color:var(--muted);margin-top:3px}
 .push-none{font-size:10px;margin:0}
 body.dark .push-guide{background:#172540;border-color:#24344f}
+/* ===== Banner ajakan (Beranda) ===== */
+#dashboardBanners{display:grid;gap:10px;margin-bottom:16px}
+#dashboardBanners:empty{display:none}
+.cta-banner{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid #cfdcf8;border-left:4px solid #2463eb;border-radius:12px;padding:14px 16px}
+.cta-icon{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#edf3ff;color:#2865e4;font-size:18px}
+.cta-copy{flex:1;min-width:0}
+.cta-copy b{display:block;font-size:12px}
+.cta-copy p{margin:4px 0 0;font-size:10px;color:var(--muted);line-height:1.5}
+.cta-actions{display:flex;align-items:center;gap:10px;flex:none}
+body.dark .cta-banner{border-color:#24344f;border-left-color:#4d83f3}
+body.dark .cta-icon{background:#1d3762;color:#8eb3ff}
+@media(max-width:780px){.cta-banner{flex-wrap:wrap}.cta-actions{width:100%;justify-content:flex-end}}
