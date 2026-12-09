@@ -186,3 +186,31 @@ Rincian di `docs/DEPLOYMENT.md`.
 5. Opsional: `docker compose exec app node dist/db/seed-demo.js` untuk akun demo presentasi.
 6. Backup harian: `crontab -e` → `0 2 * * * cd /path/campusflow && ./scripts/backup.sh >> backups/backup.log 2>&1`, dan salin `backups/` ke luar VPS.
 7. Setelah stabil: pin image `cloudflared` ke versi tertentu; set `REGISTRATION_OPEN=false` bila pendaftaran ingin ditutup.
+
+## Sprint Admin — Penugasan & formulir responden (`docs/SPRINT_ADMIN.md`)
+
+- [x] **ADM-00** Baca kode; rencana pemetaan ke struktur repo
+- [ ] **ADM-01** Migrasi + schema Drizzle; `ADMIN_EMAILS` di `.env.example` + validasi env
+- [ ] **ADM-02** Role & akun: bootstrap `ADMIN_EMAILS`, CLI `user:role`, `requireAdmin`, blokir akun nonaktif, field Kelas, `role`/`classGroup` di respons
+- [ ] **ADM-03** Penugasan backend: preview, CRUD, fan-out, `syncAssignmentsForUser`, notifikasi `assignment_new`, ekspor CSV rekap
+- [ ] **ADM-04** Tugas dari admin read-only (API + UI label "Dari Admin · {nama}")
+- [ ] **ADM-05** Kerangka dashboard admin `#admin` (Ringkasan/Penugasan/Formulir/Pengguna), menu hanya untuk admin
+- [ ] **ADM-06** Tab Penugasan (daftar, buat dengan pemilih target + pratinjau, edit, hapus, rekap + CSV)
+- [ ] **ADM-07** Tab Pengguna (cari/filter, jadikan/cabut admin, nonaktifkan/aktifkan)
+- [ ] **ADM-08** Formulir backend (endpoint mahasiswa + admin, validasi, satu aktif, kunci, duplikat)
+- [ ] **ADM-09** Pembuat formulir + pratinjau
+- [ ] **ADM-10** Popup formulir mahasiswa (`survey-prompt.js`) + akses ulang dari Profil
+- [ ] **ADM-11** Hasil responden (statistik, ringkasan, tabel, detail, hapus, ekspor CSV biasa/anonim)
+- [ ] **ADM-12** Seed demo admin + smoke + dokumen
+
+### Rencana ADM-00 (pemetaan dokumen → repo)
+- **Lingkungan:** folder repo ini sekarang juga deployment produksi (`campusflow` + tunnel). Pengembangan & test memakai stack terpisah `docker compose -p campusflow-dev -f compose.yaml -f compose.dev.yaml` (volume sendiri, port 127.0.0.1:3000/5432) dengan image `campusflow-app:dev` agar image produksi `campusflow-app:latest` tidak tertimpa. Produksi tidak disentuh; deploy dilakukan pemilik.
+- **DB (`src/db/schema.ts`, migrasi `drizzle/0001_*`):** enum `user_role`, `assignment_target`, `survey_prompt_status`; kolom `users.role/class_group/is_active` (repo belum punya kelas di tingkat user — `class_schedules.class_name` per jadwal, tidak setara); `tasks.assignment_id` + unique `(assignment_id, user_id)`; tabel `assignments`, `assignment_targets`, `surveys` (partial unique index `is_active`), `survey_responses`, `survey_prompts`; nilai enum `notification_kind` `assignment_new`.
+- **Env (`src/config/env.ts`):** `ADMIN_EMAILS` opsional → daftar email lowercase.
+- **Auth/akun:** `requireAdmin` di `src/middleware/auth.ts`; akun nonaktif ditolak di `authenticate` (403 `ACCOUNT_DISABLED`) dan `validateSession` (sesi dihapus); `registerSchema`/`profileSchema` + `classGroup`; `toPublicUser` + `role`, `classGroup`; CLI `src/db/user-role.ts` (`npm run user:role`, di container `node dist/db/user-role.js`); bootstrap `ADMIN_EMAILS` di `server.ts`.
+- **Modul baru:** `src/modules/assignments/{schemas,service,routes}.ts` (admin + `syncAssignmentsForUser`), `src/modules/surveys/{schemas,service,routes,export}.ts` (endpoint mahasiswa `/api/survey/*` + admin `/api/admin/surveys/*`), `src/modules/admin/{routes,service}.ts` (stats, options, users). Router admin dipasang di `app.ts` dengan `requireAuth` + `requireAdmin` untuk seluruh `/admin`.
+- **Tugas:** `src/modules/tasks/service.ts` — `TaskDto.assignment`, aturan read-only (`ASSIGNED_TASK_READONLY`), nama admin pembuat diambil sekali per daftar.
+- **Notifikasi:** `assignment_new` memakai `notifications` + fungsi kirim push yang sudah ada di scheduler (diekspor sebagai `deliverNotifications`); push dikirim setelah commit.
+- **CSV:** `csv-stringify` (dependency baru, dicatat di DECISIONS), BOM + anti CSV-injection di helper bersama `src/lib/csv.ts`.
+- **Frontend:** halaman `#admin` (`public/js/pages/admin/*.js`, section `#page-admin` di `index.html`), menu Admin di sidebar & bottom-nav ber-`hidden` kecuali `role=admin`; router mengalihkan non-admin dari `#admin` ke Beranda; `public/js/survey-prompt.js` (popup) + modal formulir; field Kelas di daftar & profil; label "Dari Admin" di `tasks-ui.js`. Semua render data user lewat `esc()`/`textContent`, tanpa inline style/script (CSP).
+- **Test:** `tests/admin.test.ts`, `tests/assignments.test.ts`, `tests/surveys.test.ts`; `resetDb` ditambah tabel baru.
