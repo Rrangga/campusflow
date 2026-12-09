@@ -3,7 +3,7 @@ import { initModals } from './modal.js';
 import { initAssistant } from './pages/assistant.js';
 import { initAuth, showAuthScreen } from './pages/auth.js';
 import { initCalendar, renderCalendar } from './pages/calendar.js';
-import { renderDashboard } from './pages/dashboard.js';
+import { initDashboard, renderDashboard } from './pages/dashboard.js';
 import { initInformation, renderNews } from './pages/information.js';
 import { fillProfileForm, initProfile } from './pages/profile.js';
 import { initSettings, renderSettings } from './pages/settings.js';
@@ -55,6 +55,7 @@ onPage('profile', fillProfileForm);
 onPage('settings', renderSettings);
 
 initModals();
+initDashboard();
 initTasks();
 on('tasks:changed', () => refreshTaskCounts());
 initCalendar();

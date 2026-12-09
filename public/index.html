@@ -103,33 +103,33 @@
 
       <section id="page-dashboard" class="page active-page">
         <div class="welcome-row">
-          <div><span class="eyebrow">SELAMAT DATANG DI CAMPUSFLOW</span><h1><span id="greeting">Selamat datang</span>, <span id="welcomeName"></span>! <span class="wave">✦</span></h1><p class="muted">Siap menjalani hari yang lebih produktif? Ini ringkasan aktivitas akademikmu.</p></div>
-          <div class="date-chip"><span>◷</span><div><b id="todayDate">Rabu, 2 Desember 2026</b><small>Semester Ganjil 2026/2027</small></div></div>
+          <div><span class="eyebrow">SELAMAT DATANG DI CAMPUSFLOW</span><h1><span id="greeting">Selamat datang</span>, <span id="welcomeName"></span>! <span class="wave" aria-hidden="true">✦</span></h1><p class="muted">Ini ringkasan aktivitas akademikmu hari ini.</p></div>
+          <div class="date-chip"><span aria-hidden="true">◷</span><div><b id="todayDate"></b><small id="semesterChip"></small></div></div>
         </div>
         <div class="stats-grid">
-          <article class="stat-card"><div class="stat-top"><span>Total tugas aktif</span><span class="stat-icon blue">▤</span></div><strong id="statTasks">4</strong><small><i class="dot blue-dot"></i> Tugas belum selesai</small></article>
-          <article class="stat-card"><div class="stat-top"><span>Deadline terdekat</span><span class="stat-icon orange">◷</span></div><strong id="statDeadline">2 hari</strong><small>Algoritma & Pemrograman</small></article>
-          <article class="stat-card"><div class="stat-top"><span>Jadwal hari ini</span><span class="stat-icon teal">▦</span></div><strong>2 <small class="inline-small">kelas</small></strong><small>Selanjutnya pukul 10.00</small></article>
-          <article class="stat-card"><div class="stat-top"><span>Pengumuman baru</span><span class="stat-icon purple">▧</span></div><strong>3</strong><small><i class="dot green-dot"></i> Informasi kampus</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Total tugas aktif</span><span class="stat-icon blue" aria-hidden="true">▤</span></div><strong id="statTasks">–</strong><small id="statTasksSub"><i class="dot blue-dot"></i> Tugas belum selesai</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Deadline terdekat</span><span class="stat-icon orange" aria-hidden="true">◷</span></div><strong id="statDeadline">–</strong><small id="statDeadlineSub"></small></article>
+          <article class="stat-card"><div class="stat-top"><span>Jadwal hari ini</span><span class="stat-icon teal" aria-hidden="true">▦</span></div><strong id="statClasses">–</strong><small id="statClassesSub"></small></article>
+          <article class="stat-card"><div class="stat-top"><span>Notifikasi belum dibaca</span><span class="stat-icon purple" aria-hidden="true">♧</span></div><strong id="statUnread">–</strong><small id="statUnreadSub">Pengingat deadline</small></article>
         </div>
+
+        <div id="dashboardBanners"></div>
 
         <div class="dashboard-grid">
           <div class="main-column">
             <section class="ai-banner">
-              <div class="ai-glow">✦</div><div class="ai-banner-copy"><span class="eyebrow">CAMPUSFLOW INTELLIGENCE</span><h2>Halo! Ada yang bisa dibantu?</h2><p>Tanyakan jadwal, tugas, atau minta ringkasan pengumuman akademik.</p><div class="quick-prompts"><button data-prompt="Apa deadline tugas terdekat saya?">Deadline terdekat</button><button data-prompt="Ringkas pengumuman terbaru">Ringkas pengumuman</button><button data-prompt="Apa jadwal kuliah hari ini?">Jadwal hari ini</button></div></div><button class="ai-open" data-page="assistant">Buka AI Assistant ↗</button>
+              <div class="ai-glow" aria-hidden="true">✦</div><div class="ai-banner-copy"><span class="eyebrow">CAMPUSFLOW ASSISTANT</span><h2>Halo! Ada yang bisa dibantu?</h2><p>Tanyakan deadline, tugas minggu ini, atau jadwal kuliahmu.</p><div class="quick-prompts"><button type="button" data-prompt="Apa deadline tugas terdekat saya?">Deadline terdekat</button><button type="button" data-prompt="Tugas apa saja minggu ini?">Tugas minggu ini</button><button type="button" data-prompt="Apa jadwal kuliah hari ini?">Jadwal hari ini</button></div></div><button type="button" class="ai-open" data-page="assistant">Buka Asisten ↗</button>
             </section>
-            <div class="section-heading"><div><h2>Smart Deadline & Tugas</h2><p class="muted">Pantau progres tugasmu agar tidak terlewat.</p></div><button class="text-button" data-page="tasks">Lihat semua →</button></div>
+            <div class="section-heading"><div><h2>Smart Deadline &amp; Tugas</h2><p class="muted">Tugas aktif dengan deadline terdekat.</p></div><button type="button" class="text-button" data-page="tasks">Lihat semua →</button></div>
             <div id="dashboardTasks" class="task-list"></div>
-            <div class="section-heading schedule-heading"><div><h2>Jadwal Kuliah Hari Ini</h2><p class="muted">Rabu, 2 Desember 2026 · 2 kelas terjadwal</p></div><button class="text-button" data-page="calendar">Lihat kalender →</button></div>
-            <div class="class-list">
-              <article class="class-card"><div class="class-time">08.00<small>09.40</small></div><div class="class-color cyan"></div><div class="class-info"><b>Kecerdasan Buatan</b><span>IF-5A · Gedung A, Ruang 204</span><small>Dr. Siti Nurhaliza, M.Kom.</small></div><span class="class-status ongoing">Selesai</span></article>
-              <article class="class-card"><div class="class-time">10.00<small>11.40</small></div><div class="class-color violet"></div><div class="class-info"><b>Sistem Terdistribusi</b><span>IF-5A · Gedung B, Ruang 301</span><small>Ahmad Fauzi, M.T.</small></div><span class="class-status next">Berikutnya</span></article>
-            </div>
+            <div class="section-heading schedule-heading"><div><h2>Jadwal Kuliah Hari Ini</h2><p class="muted" id="todayClassesInfo"></p></div><button type="button" class="text-button" data-page="calendar">Lihat jadwal →</button></div>
+            <div class="class-list" id="todayClasses"></div>
           </div>
           <div class="right-column">
-            <section class="panel announcement-panel"><div class="panel-heading"><h3>Pengumuman Terbaru</h3><button class="text-button" data-page="information">Lihat semua</button></div><div id="dashboardNews"></div></section>
-            <section class="panel progress-panel"><div class="panel-heading"><h3>Produktivitas Belajar</h3><span class="soft-tag">Minggu ini</span></div><div class="progress-number">8<span>/12</span><small>tugas selesai</small></div><div class="progress-track"><i id="progressBar"></i></div><div class="progress-foot"><span>67% progres</span><b>Terus semangat!</b></div></section>
-            <section class="panel shortcut-panel"><div class="panel-heading"><h3>Akses Cepat</h3></div><button data-page="tasks"><span class="shortcut-icon">▤</span><span><b>Tambah tugas baru</b><small>Catat pekerjaan akademik</small></span><strong>→</strong></button><button data-page="calendar"><span class="shortcut-icon">▦</span><span><b>Kalender akademik</b><small>Lihat jadwal dan agenda</small></span><strong>→</strong></button><button data-page="profile"><span class="shortcut-icon">♙</span><span><b>Profil mahasiswa</b><small>Kelola data diri</small></span><strong>→</strong></button></section>
+            <section class="panel focus-panel" aria-labelledby="focusHeading"><div class="panel-heading"><h3 id="focusHeading">Fokus Hari Ini</h3><span class="soft-tag">Skor urgensi</span></div><div id="focusList"></div></section>
+            <section class="panel progress-panel" aria-labelledby="progressHeading"><div class="panel-heading"><h3 id="progressHeading">Produktivitas Belajar</h3><span class="soft-tag">7 hari terakhir</span></div><div id="progressBody"><div class="progress-number"><b id="progressDone">–</b><span id="progressTotal"></span><small>tugas selesai</small></div><div class="progress-track" role="progressbar" aria-labelledby="progressHeading" aria-valuemin="0" aria-valuemax="100" id="progressTrack"><i id="progressBar"></i></div><div class="progress-foot"><span id="progressPct"></span><b id="progressMsg"></b></div></div></section>
+            <section class="panel announcement-panel"><div class="panel-heading"><h3>Pengumuman Terbaru</h3><button type="button" class="text-button" data-page="information">Lihat semua</button></div><div id="dashboardNews"></div></section>
+            <section class="panel shortcut-panel"><div class="panel-heading"><h3>Akses Cepat</h3></div><button type="button" id="quickAddTask"><span class="shortcut-icon" aria-hidden="true">▤</span><span><b>Tambah tugas baru</b><small>Catat pekerjaan akademik</small></span><strong aria-hidden="true">→</strong></button><button type="button" data-page="calendar"><span class="shortcut-icon" aria-hidden="true">▦</span><span><b>Jadwal &amp; kalender</b><small>Kelas, ujian, dan deadline</small></span><strong aria-hidden="true">→</strong></button><button type="button" data-page="profile"><span class="shortcut-icon" aria-hidden="true">♙</span><span><b>Profil mahasiswa</b><small>Kelola data diri</small></span><strong aria-hidden="true">→</strong></button></section>
           </div>
         </div>
       </section>

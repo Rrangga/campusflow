@@ -432,3 +432,18 @@ body.dark .priority-medium{background:#3b321d;color:#e4d39b}
 body.dark .priority-high,body.dark .tab-count{background:#3a1d24;color:#ffb3bd}
 .list-divider{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:14px 2px 2px;font-weight:800}
 .list-divider span{font-weight:600}
+.focus-item{width:100%;display:flex;align-items:center;gap:10px;border:0;border-top:1px solid var(--line);background:transparent;padding:10px 0;text-align:left;color:var(--ink)}
+.focus-item:first-child{border-top:0;padding-top:0}
+.focus-rank{width:24px;height:24px;border-radius:8px;background:#edf3ff;color:#2e66df;display:grid;place-items:center;font-weight:800;font-size:11px;flex-shrink:0}
+.focus-copy{flex:1;min-width:0}
+.focus-copy b,.focus-copy small{display:block}
+.focus-copy b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.focus-copy small{font-size:9px;color:var(--muted);margin-top:3px}
+.focus-score{font-size:10px;font-weight:800;color:#df7b32;background:#fff0e5;border-radius:6px;padding:4px 6px}
+.class-color{background:var(--c,#3fb8c9)}
+.class-done{background:#eef1f6;color:#6b778c}
+.later{background:#eef1f6;color:#6b778c}
+.progress-number #progressTotal{font-size:14px;color:#a1aabb}
+body.dark .focus-rank{background:#1d3762;color:#8eb3ff}
+body.dark .focus-score{background:#3b2a1d;color:#f2b27c}
+.welcome-row h1 #greeting{color:inherit}
