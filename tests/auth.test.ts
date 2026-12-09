@@ -64,6 +64,12 @@ describe('POST /api/auth/register', () => {
     });
   });
 
+  it('body kosong → 400 (bukan 500)', async () => {
+    const res = await agentFor(app).post('/api/auth/register').send({});
+    expect(res.status).toBe(400);
+    expect(Object.keys(res.body.error.fields).sort()).toEqual(['email', 'name', 'nim', 'password']);
+  });
+
   it('password sama dengan NIM/email ditolak', async () => {
     const input = makeUserInput();
     const res = await agentFor(app)

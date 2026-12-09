@@ -60,6 +60,8 @@ export const registerSchema = z
     semester: semesterField,
   })
   .superRefine((v, ctx) => {
+    // Zod 4 tetap menjalankan refine walau kolom lain gagal: jaga tipe.
+    if (typeof v.password !== 'string') return;
     const pw = v.password.trim().toLowerCase();
     if (pw === v.email || pw === v.nim) {
       ctx.addIssue({
