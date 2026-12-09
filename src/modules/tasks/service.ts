@@ -5,6 +5,7 @@ import { AppError, notFound } from '../../lib/errors.js';
 import { topFocus } from '../../lib/priority.js';
 import { DAY_MS, addDays, startOfLocalDate } from '../../lib/time.js';
 import type { CreateTaskInput, ListTasksQuery, UpdateTaskInput } from './schemas.js';
+import { escapeLike } from '../../lib/sql.js';
 
 export const TASK_NOT_FOUND = 'Tugas tidak ditemukan.';
 export const ASSIGNED_READONLY_MESSAGE = 'Tugas dari admin tidak bisa diubah atau dihapus';
@@ -70,8 +71,6 @@ export function toTaskDto(t: Task, creators: Map<string, string | null> = new Ma
 
 /** Urutan standar: due_at asc, priority desc (high>medium>low), created_at asc. */
 export const TASK_ORDER = [asc(tasks.dueAt), desc(tasks.priority), asc(tasks.createdAt)];
-
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 /** Batas bawah/atas filter tanggal: 'YYYY-MM-DD' memakai hari lokal user (to = inklusif). */
 function boundary(value: string, tz: string, end: boolean): Date {

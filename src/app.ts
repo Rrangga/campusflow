@@ -14,6 +14,7 @@ import { createRateLimiters, defaultRateLimits, type RateLimitConfig } from './m
 import { adminGuard, adminRouter } from './modules/admin/routes.js';
 import { agendaRouter } from './modules/agenda/routes.js';
 import { assignmentsAdminRouter } from './modules/assignments/routes.js';
+import { surveyRouter, surveysAdminRouter } from './modules/surveys/routes.js';
 import { assistantRouter } from './modules/assistant/routes.js';
 import { authRouter } from './modules/auth/routes.js';
 import { calendarFeedRouter, calendarRouter } from './modules/calendar/routes.js';
@@ -119,10 +120,12 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   api.use(informationRouter());
   api.use(pushRouter(env, limiters));
   api.use(notificationsRouter());
+  api.use(surveyRouter());
   // Admin: guard dipasang sebelum semua route admin (lihat adminGuard).
   api.use(adminGuard());
   api.use(adminRouter());
   api.use(assignmentsAdminRouter());
+  api.use(surveysAdminRouter());
   // Khusus dev: JANGAN aktifkan di produksi (lihat ADR-014 / S4-09).
   if (env.DEV_ENDPOINTS) api.use(devRouter());
   app.use('/api', api);

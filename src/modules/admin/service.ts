@@ -28,11 +28,10 @@ import { AppError, notFound } from '../../lib/errors.js';
 import { DAY_MS } from '../../lib/time.js';
 import { syncAssignmentsSafely } from '../assignments/service.js';
 import { deleteUserSessions } from '../auth/session.js';
+import { escapeLike } from '../../lib/sql.js';
 
 export const USER_NOT_FOUND = 'Pengguna tidak ditemukan.';
 export const PAGE_SIZE = 20;
-
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 export interface AdminUserDto {
   id: string;
