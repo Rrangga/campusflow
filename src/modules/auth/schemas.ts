@@ -1,0 +1,86 @@
+import { z } from 'zod';
+
+const optionalText = (max: number, label: string) =>
+  z
+    .string({ error: `${label} harus berupa teks` })
+    .trim()
+    .max(max, `${label} maksimal ${max} karakter`)
+    .nullish()
+    .transform((v) => (v ? v : null));
+
+export const nameField = z
+  .string({ error: 'Nama wajib diisi' })
+  .trim()
+  .min(1, 'Nama wajib diisi')
+  .max(100, 'Nama maksimal 100 karakter');
+
+export const nimField = z
+  .string({ error: 'NIM wajib diisi' })
+  .trim()
+  .min(1, 'NIM wajib diisi')
+  .regex(/^\d{6,20}$/, 'NIM harus berupa 6–20 digit angka');
+
+export const emailField = z
+  .string({ error: 'Email wajib diisi' })
+  .trim()
+  .toLowerCase()
+  .min(1, 'Email wajib diisi')
+  .max(254, 'Email terlalu panjang')
+  .pipe(z.email({ error: 'Format email tidak valid' }));
+
+export const passwordField = z
+  .string({ error: 'Password wajib diisi' })
+  .min(8, 'Password minimal 8 karakter')
+  .max(128, 'Password maksimal 128 karakter');
+
+export const semesterField = z
+  .union([z.number(), z.string().trim()], { error: 'Semester harus angka 1–14' })
+  .nullish()
+  .transform((v, ctx) => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = typeof v === 'number' ? v : Number(v);
+    if (!Number.isInteger(n) || n < 1 || n > 14) {
+      ctx.addIssue({ code: 'custom', message: 'Semester harus angka 1–14' });
+      return z.NEVER;
+    }
+    return n;
+  });
+
+export const studyProgramField = optionalText(100, 'Program studi');
+export const facultyField = optionalText(100, 'Fakultas');
+export const universityField = optionalText(150, 'Universitas');
+
+export const registerSchema = z
+  .object({
+    name: nameField,
+    nim: nimField,
+    email: emailField,
+    password: passwordField,
+    studyProgram: studyProgramField,
+    semester: semesterField,
+  })
+  .superRefine((v, ctx) => {
+    const pw = v.password.trim().toLowerCase();
+    if (pw === v.email || pw === v.nim) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['password'],
+        message: 'Password tidak boleh sama dengan email atau NIM',
+      });
+    }
+  });
+
+export const loginSchema = z.object({
+  identifier: z
+    .string({ error: 'Email atau NIM wajib diisi' })
+    .trim()
+    .min(1, 'Email atau NIM wajib diisi')
+    .max(254, 'Email atau NIM terlalu panjang'),
+  password: z
+    .string({ error: 'Password wajib diisi' })
+    .min(1, 'Password wajib diisi')
+    .max(128, 'Password terlalu panjang'),
+});
+
+export type RegisterInput = z.output<typeof registerSchema>;
+export type LoginInput = z.output<typeof loginSchema>;

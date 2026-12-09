@@ -9,6 +9,9 @@ import type { Logger } from 'pino';
 import type { Env } from './config/env.js';
 import { logger as defaultLogger } from './lib/logger.js';
 import { apiNotFound, errorHandler } from './middleware/error.js';
+import { originCheck } from './middleware/origin-check.js';
+import { createRateLimiters, defaultRateLimits, type RateLimitConfig } from './middleware/rate-limit.js';
+import { authRouter } from './modules/auth/routes.js';
 import { healthRouter, metaRouter } from './modules/system/routes.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -18,6 +21,7 @@ export const PUBLIC_DIR = path.resolve(here, '..', 'public');
 export interface AppOptions {
   env: Env;
   logger?: Logger;
+  rateLimits?: Partial<RateLimitConfig>;
 }
 
 export const CSP_DIRECTIVES = {
@@ -37,8 +41,9 @@ export const CSP_DIRECTIVES = {
   upgradeInsecureRequests: null,
 };
 
-export function createApp({ env, logger = defaultLogger }: AppOptions): Express {
+export function createApp({ env, logger = defaultLogger, rateLimits }: AppOptions): Express {
   const app = express();
+  const limiters = createRateLimiters({ ...defaultRateLimits, ...rateLimits });
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.set('env', env.NODE_ENV);
@@ -70,7 +75,11 @@ export function createApp({ env, logger = defaultLogger }: AppOptions): Express 
       customLogLevel: (_req, res, err) =>
         err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
       serializers: {
-        req: (req: { method: string; url: string; id: unknown }) => ({ id: req.id, method: req.method, url: req.url }),
+        req: (req: { method: string; url: string; id: unknown }) => ({
+          id: req.id,
+          method: req.method,
+          url: req.url,
+        }),
       },
     }),
   );
@@ -79,7 +88,14 @@ export function createApp({ env, logger = defaultLogger }: AppOptions): Express 
 
   // --- API ---
   const api = express.Router();
+  api.use(limiters.api);
+  api.use(originCheck(env.APP_ORIGIN));
+  api.use((_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   api.use(metaRouter(env));
+  api.use(authRouter(env, limiters));
   app.use('/api', api);
   app.use('/api', apiNotFound);
 

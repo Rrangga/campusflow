@@ -3,6 +3,7 @@ import type { Express } from 'express';
 import request from 'supertest';
 import { parseEnv, setEnvForTesting, type Env } from '../src/config/env.js';
 import { createApp } from '../src/app.js';
+import type { RateLimitConfig } from '../src/middleware/rate-limit.js';
 import { getPool } from '../src/db/client.js';
 import { createLogger } from '../src/lib/logger.js';
 
@@ -13,11 +14,23 @@ export function testEnv(overrides: Partial<Record<keyof Env, string>> = {}): Env
   return parseEnv({ ...process.env, ...overrides });
 }
 
-/** Buat instance app untuk test (env bisa di-override per test). */
-export function createTestApp(overrides: Partial<Record<keyof Env, string>> = {}): Express {
+/** Limit longgar untuk test biasa (test rate limit memakai nilai default). */
+export const relaxedLimits: Partial<RateLimitConfig> = {
+  loginPerIp: 10_000,
+  loginPerIdentifier: 10_000,
+  registerPerIp: 10_000,
+  apiPerClient: 100_000,
+  pushTestPerUser: 10_000,
+};
+
+/** Buat instance app untuk test (env & rate limit bisa di-override per test). */
+export function createTestApp(
+  overrides: Partial<Record<keyof Env, string>> = {},
+  rateLimits: Partial<RateLimitConfig> = relaxedLimits,
+): Express {
   const env = testEnv(overrides);
   setEnvForTesting(env);
-  return createApp({ env, logger: createLogger('silent') });
+  return createApp({ env, logger: createLogger('silent'), rateLimits });
 }
 
 const TABLES = [
@@ -47,8 +60,12 @@ export interface TestUserInput {
   password: string;
 }
 
-export function makeUserInput(overrides: Partial<TestUserInput> = {}): TestUserInput {
-  const n = `${Date.now()}`.slice(-8) + String(randomInt(10, 99));
+let nimCounter = 0;
+
+export function makeUserInput(
+  overrides: Partial<TestUserInput> & Record<string, unknown> = {},
+): TestUserInput & Record<string, unknown> {
+  const n = String(randomInt(100_000_000, 999_999_999)) + String(nimCounter++).padStart(4, '0');
   return {
     name: 'Mahasiswa Uji',
     nim: n,
@@ -65,7 +82,10 @@ export interface LoggedInUser {
 }
 
 /** Daftarkan user baru lewat API dan kembalikan agent yang sudah login. */
-export async function createUser(app: Express, overrides: Partial<TestUserInput> = {}): Promise<LoggedInUser> {
+export async function createUser(
+  app: Express,
+  overrides: Partial<TestUserInput> & Record<string, unknown> = {},
+): Promise<LoggedInUser> {
   const input = makeUserInput(overrides);
   const agent = agentFor(app);
   const res = await agent.post('/api/auth/register').send(input);

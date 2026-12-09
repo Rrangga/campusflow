@@ -1,0 +1,89 @@
+import { createHash } from 'node:crypto';
+import type { Request, RequestHandler } from 'express';
+import { ipKeyGenerator, rateLimit, type Options } from 'express-rate-limit';
+import { SESSION_COOKIE } from '../modules/auth/session.js';
+
+export interface RateLimitConfig {
+  enabled: boolean;
+  loginPerIp: number;
+  loginPerIdentifier: number;
+  registerPerIp: number;
+  apiPerClient: number;
+  pushTestPerUser: number;
+}
+
+export const defaultRateLimits: RateLimitConfig = {
+  enabled: true,
+  loginPerIp: 10,
+  loginPerIdentifier: 5,
+  registerPerIp: 5,
+  apiPerClient: 300,
+  pushTestPerUser: 5,
+};
+
+/** IP klien: header CF-Connecting-IP dari Cloudflare Tunnel, fallback req.ip. */
+export function clientIp(req: Request): string {
+  const cf = req.get('cf-connecting-ip')?.trim();
+  return cf || req.ip || 'unknown';
+}
+
+const ipKey = (req: Request) => ipKeyGenerator(clientIp(req));
+
+const handler: Options['handler'] = (_req, res) => {
+  res.status(429).json({
+    error: { code: 'RATE_LIMITED', message: 'Terlalu banyak percobaan. Coba lagi beberapa saat lagi.' },
+  });
+};
+
+function limiter(enabled: boolean, opts: Partial<Options>): RequestHandler {
+  if (!enabled) return (_req, _res, next) => next();
+  return rateLimit({
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler,
+    validate: { trustProxy: false, xForwardedForHeader: false },
+    ...opts,
+  });
+}
+
+const MIN = 60 * 1000;
+
+export function createRateLimiters(cfg: RateLimitConfig) {
+  return {
+    loginIp: limiter(cfg.enabled, {
+      windowMs: 15 * MIN,
+      limit: cfg.loginPerIp,
+      keyGenerator: (req) => `login-ip:${ipKey(req)}`,
+      skipSuccessfulRequests: true,
+    }),
+    loginIdentifier: limiter(cfg.enabled, {
+      windowMs: 15 * MIN,
+      limit: cfg.loginPerIdentifier,
+      keyGenerator: (req) => {
+        const id = typeof req.body?.identifier === 'string' ? req.body.identifier.trim().toLowerCase() : '';
+        return `login-id:${id || ipKey(req)}`;
+      },
+      skipSuccessfulRequests: true,
+    }),
+    register: limiter(cfg.enabled, {
+      windowMs: 60 * MIN,
+      limit: cfg.registerPerIp,
+      keyGenerator: (req) => `register:${ipKey(req)}`,
+    }),
+    api: limiter(cfg.enabled, {
+      windowMs: 5 * MIN,
+      limit: cfg.apiPerClient,
+      keyGenerator: (req) => {
+        const token = req.cookies?.[SESSION_COOKIE] as string | undefined;
+        return token ? `api-s:${createHash('sha256').update(token).digest('hex')}` : `api-ip:${ipKey(req)}`;
+      },
+    }),
+    pushTest: limiter(cfg.enabled, {
+      windowMs: 60 * MIN,
+      limit: cfg.pushTestPerUser,
+      keyGenerator: (req) => `push-test:${req.user?.id ?? ipKey(req)}`,
+    }),
+  };
+}
+
+export type RateLimiters = ReturnType<typeof createRateLimiters>;
