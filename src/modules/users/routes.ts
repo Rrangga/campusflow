@@ -9,6 +9,7 @@ import { currentUser, requireAuth } from '../../middleware/auth.js';
 import { clearSessionCookie } from '../auth/cookies.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import {
+  classGroupField,
   facultyField,
   nameField,
   nimField,
@@ -29,6 +30,7 @@ const profileSchema = z
     faculty: facultyField.optional(),
     university: universityField.optional(),
     semester: semesterField.optional(),
+    classGroup: classGroupField.optional(),
   })
   .strict();
 

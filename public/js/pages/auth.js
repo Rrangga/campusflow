@@ -108,6 +108,7 @@ export function initAuth(callback) {
           password: regForm.elements.namedItem('password').value,
           studyProgram: fieldValue(regForm, 'studyProgram') || null,
           semester: semester ? Number(semester) : null,
+          classGroup: fieldValue(regForm, 'classGroup') || null,
         });
         onAuthenticated(user, true);
       } catch (err) {

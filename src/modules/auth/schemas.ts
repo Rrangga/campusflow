@@ -47,6 +47,18 @@ export const semesterField = z
   });
 
 export const studyProgramField = optionalText(100, 'Program studi');
+
+/** Kelas mahasiswa (mis. IF-5A): disimpan uppercase, spasi dirapikan. */
+export const classGroupField = z
+  .string({ error: 'Kelas harus berupa teks' })
+  .trim()
+  .max(30, 'Kelas maksimal 30 karakter')
+  .regex(
+    /^[\p{L}\p{N} ._/-]*$/u,
+    'Kelas hanya boleh berisi huruf, angka, spasi, titik, garis miring, atau tanda hubung',
+  )
+  .nullish()
+  .transform((v) => (v ? v.replace(/\s+/g, ' ').toUpperCase() : null));
 export const facultyField = optionalText(100, 'Fakultas');
 export const universityField = optionalText(150, 'Universitas');
 
@@ -58,6 +70,7 @@ export const registerSchema = z
     password: passwordField,
     studyProgram: studyProgramField,
     semester: semesterField,
+    classGroup: classGroupField,
   })
   .superRefine((v, ctx) => {
     // Zod 4 tetap menjalankan refine walau kolom lain gagal: jaga tipe.

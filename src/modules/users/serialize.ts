@@ -9,6 +9,8 @@ export interface PublicUser {
   faculty: string | null;
   university: string | null;
   semester: number | null;
+  classGroup: string | null;
+  role: User['role'];
   timezone: string;
   settings: { notify24h: boolean; notify3h: boolean; notifyDailyDigest: boolean };
   calendarFeedEnabled: boolean;
@@ -25,6 +27,8 @@ export function toPublicUser(u: User): PublicUser {
     faculty: u.faculty,
     university: u.university,
     semester: u.semester,
+    classGroup: u.classGroup,
+    role: u.role,
     timezone: u.timezone,
     settings: { notify24h: u.notify24h, notify3h: u.notify3h, notifyDailyDigest: u.notifyDailyDigest },
     calendarFeedEnabled: Boolean(u.icsToken),

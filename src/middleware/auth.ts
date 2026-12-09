@@ -1,6 +1,6 @@
 import type { Request, RequestHandler } from 'express';
 import type { User } from '../db/schema.js';
-import { unauthenticated } from '../lib/errors.js';
+import { AppError, unauthenticated } from '../lib/errors.js';
 import { setSessionCookie } from '../modules/auth/cookies.js';
 import { SESSION_COOKIE, validateSession } from '../modules/auth/session.js';
 
@@ -27,3 +27,11 @@ export function currentUser(req: Request): User {
   if (!req.user) throw unauthenticated();
   return req.user;
 }
+
+/** Wajib admin (dipasang setelah requireAuth). Dicek di server, bukan hanya disembunyikan di UI. */
+export const requireAdmin: RequestHandler = (req, _res, next) => {
+  if (currentUser(req).role !== 'admin') {
+    throw new AppError(403, 'FORBIDDEN', 'Halaman ini khusus admin.');
+  }
+  next();
+};

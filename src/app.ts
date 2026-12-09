@@ -11,6 +11,7 @@ import { logger as defaultLogger } from './lib/logger.js';
 import { apiNotFound, errorHandler } from './middleware/error.js';
 import { originCheck } from './middleware/origin-check.js';
 import { createRateLimiters, defaultRateLimits, type RateLimitConfig } from './middleware/rate-limit.js';
+import { adminGuard, adminRouter } from './modules/admin/routes.js';
 import { agendaRouter } from './modules/agenda/routes.js';
 import { assistantRouter } from './modules/assistant/routes.js';
 import { authRouter } from './modules/auth/routes.js';
@@ -117,6 +118,9 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   api.use(informationRouter());
   api.use(pushRouter(env, limiters));
   api.use(notificationsRouter());
+  // Admin: guard dipasang sebelum semua route admin (lihat adminGuard).
+  api.use(adminGuard());
+  api.use(adminRouter());
   // Khusus dev: JANGAN aktifkan di produksi (lihat ADR-014 / S4-09).
   if (env.DEV_ENDPOINTS) api.use(devRouter());
   app.use('/api', api);

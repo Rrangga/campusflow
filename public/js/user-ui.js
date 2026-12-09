@@ -18,5 +18,9 @@ export function renderUser(user) {
   $('#profileFacultyText').textContent = dash(user.faculty);
   $('#profileUniversityText').textContent = dash(user.university);
   $('#profileSemesterText').textContent = user.semester ? `Semester ${user.semester}` : '—';
+  $('#profileClassText').textContent = dash(user.classGroup);
+  const admin = user.role === 'admin';
+  $('#sideRole').textContent = admin ? 'Admin' : 'Mahasiswa';
+  $('#profileRoleTag').textContent = admin ? 'Admin' : 'Mahasiswa Aktif';
   $('#profileEmailText').textContent = dash(user.email);
 }

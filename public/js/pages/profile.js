@@ -30,6 +30,7 @@ export function fillProfileForm() {
   form.elements.namedItem('faculty').value = u.faculty ?? '';
   form.elements.namedItem('university').value = u.university ?? '';
   form.elements.namedItem('semester').value = u.semester ? String(u.semester) : '';
+  form.elements.namedItem('classGroup').value = u.classGroup ?? '';
 }
 
 export function initProfile() {
@@ -55,6 +56,7 @@ export function initProfile() {
           faculty: fieldValue(form, 'faculty') || null,
           university: fieldValue(form, 'university') || null,
           semester: semester ? Number(semester) : null,
+          classGroup: fieldValue(form, 'classGroup') || null,
         });
         state.user = user;
         renderUser(user);

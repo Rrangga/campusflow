@@ -60,7 +60,7 @@ export async function validateSession(
     .where(eq(sessions.id, id))
     .limit(1);
   if (!row) return null;
-  if (row.session.expiresAt.getTime() <= now.getTime()) {
+  if (row.session.expiresAt.getTime() <= now.getTime() || !row.user.isActive) {
     await db.delete(sessions).where(eq(sessions.id, id));
     return null;
   }

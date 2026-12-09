@@ -69,9 +69,10 @@
           <label for="regPassword">Password</label>
           <input id="regPassword" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="Minimal 8 karakter">
           <small class="field-error" data-error-for="password"></small>
-          <label for="regStudyProgram">Program studi <span class="optional">(opsional)</span></label>
-          <input id="regStudyProgram" name="studyProgram" maxlength="100" placeholder="Contoh: Teknik Informatika">
-          <small class="field-error" data-error-for="studyProgram"></small>
+          <div class="form-row">
+            <div><label for="regStudyProgram">Program studi <span class="optional">(opsional)</span></label><input id="regStudyProgram" name="studyProgram" maxlength="100" placeholder="Contoh: Teknik Informatika"><small class="field-error" data-error-for="studyProgram"></small></div>
+            <div><label for="regClassGroup">Kelas <span class="optional">(opsional)</span></label><input id="regClassGroup" name="classGroup" maxlength="30" autocomplete="off" placeholder="Contoh: IF-5A"><small class="field-error" data-error-for="classGroup"></small></div>
+          </div>
           <div class="form-error" role="alert"></div>
           <button class="btn primary full" type="submit"><span data-label>Buat akun</span> <span aria-hidden="true">→</span></button>
           <p class="login-note">Sudah punya akun? <button type="button" class="link-button" data-auth-tab="login">Masuk</button></p>
@@ -95,7 +96,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="help-card"><div class="help-icon">✦</div><b>Butuh bantuan?</b><p>Tanyakan hal akademik kepada asisten.</p><button data-page="assistant">Mulai bertanya →</button></div>
-        <div class="mini-user"><div class="avatar" data-user-initials aria-hidden="true"></div><div><b id="sideName"></b><small>Mahasiswa</small></div><button id="logoutBtn" type="button" title="Keluar" aria-label="Keluar">↗</button></div>
+        <div class="mini-user"><div class="avatar" data-user-initials aria-hidden="true"></div><div><b id="sideName"></b><small id="sideRole">Mahasiswa</small></div><button id="logoutBtn" type="button" title="Keluar" aria-label="Keluar">↗</button></div>
       </div>
     </aside>
 
@@ -195,13 +196,14 @@
 
       <section id="page-profile" class="page">
         <div class="page-intro"><span class="eyebrow">AKUN MAHASISWA</span><h1>Profil Mahasiswa</h1><p class="muted">Kelola informasi diri dan preferensi akademikmu.</p></div>
-        <div class="profile-layout"><div class="panel profile-card"><div class="profile-cover"></div><div class="profile-avatar" data-user-initials aria-hidden="true"></div><h2 id="profileNameHeading"></h2><p class="muted" id="profileSubtitle">Mahasiswa</p><span class="soft-tag">Mahasiswa Aktif</span><div class="profile-details"><div><small>NIM</small><b id="profileNimText">—</b></div><div><small>Program Studi</small><b id="profileStudyText">—</b></div><div><small>Fakultas</small><b id="profileFacultyText">—</b></div><div><small>Universitas</small><b id="profileUniversityText">—</b></div><div><small>Semester</small><b id="profileSemesterText">—</b></div><div><small>Email</small><b id="profileEmailText">—</b></div></div></div>
+        <div class="profile-layout"><div class="panel profile-card"><div class="profile-cover"></div><div class="profile-avatar" data-user-initials aria-hidden="true"></div><h2 id="profileNameHeading"></h2><p class="muted" id="profileSubtitle">Mahasiswa</p><span class="soft-tag" id="profileRoleTag">Mahasiswa Aktif</span><div class="profile-details"><div><small>NIM</small><b id="profileNimText">—</b></div><div><small>Program Studi</small><b id="profileStudyText">—</b></div><div><small>Fakultas</small><b id="profileFacultyText">—</b></div><div><small>Universitas</small><b id="profileUniversityText">—</b></div><div><small>Semester</small><b id="profileSemesterText">—</b></div><div><small>Kelas</small><b id="profileClassText">—</b></div><div><small>Email</small><b id="profileEmailText">—</b></div></div></div>
           <div class="panel edit-profile"><h3>Informasi Profil</h3><p class="muted">Perbarui data profilmu. Kolom bertanda opsional boleh dikosongkan.</p>
             <form id="profileForm" novalidate>
               <label for="profileName">Nama lengkap</label><input id="profileName" name="name" required maxlength="100" autocomplete="name"><small class="field-error" data-error-for="name"></small>
               <div class="form-row"><div><label for="profileNim">NIM</label><input id="profileNim" name="nim" required inputmode="numeric" maxlength="20"><small class="field-error" data-error-for="nim"></small></div>
               <div><label for="profileSemester">Semester <span class="optional">(opsional)</span></label><select id="profileSemester" name="semester"><option value="">—</option></select><small class="field-error" data-error-for="semester"></small></div></div>
-              <label for="profileStudy">Program studi <span class="optional">(opsional)</span></label><input id="profileStudy" name="studyProgram" maxlength="100"><small class="field-error" data-error-for="studyProgram"></small>
+              <div class="form-row"><div><label for="profileStudy">Program studi <span class="optional">(opsional)</span></label><input id="profileStudy" name="studyProgram" maxlength="100"><small class="field-error" data-error-for="studyProgram"></small></div>
+              <div><label for="profileClassGroup">Kelas <span class="optional">(opsional)</span></label><input id="profileClassGroup" name="classGroup" maxlength="30" autocomplete="off" placeholder="Contoh: IF-5A"><small class="field-error" data-error-for="classGroup"></small></div></div>
               <label for="profileFaculty">Fakultas <span class="optional">(opsional)</span></label><input id="profileFaculty" name="faculty" maxlength="100"><small class="field-error" data-error-for="faculty"></small>
               <label for="profileUniversity">Universitas <span class="optional">(opsional)</span></label><input id="profileUniversity" name="university" maxlength="150"><small class="field-error" data-error-for="university"></small>
               <span class="label-text">Mata kuliah yang diambil</span><div class="course-chips" id="courseChips"><span class="chip-empty">Belum ada — tambahkan jadwal kuliah di halaman Jadwal &amp; Kalender.</span></div>

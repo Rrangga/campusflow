@@ -18,7 +18,7 @@ export function authRouter(env: Env, limits: RateLimiters): Router {
       throw new AppError(403, 'REGISTRATION_CLOSED', 'Pendaftaran akun baru sedang ditutup.');
     }
     const input = parseOrThrow(registerSchema, req.body);
-    const user = await registerUser(input, env.TZ_DEFAULT);
+    const user = await registerUser(input, env.TZ_DEFAULT, env.ADMIN_EMAILS);
     const session = await createSession(user.id, req.get('user-agent'));
     setSessionCookie(res, session.token, session.expiresAt);
     res.status(201).json({ user: toPublicUser(user) });

@@ -7,13 +7,18 @@ import type { LoginInput, RegisterInput } from './schemas.js';
 
 export const DUPLICATE_MESSAGE = 'Email atau NIM sudah terdaftar';
 export const INVALID_CREDENTIALS_MESSAGE = 'Email/NIM atau password salah';
+export const ACCOUNT_DISABLED_MESSAGE = 'Akun dinonaktifkan. Hubungi admin.';
 
 export function isUniqueViolation(err: unknown): boolean {
   const e = err as { code?: string; cause?: { code?: string } } | null;
   return e?.code === '23505' || e?.cause?.code === '23505';
 }
 
-export async function registerUser(input: RegisterInput, timezone: string): Promise<User> {
+export async function registerUser(
+  input: RegisterInput,
+  timezone: string,
+  adminEmails: readonly string[] = [],
+): Promise<User> {
   const db = getDb();
   const [existing] = await db
     .select({ id: users.id })
@@ -33,6 +38,8 @@ export async function registerUser(input: RegisterInput, timezone: string): Prom
         passwordHash,
         studyProgram: input.studyProgram,
         semester: input.semester,
+        classGroup: input.classGroup,
+        role: adminEmails.includes(input.email) ? 'admin' : 'student',
         timezone,
       })
       .returning();
@@ -56,5 +63,6 @@ export async function authenticate(input: LoginInput): Promise<User> {
     ? await verifyPassword(user.passwordHash, input.password)
     : await dummyVerify(input.password);
   if (!user || !ok) throw new AppError(401, 'INVALID_CREDENTIALS', INVALID_CREDENTIALS_MESSAGE);
+  if (!user.isActive) throw new AppError(403, 'ACCOUNT_DISABLED', ACCOUNT_DISABLED_MESSAGE);
   return user;
 }

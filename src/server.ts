@@ -19,6 +19,16 @@ const { initDb, closeDb } = await import('./db/client.js');
 
 const logger = createLogger(env.LOG_LEVEL);
 initDb(env.DATABASE_URL);
+
+if (env.ADMIN_EMAILS.length) {
+  const { applyAdminEmails } = await import('./modules/users/roles.js');
+  try {
+    const promoted = await applyAdminEmails(env.ADMIN_EMAILS);
+    logger.info({ admins: env.ADMIN_EMAILS.length, promoted: promoted.length }, 'ADMIN_EMAILS diterapkan');
+  } catch (err) {
+    logger.error({ err }, 'gagal menerapkan ADMIN_EMAILS');
+  }
+}
 const app = createApp({ env, logger });
 
 const server = app.listen(env.PORT, () => {
