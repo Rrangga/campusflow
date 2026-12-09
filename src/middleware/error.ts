@@ -27,14 +27,20 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next)
   }
   if (err instanceof ZodError) {
     res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'Periksa kembali isian kamu.', fields: zodFieldErrors(err) },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Periksa kembali isian kamu.',
+        fields: zodFieldErrors(err),
+      },
     });
     return;
   }
   const httpErr = (err ?? {}) as HttpLikeError;
   const status = httpErr.status ?? httpErr.statusCode;
   if (httpErr.type === 'entity.too.large') {
-    res.status(413).json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'Data yang dikirim terlalu besar.' } });
+    res
+      .status(413)
+      .json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'Data yang dikirim terlalu besar.' } });
     return;
   }
   if (httpErr.type === 'entity.parse.failed') {
@@ -46,5 +52,7 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next)
     return;
   }
   req.log?.error({ err }, 'unhandled error');
-  res.status(500).json({ error: { code: 'INTERNAL', message: 'Terjadi kesalahan pada server. Coba lagi nanti.' } });
+  res
+    .status(500)
+    .json({ error: { code: 'INTERNAL', message: 'Terjadi kesalahan pada server. Coba lagi nanti.' } });
 };

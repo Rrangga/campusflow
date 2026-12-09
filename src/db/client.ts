@@ -8,7 +8,12 @@ let pool: pg.Pool | undefined;
 let db: Db | undefined;
 
 export function createPool(connectionString: string): pg.Pool {
-  return new pg.Pool({ connectionString, max: 10, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 5_000 });
+  return new pg.Pool({
+    connectionString,
+    max: 10,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 5_000,
+  });
 }
 
 /** Inisialisasi koneksi global (dipanggil sekali oleh server/test). */

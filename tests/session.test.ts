@@ -17,7 +17,12 @@ import { createTestApp, resetDb } from './helpers.js';
 async function makeUser(nim: string) {
   const [u] = await getDb()
     .insert(users)
-    .values({ name: 'Sesi Uji', nim, email: `${nim}@example.com`, passwordHash: await hashPassword('password-uji-1') })
+    .values({
+      name: 'Sesi Uji',
+      nim,
+      email: `${nim}@example.com`,
+      passwordHash: await hashPassword('password-uji-1'),
+    })
     .returning();
   return u!;
 }
