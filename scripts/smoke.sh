@@ -77,6 +77,38 @@ expect 200 GET /api/tasks/summary "" "ringkasan tugas"
 expect 204 DELETE "/api/tasks/$TASK_ID" "" "hapus tugas"
 expect 404 GET "/api/tasks/$TASK_ID" "" "tugas terhapus → 404"
 
+# --- Jadwal kuliah, agenda, kalender (Sprint 3) ---
+DOW="$(TZ=Asia/Jakarta date +%u)"
+expect 400 POST /api/schedule "{\"course\":\"Smoke\",\"dayOfWeek\":$DOW,\"startTime\":\"10:00\",\"endTime\":\"09:00\"}" "jadwal jam selesai < mulai ditolak"
+expect 201 POST /api/schedule "{\"course\":\"Smoke Kuliah\",\"dayOfWeek\":$DOW,\"startTime\":\"08:00\",\"endTime\":\"09:40\",\"room\":\"A-1\"}" "buat jadwal kuliah hari ini"
+CLASS_ID="$(json_field schedule.id)"
+expect 200 GET /api/schedule/today "" "jadwal hari ini"
+[ "$(json_field classes.0.course)" = "Smoke Kuliah" ] && pass "jadwal hari ini berisi kelas baru" || fail "jadwal hari ini kosong"
+AGENDA_DATE="$(TZ=Asia/Jakarta date -d '+3 days' +%Y-%m-%d)"
+expect 201 POST /api/agendas "{\"title\":\"Smoke UTS\",\"type\":\"exam\",\"date\":\"$AGENDA_DATE\",\"time\":\"13:00\"}" "buat agenda ujian"
+AGENDA_ID="$(json_field agenda.id)"
+expect 200 PATCH "/api/agendas/$AGENDA_ID" '{"title":"Smoke UTS 2"}' "edit agenda"
+expect 200 GET "/api/calendar?month=${AGENDA_DATE:0:7}" "" "kalender bulan agenda"
+if command -v jq >/dev/null; then
+  jq -e --arg d "$AGENDA_DATE" '[.events[] | select(.type=="exam" and .date==$d and .title=="Smoke UTS 2")] | length == 1' "$BODY" >/dev/null \
+    && pass "kalender memuat agenda" || fail "agenda tidak ada di kalender"
+  jq -e '[.events[] | select(.type=="class" and .title=="Smoke Kuliah")] | length >= 1' "$BODY" >/dev/null \
+    && pass "kalender memuat kelas mingguan" || fail "kelas tidak ada di kalender"
+else
+  grep -q 'Smoke UTS 2' "$BODY" && pass "kalender memuat agenda" || fail "agenda tidak ada di kalender"
+fi
+expect 400 GET "/api/calendar?month=2026-13" "" "bulan tidak valid ditolak"
+expect 204 DELETE "/api/agendas/$AGENDA_ID" "" "hapus agenda"
+expect 204 DELETE "/api/schedule/$CLASS_ID" "" "hapus jadwal"
+expect 404 GET "/api/schedule/$CLASS_ID" "" "jadwal terhapus → 404"
+
+# --- Asisten & informasi ---
+expect 200 POST /api/assistant '{"message":"Apa deadline tugas terdekat saya?"}' "asisten: deadline terdekat"
+[ "$(json_field intent)" = "next_deadline" ] && pass "intent next_deadline" || fail "intent salah"
+expect 400 POST /api/assistant '{"message":""}' "asisten: pesan kosong ditolak"
+expect 200 GET /api/information "" "informasi"
+[ "$(json_field items.0.sample)" = "true" ] && pass "informasi berlabel sample" || fail "informasi tanpa flag sample"
+
 # --- Bersih-bersih: hapus akun smoke ---
 expect 204 DELETE /api/me "{\"password\":\"$PASS\"}" "hapus akun smoke"
 
