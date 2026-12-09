@@ -99,7 +99,7 @@ Status per task dari `docs/SPRINT_PLAN.md`. `[x]` = selesai dan acceptance crite
 
 - [x] **S5-01** Ekspor .ics + feed bertoken (API.md), UI di Pengaturan (unduh, salin URL feed, rotasi/nonaktifkan)
 - [x] **S5-02** src/db/seed-demo.ts: akun demo@campusflow.local / password dari env DEMO_PASSWORD, NIM 1200000001, 8 tugas ber…
-- [ ] **S5-03** Review keamanan mandiri: CSP tanpa pelanggaran, semua innerHTML memakai esc(), rate limit aktif, cookie flags,…
+- [x] **S5-03** Review keamanan mandiri: CSP tanpa pelanggaran, semua innerHTML memakai esc(), rate limit aktif, cookie flags,…
 - [ ] **S5-04** Aksesibilitas & UX: aria-label semua tombol ikon, fokus terlihat, modal bisa ditutup Esc dan menjebak fokus, s…
 - [ ] **S5-05** scripts/backup.sh (pg_dump via docker compose exec -T db, gzip, simpan 14 hari di ./backups) + scripts/restore…
 - [ ] **S5-06** README.md produk (fitur, cara jalan lokal, cara deploy ringkas yang merujuk DEPLOYMENT.md, akun demo, screensh…
@@ -107,3 +107,18 @@ Status per task dari `docs/SPRINT_PLAN.md`. `[x]` = selesai dan acceptance crite
 - [ ] **S5-08** Build image produksi, jalankan compose.yaml tanpa override dengan .env contoh lokal (tanpa cloudflared: docker…
 - [ ] **S5-09** Ringkasan akhir di docs/PROGRESS.md: fitur, keterbatasan, langkah deploy berikutnya untuk pemilik (isi .env, t…
 
+### Hasil review keamanan S5-03 (2026-12-09)
+| Pemeriksaan | Cara | Hasil |
+|---|---|---|
+| CSP tanpa pelanggaran | Playwright: semua halaman + tab kalender, modal, dropdown lonceng, asisten, tema gelap, `offline.html`; dengar event `securitypolicyviolation` + console | **0 pelanggaran**, 0 request ke pihak ketiga |
+| CSP ketat | Header: `default-src 'self'`, tanpa `unsafe-inline`/`unsafe-eval`, `script-src-attr 'none'`, `frame-ancestors 'none'`, `object-src 'none'`; produksi + `upgrade-insecure-requests` | OK (test `auth.test.ts`) |
+| `innerHTML` | Audit manual 40 pemakaian di `public/js`: data user selalu lewat `esc()`; helper `emptyHTML/errorHTML/loadingHTML` meng-escape argumen; sisanya konstanta/angka/enum. Asisten & notifikasi OS memakai `textContent` | OK (uji XSS `<img onerror>` di tugas/asisten/lonceng tidak dieksekusi) |
+| Rate limit | Header `RateLimit`/`RateLimit-Policy` ada; test 429 untuk login, registrasi, push test | OK |
+| Cookie | `cf_session`: `HttpOnly; SameSite=Lax; Path=/`, `Secure` bila `COOKIE_SECURE=true` | OK — ditemukan & diperbaiki: flag `Secure` sebelumnya membaca env global, bukan env instance app (commit `fix(auth)`) |
+| Header | `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `X-Frame-Options`, COOP/CORP, HSTS (produksi), tanpa `X-Powered-By` | OK |
+| CSRF | POST/PATCH/DELETE dengan Origin asing → 403; body non-JSON → 415 | OK (curl + test) |
+| Secret di repo | `git ls-files` hanya `.env.example`; nilai `POSTGRES_PASSWORD`, `VAPID_PRIVATE_KEY`, `DEMO_PASSWORD` dari `.env` tidak ada di file ter-track; tidak ada private key di histori | OK |
+| `npm audit --omit=dev` | | **0 kerentanan** |
+| `npm audit` (termasuk dev) | 4 moderate: `esbuild` lama via `drizzle-kit` → `@esbuild-kit/*` (dev server esbuild; tidak dipakai di runtime/image) | Diterima; "fix" yang ditawarkan adalah downgrade major drizzle-kit 0.18. Dicatat. |
+| SSRF push | Endpoint subscription dibatasi ke push service browser (ADR-018) | OK |
+| Token feed .ics | Disimpan sebagai hash SHA-256 (ADR-020) | OK |
