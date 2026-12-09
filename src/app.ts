@@ -11,6 +11,7 @@ import { logger as defaultLogger } from './lib/logger.js';
 import { apiNotFound, errorHandler } from './middleware/error.js';
 import { originCheck } from './middleware/origin-check.js';
 import { createRateLimiters, defaultRateLimits, type RateLimitConfig } from './middleware/rate-limit.js';
+import { agendaRouter } from './modules/agenda/routes.js';
 import { authRouter } from './modules/auth/routes.js';
 import { healthRouter, metaRouter } from './modules/system/routes.js';
 import { scheduleRouter } from './modules/schedule/routes.js';
@@ -104,6 +105,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   api.use(usersRouter());
   api.use(tasksRouter());
   api.use(scheduleRouter());
+  api.use(agendaRouter());
   app.use('/api', api);
   app.use('/api', apiNotFound);
 

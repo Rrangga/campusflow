@@ -63,7 +63,7 @@ Status per task dari `docs/SPRINT_PLAN.md`. `[x]` = selesai dan acceptance crite
 ## Sprint 3 — Jadwal, agenda, kalender, asisten, informasi
 
 - [x] **S3-01** CRUD /api/schedule + /api/schedule/today (state done/ongoing/next/later sesuai jam WIB)
-- [ ] **S3-02** CRUD /api/agendas
+- [x] **S3-02** CRUD /api/agendas
 - [ ] **S3-03** GET /api/calendar?month= menggabungkan deadline, kelas (diekspansi mingguan), agenda
 - [ ] **S3-04** Frontend: halaman **Jadwal & Kalender** dengan tab Kalender / Jadwal Kuliah / Agenda, modal tambah/edit, warna…
 - [ ] **S3-05** Beranda "Jadwal Kuliah Hari Ini" dari /api/schedule/today; stat "Jadwal hari ini" nyata; Profil: chip mata kul…
