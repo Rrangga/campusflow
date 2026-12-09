@@ -16,6 +16,7 @@ import { assistantRouter } from './modules/assistant/routes.js';
 import { authRouter } from './modules/auth/routes.js';
 import { calendarRouter } from './modules/calendar/routes.js';
 import { informationRouter } from './modules/information/routes.js';
+import { pushRouter } from './modules/notifications/routes.js';
 import { healthRouter, metaRouter } from './modules/system/routes.js';
 import { scheduleRouter } from './modules/schedule/routes.js';
 import { tasksRouter } from './modules/tasks/routes.js';
@@ -112,6 +113,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   api.use(calendarRouter());
   api.use(assistantRouter());
   api.use(informationRouter());
+  api.use(pushRouter(env, limiters));
   app.use('/api', api);
   app.use('/api', apiNotFound);
 
