@@ -210,3 +210,29 @@ describe('originCheck & rate limit', () => {
     expect(other.status).toBe(201);
   });
 });
+
+describe('Mode produksi (COOKIE_SECURE=true)', () => {
+  it('cookie sesi Secure + HttpOnly + SameSite=Lax; HSTS & upgrade-insecure-requests aktif', async () => {
+    const prod = createTestApp({ COOKIE_SECURE: 'true', DEV_ENDPOINTS: 'false' });
+    const res = await agentFor(prod).post('/api/auth/register').send(makeUserInput());
+    expect(res.status).toBe(201);
+    const cookie = String(res.headers['set-cookie']);
+    expect(cookie).toMatch(/cf_session=/);
+    expect(cookie).toMatch(/; Secure/);
+    expect(cookie).toMatch(/; HttpOnly/);
+    expect(cookie).toMatch(/; SameSite=Lax/);
+    const page = await request(prod).get('/').set('Accept', 'text/html');
+    expect(page.headers['strict-transport-security']).toMatch(/max-age=\d+/);
+    expect(page.headers['content-security-policy']).toContain('upgrade-insecure-requests');
+    expect(page.headers['x-content-type-options']).toBe('nosniff');
+    expect(page.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(page.headers['permissions-policy']).toContain('camera=()');
+    expect(page.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('mode dev (COOKIE_SECURE=false): tanpa Secure dan tanpa HSTS', async () => {
+    const res = await agentFor(app).post('/api/auth/register').send(makeUserInput());
+    expect(String(res.headers['set-cookie'])).not.toMatch(/; Secure/);
+    expect((await request(app).get('/')).headers['strict-transport-security']).toBeUndefined();
+  });
+});

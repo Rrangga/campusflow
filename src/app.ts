@@ -58,6 +58,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.set('env', env.NODE_ENV);
+  app.locals.env = env;
 
   app.use(
     helmet({
