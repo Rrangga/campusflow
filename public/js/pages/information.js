@@ -29,7 +29,7 @@ const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : nul
 
 function cardHTML(n) {
   const url = safeUrl(n.url);
-  return `<article class="news-card"><div class="news-card-top"><span class="soft-tag">${esc(n.category)}</span><span class="sample-badge" title="Data contoh, bukan pengumuman resmi">Contoh</span><small class="muted">${esc(fmtDate(n.date))}</small></div><h3>${esc(n.title)}</h3><p>${esc(n.summary)}</p><div class="news-source"><span>Sumber: ${esc(n.source)}</span>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Kunjungi sumber ↗</a>` : ''}</div></article>`;
+  return `<article class="news-card"><div class="news-card-top"><span class="soft-tag">${esc(n.category)}</span><span class="sample-badge" title="Data contoh, bukan pengumuman resmi">Contoh</span><small class="muted">${esc(fmtDate(n.date))}</small></div><h2 class="h3">${esc(n.title)}</h2><p>${esc(n.summary)}</p><div class="news-source"><span>Sumber: ${esc(n.source)}</span>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Kunjungi sumber ↗</a>` : ''}</div></article>`;
 }
 
 export async function renderInformation() {

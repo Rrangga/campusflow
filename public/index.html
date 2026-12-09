@@ -181,8 +181,8 @@
           <div class="week-grid" id="weekGrid"></div>
         </div>
         <div id="calTab-agenda" role="tabpanel" aria-labelledby="calTabBtn-agenda" hidden>
-          <div class="panel"><div class="panel-heading"><h3>Agenda mendatang</h3></div><div id="agendaUpcoming"></div></div>
-          <div class="panel past-agenda"><div class="panel-heading"><h3>Sudah lewat</h3></div><div id="agendaPast"></div></div>
+          <div class="panel"><div class="panel-heading"><h2 class="h3">Agenda mendatang</h2></div><div id="agendaUpcoming"></div></div>
+          <div class="panel past-agenda"><div class="panel-heading"><h2 class="h3">Sudah lewat</h2></div><div id="agendaPast"></div></div>
         </div>
       </section>
 
@@ -215,7 +215,7 @@
       <section id="page-settings" class="page">
         <div class="page-intro"><span class="eyebrow">AKUN &amp; PRIVASI</span><h1>Pengaturan</h1><p class="muted">Atur pengingat deadline, keamanan akun, dan data pribadimu.</p></div>
         <div class="settings-grid">
-          <section class="panel edit-profile notif-settings" id="notifSettings" aria-labelledby="notifHeading"><h3 id="notifHeading">Notifikasi</h3><p class="muted">Pengingat deadline dikirim ke perangkat ini lewat Web Push, H-1 dan 3 jam sebelum deadline.</p>
+          <section class="panel edit-profile notif-settings" id="notifSettings" aria-labelledby="notifHeading"><h2 id="notifHeading" class="h3">Notifikasi</h2><p class="muted">Pengingat deadline dikirim ke perangkat ini lewat Web Push, H-1 dan 3 jam sebelum deadline.</p>
             <div class="push-device">
               <div class="push-status"><span class="push-dot" id="pushDot" aria-hidden="true"></span><div><b id="pushStatus">Memeriksa dukungan notifikasi…</b><small id="pushStatusSub"></small></div></div>
               <div class="push-actions"><button type="button" id="pushEnable" class="btn primary" hidden>Aktifkan di perangkat ini</button><button type="button" id="pushDisable" class="btn ghost" hidden>Matikan di perangkat ini</button><button type="button" id="pushTest" class="btn ghost" hidden>Kirim notifikasi uji</button></div>
@@ -227,17 +227,17 @@
               <label class="switch-row"><input type="checkbox" id="pref3h" data-pref="notify3h"><span><b>3 jam sebelum</b><small>"3 jam lagi: …"</small></span></label>
               <label class="switch-row"><input type="checkbox" id="prefDigest" data-pref="notifyDailyDigest"><span><b>Ringkasan pagi (07.00 WIB)</b><small>Tugas yang deadline hari ini dan besok</small></span></label>
             </fieldset>
-            <h4 class="devices-heading">Perangkat terdaftar</h4><div id="pushDevices" class="push-devices"></div>
+            <h3 class="devices-heading">Perangkat terdaftar</h3><div id="pushDevices" class="push-devices"></div>
           </section>
-          <section class="panel edit-profile cal-settings" aria-labelledby="calHeading"><h3 id="calHeading">Kalender (.ics)</h3><p class="muted">Bawa deadline tugas yang belum selesai dan agendamu (6 bulan ke depan) ke Google Calendar, Apple Calendar, atau Outlook.</p>
+          <section class="panel edit-profile cal-settings" aria-labelledby="calHeading"><h2 id="calHeading" class="h3">Kalender (.ics)</h2><p class="muted">Bawa deadline tugas yang belum selesai dan agendamu (6 bulan ke depan) ke Google Calendar, Apple Calendar, atau Outlook.</p>
             <a class="btn ghost" id="icsDownload" href="/api/calendar/export.ics" download="campusflow.ics">⇩ Unduh file .ics</a>
-            <h4 class="devices-heading">URL feed pribadi</h4>
+            <h3 class="devices-heading">URL feed pribadi</h3>
             <p class="muted small-note" id="feedStatus">Feed belum aktif.</p>
             <div class="feed-url" id="feedUrlBox" hidden><label for="feedUrl" class="visually-hidden">URL feed kalender</label><input id="feedUrl" readonly><button type="button" class="btn ghost" id="feedCopy">Salin</button></div>
             <p class="muted small-note" id="feedHint" hidden>Simpan URL ini sekarang — demi keamanan URL hanya ditampilkan sekali. Siapa pun yang memegang URL ini bisa melihat deadline &amp; agendamu.</p>
             <div class="push-actions"><button type="button" class="btn primary" id="feedCreate">Buat URL feed</button><button type="button" class="btn ghost" id="feedDisable" hidden>Nonaktifkan feed</button></div>
           </section>
-          <section class="panel edit-profile" aria-labelledby="pwHeading"><h3 id="pwHeading">Ganti password</h3><p class="muted">Setelah diganti, semua perangkat lain akan keluar otomatis.</p>
+          <section class="panel edit-profile" aria-labelledby="pwHeading"><h2 id="pwHeading" class="h3">Ganti password</h2><p class="muted">Setelah diganti, semua perangkat lain akan keluar otomatis.</p>
             <form id="passwordForm" novalidate>
               <label for="currentPassword">Password saat ini</label><input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required maxlength="128"><small class="field-error" data-error-for="currentPassword"></small>
               <label for="newPassword">Password baru</label><input id="newPassword" name="newPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="Minimal 8 karakter"><small class="field-error" data-error-for="newPassword"></small>
@@ -245,10 +245,10 @@
               <button class="btn primary" type="submit"><span data-label>Simpan password</span></button>
             </form>
           </section>
-          <section class="panel edit-profile" aria-labelledby="sessionHeading"><h3 id="sessionHeading">Sesi</h3><p class="muted">Keluar dari CampusFlow di perangkat ini.</p>
+          <section class="panel edit-profile" aria-labelledby="sessionHeading"><h2 id="sessionHeading" class="h3">Sesi</h2><p class="muted">Keluar dari CampusFlow di perangkat ini.</p>
             <button type="button" class="btn ghost" id="settingsLogoutBtn">Keluar dari perangkat ini</button>
           </section>
-          <section class="panel edit-profile danger-zone" aria-labelledby="delHeading"><h3 id="delHeading">Hapus akun</h3><p class="muted">Menghapus akun beserta seluruh tugas, jadwal, agenda, dan notifikasimu secara permanen. Tindakan ini tidak bisa dibatalkan.</p>
+          <section class="panel edit-profile danger-zone" aria-labelledby="delHeading"><h2 id="delHeading" class="h3">Hapus akun</h2><p class="muted">Menghapus akun beserta seluruh tugas, jadwal, agenda, dan notifikasimu secara permanen. Tindakan ini tidak bisa dibatalkan.</p>
             <button type="button" class="btn danger" id="deleteAccountBtn">Hapus akun saya</button>
           </section>
         </div>
