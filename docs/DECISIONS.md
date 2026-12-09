@@ -66,3 +66,11 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
 - **Konteks:** `scripts/smoke.sh` membuat akun baru setiap kali dijalankan (lalu menghapusnya). Limit registrasi 5/jam per IP membuat smoke gagal bila dijalankan berulang di dev.
 - **Keputusan:** Jika `DEV_ENDPOINTS=true` (hanya dev, default false), limit registrasi menjadi 200/jam per IP. Produksi tetap 5/jam.
 - **Konsekuensi:** Di produksi, smoke test hanya bisa dijalankan ≤ 5 kali per jam dari IP yang sama.
+
+## ADR-015 Definisi "Produktivitas mingguan" dan `nextDeadline`
+- **Konteks:** PRD §3.8: "tugas selesai 7 hari terakhir dibanding tugas yang deadline-nya dalam 7 hari terakhir + selesai".
+- **Keputusan:** `weekly.completed` = tugas `done` dengan `completed_at` ≥ now−7 hari. `weekly.total` = tugas dengan `due_at` di [now−7 hari, now] **atau** yang selesai dalam 7 hari terakhir (gabungan, tanpa dobel). `nextDeadline` = tugas belum selesai dengan `due_at` ≥ now paling awal (tugas terlambat dihitung terpisah di `overdue`).
+- **Konsekuensi:** Akun baru / tanpa tugas dalam jendela itu menampilkan empty state, bukan 0/0 palsu.
+
+## ADR-016 Filter `from`/`to` tugas
+- **Keputusan:** Nilai `YYYY-MM-DD` ditafsirkan sebagai hari lokal timezone user (`to` inklusif sampai akhir hari). Nilai ISO datetime dipakai apa adanya. Parameter `id` yang bukan UUID → 404.

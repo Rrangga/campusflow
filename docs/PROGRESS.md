@@ -45,10 +45,10 @@ Status per task dari `docs/SPRINT_PLAN.md`. `[x]` = selesai dan acceptance crite
 
 ## Sprint 2 — Tugas
 
-- [ ] **S2-01** CRUD /api/tasks + validasi API.md; completed_at otomatis
-- [ ] **S2-02** Isolasi data
-- [ ] **S2-03** Urutan + filter (status, active, overdue, q, from/to)
-- [ ] **S2-04** cycle-status + GET /api/tasks/summary (skor urgensi src/lib/priority.ts dengan unit test tabel kasus)
+- [x] **S2-01** CRUD /api/tasks + validasi API.md; completed_at otomatis
+- [x] **S2-02** Isolasi data
+- [x] **S2-03** Urutan + filter (status, active, overdue, q, from/to)
+- [x] **S2-04** cycle-status + GET /api/tasks/summary (skor urgensi src/lib/priority.ts dengan unit test tabel kasus)
 - [ ] **S2-05** Frontend Tugas: modal tambah/edit (tambah field **jam deadline** default 23:59 dan **prioritas**), konfirmasi …
 - [ ] **S2-06** Beranda nyata: stat cards dari summary, "Smart Deadline & Tugas" = 3 tugas aktif teratas, kartu **Fokus Hari I…
 - [ ] **S2-07** Bottom navigation mobile (≤780px) + perbaikan layout HP

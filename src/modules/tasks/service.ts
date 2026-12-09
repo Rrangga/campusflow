@@ -1,0 +1,214 @@
+import { and, asc, desc, eq, gte, ilike, inArray, lt, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { getDb } from '../../db/client.js';
+import { tasks, type Task } from '../../db/schema.js';
+import { notFound } from '../../lib/errors.js';
+import { topFocus } from '../../lib/priority.js';
+import { DAY_MS, addDays, startOfLocalDate } from '../../lib/time.js';
+import type { CreateTaskInput, ListTasksQuery, UpdateTaskInput } from './schemas.js';
+
+export const TASK_NOT_FOUND = 'Tugas tidak ditemukan.';
+
+export interface TaskDto {
+  id: string;
+  title: string;
+  course: string;
+  description: string | null;
+  dueAt: string;
+  priority: Task['priority'];
+  status: Task['status'];
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function toTaskDto(t: Task): TaskDto {
+  return {
+    id: t.id,
+    title: t.title,
+    course: t.course,
+    description: t.description,
+    dueAt: t.dueAt.toISOString(),
+    priority: t.priority,
+    status: t.status,
+    completedAt: t.completedAt ? t.completedAt.toISOString() : null,
+    createdAt: t.createdAt.toISOString(),
+    updatedAt: t.updatedAt.toISOString(),
+  };
+}
+
+/** Urutan standar: due_at asc, priority desc (high>medium>low), created_at asc. */
+export const TASK_ORDER = [asc(tasks.dueAt), desc(tasks.priority), asc(tasks.createdAt)];
+
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/** Batas bawah/atas filter tanggal: 'YYYY-MM-DD' memakai hari lokal user (to = inklusif). */
+function boundary(value: string, tz: string, end: boolean): Date {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return startOfLocalDate(end ? addDays(value, 1) : value, tz);
+  }
+  return new Date(value);
+}
+
+export async function listTasks(
+  userId: string,
+  q: ListTasksQuery,
+  tz: string,
+  now = new Date(),
+): Promise<Task[]> {
+  const conds: SQL[] = [eq(tasks.userId, userId)];
+  switch (q.status) {
+    case 'todo':
+    case 'doing':
+    case 'done':
+      conds.push(eq(tasks.status, q.status));
+      break;
+    case 'active':
+      conds.push(inArray(tasks.status, ['todo', 'doing']));
+      break;
+    case 'overdue':
+      conds.push(ne(tasks.status, 'done'), lt(tasks.dueAt, now));
+      break;
+    default:
+      break;
+  }
+  if (q.q) {
+    const pattern = `%${escapeLike(q.q)}%`;
+    conds.push(or(ilike(tasks.title, pattern), ilike(tasks.course, pattern)) as SQL);
+  }
+  if (q.from) conds.push(gte(tasks.dueAt, boundary(q.from, tz, false)));
+  if (q.to) {
+    const isDate = /^\d{4}-\d{2}-\d{2}$/.test(q.to);
+    conds.push(
+      isDate ? lt(tasks.dueAt, boundary(q.to, tz, true)) : lte(tasks.dueAt, boundary(q.to, tz, true)),
+    );
+  }
+  return getDb()
+    .select()
+    .from(tasks)
+    .where(and(...conds))
+    .orderBy(...TASK_ORDER)
+    .limit(1000);
+}
+
+export async function getTask(userId: string, id: string): Promise<Task> {
+  const [t] = await getDb()
+    .select()
+    .from(tasks)
+    .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
+    .limit(1);
+  if (!t) throw notFound(TASK_NOT_FOUND);
+  return t;
+}
+
+export async function createTask(userId: string, input: CreateTaskInput, now = new Date()): Promise<Task> {
+  const [t] = await getDb()
+    .insert(tasks)
+    .values({ ...input, userId, completedAt: input.status === 'done' ? now : null })
+    .returning();
+  return t as Task;
+}
+
+/** completed_at diisi saat masuk ke done, null saat keluar dari done. */
+function completedAtFor(
+  prev: Task,
+  nextStatus: Task['status'] | undefined,
+  now: Date,
+): Date | null | undefined {
+  if (!nextStatus || nextStatus === prev.status) return undefined;
+  return nextStatus === 'done' ? now : null;
+}
+
+export async function updateTask(
+  userId: string,
+  id: string,
+  input: UpdateTaskInput,
+  now = new Date(),
+): Promise<Task> {
+  const prev = await getTask(userId, id);
+  const patch: Partial<Task> = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined));
+  const completedAt = completedAtFor(prev, input.status, now);
+  if (completedAt !== undefined) patch.completedAt = completedAt;
+  if (!Object.keys(patch).length) return prev;
+  const [t] = await getDb()
+    .update(tasks)
+    .set(patch)
+    .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
+    .returning();
+  if (!t) throw notFound(TASK_NOT_FOUND);
+  return t;
+}
+
+const NEXT_STATUS: Record<Task['status'], Task['status']> = { todo: 'doing', doing: 'done', done: 'todo' };
+
+export async function cycleStatus(userId: string, id: string, now = new Date()): Promise<Task> {
+  const prev = await getTask(userId, id);
+  return updateTask(userId, id, { status: NEXT_STATUS[prev.status] }, now);
+}
+
+export async function deleteTask(userId: string, id: string): Promise<void> {
+  const res = await getDb()
+    .delete(tasks)
+    .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
+    .returning({ id: tasks.id });
+  if (!res.length) throw notFound(TASK_NOT_FOUND);
+}
+
+export interface TaskSummary {
+  total: number;
+  todo: number;
+  doing: number;
+  done: number;
+  overdue: number;
+  nextDeadline: TaskDto | null;
+  focus: Array<{ task: TaskDto; score: number; reasons: string[] }>;
+  weekly: { completed: number; total: number };
+}
+
+export async function taskSummary(userId: string, now = new Date()): Promise<TaskSummary> {
+  const db = getDb();
+  const weekAgo = new Date(now.getTime() - 7 * DAY_MS);
+  const [counts] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      todo: sql<number>`count(*) filter (where ${tasks.status} = 'todo')::int`,
+      doing: sql<number>`count(*) filter (where ${tasks.status} = 'doing')::int`,
+      done: sql<number>`count(*) filter (where ${tasks.status} = 'done')::int`,
+      overdue: sql<number>`count(*) filter (where ${tasks.status} <> 'done' and ${tasks.dueAt} < ${now})::int`,
+      weeklyCompleted: sql<number>`count(*) filter (where ${tasks.status} = 'done' and ${tasks.completedAt} >= ${weekAgo})::int`,
+      weeklyTotal: sql<number>`count(*) filter (where (${tasks.dueAt} >= ${weekAgo} and ${tasks.dueAt} <= ${now}) or (${tasks.status} = 'done' and ${tasks.completedAt} >= ${weekAgo}))::int`,
+    })
+    .from(tasks)
+    .where(eq(tasks.userId, userId));
+
+  const active = await db
+    .select()
+    .from(tasks)
+    .where(and(eq(tasks.userId, userId), ne(tasks.status, 'done')))
+    .orderBy(...TASK_ORDER)
+    .limit(500);
+
+  const upcoming = active.find((t) => t.dueAt.getTime() >= now.getTime()) ?? null;
+  const c = counts ?? {
+    total: 0,
+    todo: 0,
+    doing: 0,
+    done: 0,
+    overdue: 0,
+    weeklyCompleted: 0,
+    weeklyTotal: 0,
+  };
+  return {
+    total: c.total,
+    todo: c.todo,
+    doing: c.doing,
+    done: c.done,
+    overdue: c.overdue,
+    nextDeadline: upcoming ? toTaskDto(upcoming) : null,
+    focus: topFocus(active, now, 3).map((f) => ({
+      task: toTaskDto(f.task),
+      score: f.score,
+      reasons: f.reasons,
+    })),
+    weekly: { completed: c.weeklyCompleted, total: c.weeklyTotal },
+  };
+}
