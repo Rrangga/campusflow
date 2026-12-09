@@ -199,7 +199,7 @@ Rincian di `docs/DEPLOYMENT.md`.
 - [x] **ADM-07** Tab Pengguna (cari/filter, jadikan/cabut admin, nonaktifkan/aktifkan)
 - [x] **ADM-08** Formulir backend (endpoint mahasiswa + admin, validasi, satu aktif, kunci, duplikat)
 - [x] **ADM-09** Pembuat formulir + pratinjau
-- [ ] **ADM-10** Popup formulir mahasiswa (`survey-prompt.js`) + akses ulang dari Profil
+- [x] **ADM-10** Popup formulir mahasiswa (`survey-prompt.js`) + akses ulang dari Profil
 - [ ] **ADM-11** Hasil responden (statistik, ringkasan, tabel, detail, hapus, ekspor CSV biasa/anonim)
 - [ ] **ADM-12** Seed demo admin + smoke + dokumen
 

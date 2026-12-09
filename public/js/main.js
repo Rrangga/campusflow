@@ -15,6 +15,7 @@ import { initSettings, renderSettings } from './pages/settings.js';
 import { initTasks, refreshTaskCounts, renderTasks } from './pages/tasks.js';
 import { syncSubscription } from './push.js';
 import { initSurveyModal } from './survey-form.js';
+import { initSurveyPrompt } from './survey-prompt.js';
 import { onPage, startRouter } from './router.js';
 import { state } from './state.js';
 import { renderUser } from './user-ui.js';
@@ -81,6 +82,7 @@ initAssignments();
 initUsers();
 initSurveys();
 initSurveyModal();
+initSurveyPrompt();
 initAuth((user, isNew) => {
   state.user = user;
   showApp();
