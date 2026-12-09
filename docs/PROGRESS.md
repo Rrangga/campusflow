@@ -54,6 +54,12 @@ Status per task dari `docs/SPRINT_PLAN.md`. `[x]` = selesai dan acceptance crite
 - [x] **S2-07** Bottom navigation mobile (≤780px) + perbaikan layout HP
 - [x] **S2-08** Perluas smoke.sh: CRUD tugas
 
+### Ringkasan Sprint 2 (2026-12-09)
+- **Jadi:** API tugas lengkap (CRUD, validasi per kolom berbahasa Indonesia, `completed_at` otomatis, isolasi per user → 404, urutan `due_at asc, priority desc, created_at asc`, filter status/active/overdue/q/from/to, `cycle-status`, `summary` dengan skor urgensi dan produktivitas 7 hari). Halaman Tugas memakai API: modal tambah/edit (jam deadline default 23:59 + prioritas), konfirmasi hapus, tab Terlambat, pencarian debounce 250 ms, badge prioritas, pill Smart Deadline berbasis jam, daftar aktif terpisah dari selesai. Beranda nyata (stat, Smart Deadline, Fokus Hari Ini, produktivitas, salam WIB) tanpa angka dummy. Bottom navigation untuk HP.
+- **Verifikasi:** `npm test` 65/65 lulus; e2e browser: skenario T05–T10 lulus (26 cek), Beranda 18 cek, tampilan 375px tanpa scroll horizontal di semua halaman (18 cek); compose dev build + `smoke.sh` (CRUD tugas) exit 0.
+- **Catatan jujur:** S2-01–S2-04 satu commit (berbagi file service/route/test yang sama). Kalender & Asisten masih memakai data contoh lokal sampai Sprint 3; kartu "Jadwal hari ini" dan "Notifikasi belum dibaca" menampilkan "—" sampai API-nya ada (S3/S4).
+- **Cara mencoba:** daftar akun → Tugas → "＋ Tambah Tugas"; kembali ke Beranda untuk melihat Fokus Hari Ini.
+
 ## Sprint 3 — Jadwal, agenda, kalender, asisten, informasi
 
 - [ ] **S3-01** CRUD /api/schedule + /api/schedule/today (state done/ongoing/next/later sesuai jam WIB)
