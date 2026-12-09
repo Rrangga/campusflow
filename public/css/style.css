@@ -555,3 +555,7 @@ button.calendar-cell{min-height:46px;padding:5px;text-align:center}
 .reply-error{color:#d64545;margin:0}
 .typing{color:var(--muted);font-style:italic}
 body.dark .reply-items li{background:#172540}
+.sample-badge{display:inline-block;font-size:8px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;padding:3px 6px;border-radius:5px;background:#fff4e0;color:#b76e12;border:1px dashed #f0c27a}
+.news-card-top{gap:6px}
+.news-card-top small{margin-left:auto}
+body.dark .sample-badge{background:#3a2c12;color:#f4c27a;border-color:#8a6526}

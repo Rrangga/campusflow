@@ -4,7 +4,7 @@ import { initAssistant } from './pages/assistant.js';
 import { initAuth, showAuthScreen } from './pages/auth.js';
 import { initCalendar, loadSchedule, renderCalendar } from './pages/calendar.js';
 import { initDashboard, renderDashboard, renderTodayClasses } from './pages/dashboard.js';
-import { initInformation, renderNews } from './pages/information.js';
+import { initInformation, renderInformation } from './pages/information.js';
 import { fillProfileForm, initProfile } from './pages/profile.js';
 import { initSettings, renderSettings } from './pages/settings.js';
 import { initTasks, refreshTaskCounts, renderTasks } from './pages/tasks.js';
@@ -16,7 +16,6 @@ import { $, on, toast } from './utils.js';
 function renderAll() {
   refreshTaskCounts();
   loadSchedule();
-  renderNews();
 }
 
 function showApp() {
@@ -51,6 +50,7 @@ applyTheme(localStorage.getItem('cf_dark') === 'true');
 onPage('dashboard', renderDashboard);
 onPage('tasks', renderTasks);
 onPage('calendar', renderCalendar);
+onPage('information', renderInformation);
 onPage('profile', fillProfileForm);
 onPage('settings', renderSettings);
 
@@ -84,6 +84,8 @@ async function logout() {
 }
 $('#logoutBtn').addEventListener('click', logout);
 $('#settingsLogoutBtn').addEventListener('click', logout);
+// Lonceng: daftar notifikasi in-app dibangun di Sprint 4.
+$('#notifBtn').addEventListener('click', () => toast('Belum ada notifikasi.'));
 
 // --- Boot ---
 async function boot() {

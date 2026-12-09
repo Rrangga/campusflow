@@ -96,7 +96,7 @@
         <div class="breadcrumb"><span>Workspace</span><b>/</b><strong id="pageTitle">Beranda</strong></div>
         <div class="top-actions">
           <button class="icon-btn theme-toggle" id="themeToggle" title="Ganti tema">☾</button>
-          <button class="icon-btn notification-btn" data-page="information" title="Notifikasi">♧<i></i></button>
+          <button type="button" id="notifBtn" class="icon-btn notification-btn" aria-label="Notifikasi" title="Notifikasi">♧</button>
           <button type="button" class="top-user" data-page="profile" aria-label="Buka profil"><div class="avatar small-avatar" data-user-initials aria-hidden="true"></div><span id="topName"></span><span class="chevron" aria-hidden="true">⌄</span></button>
         </div>
       </header>
@@ -177,10 +177,10 @@
       </section>
 
       <section id="page-information" class="page">
-        <div class="page-intro"><span class="eyebrow">TETAP TERHUBUNG</span><h1>Pusat Informasi</h1><p class="muted">Kumpulan pengumuman dan informasi akademik dengan sumber yang jelas.</p></div>
-        <div class="info-filters"><button class="filter-tab selected" data-news-filter="Semua">Semua</button><button class="filter-tab" data-news-filter="Akademik">Akademik</button><button class="filter-tab" data-news-filter="Beasiswa">Beasiswa</button><button class="filter-tab" data-news-filter="Jadwal">Jadwal</button></div>
+        <div class="page-intro"><span class="eyebrow">TETAP TERHUBUNG</span><h1>Pusat Informasi</h1><p class="muted">Kumpulan pengumuman dan informasi akademik. Saat ini berisi <b>data contoh</b>, bukan dari portal kampus.</p></div>
+        <div class="info-filters" role="group" aria-label="Filter kategori"><button type="button" class="filter-tab selected" data-news-filter="" aria-pressed="true">Semua</button><button type="button" class="filter-tab" data-news-filter="Akademik" aria-pressed="false">Akademik</button><button type="button" class="filter-tab" data-news-filter="Beasiswa" aria-pressed="false">Beasiswa</button><button type="button" class="filter-tab" data-news-filter="Jadwal" aria-pressed="false">Jadwal</button></div>
         <div id="newsList" class="news-grid"></div>
-        <div class="source-note">ⓘ Informasi di atas adalah contoh untuk prototype. Selalu verifikasi pengumuman melalui tautan atau kanal resmi kampus.</div>
+        <div class="source-note">ⓘ Semua informasi di atas adalah data contoh. Selalu verifikasi pengumuman melalui tautan atau kanal resmi kampus.</div>
       </section>
 
       <section id="page-profile" class="page">

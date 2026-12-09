@@ -1,9 +1,9 @@
 import { ApiError, get } from '../api.js';
-import { news } from '../legacy-store.js';
 import { navigate } from '../router.js';
 import { state } from '../state.js';
 import { emptyHTML, errorHTML, taskHTML } from '../tasks-ui.js';
 import { $, deadlineInfo, esc, formatClock, formatLongDate, greeting } from '../utils.js';
+import { renderDashboardNews } from './information.js';
 import { openTaskModal, refreshTaskCounts } from './tasks.js';
 
 const tz = () => state.user?.timezone || 'Asia/Jakarta';
@@ -138,19 +138,9 @@ async function renderUnread() {
   }
 }
 
-function renderNews() {
-  $('#dashboardNews').innerHTML = news
-    .slice(0, 3)
-    .map(
-      (n) =>
-        `<div class="news-mini"><span class="news-category">${esc(n.category.toUpperCase())}</span><b>${esc(n.title)}</b><small>${esc(n.date)} · ${esc(n.source)}</small></div>`,
-    )
-    .join('');
-}
-
 export async function renderDashboard() {
   renderHeader();
-  renderNews();
+  renderDashboardNews();
   const [s] = await Promise.all([
     refreshTaskCounts(),
     renderTaskList(),
