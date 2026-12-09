@@ -45,4 +45,21 @@ expect 200 GET /healthz "" "healthz"
 code="$(curl -sS -o /dev/null -w '%{http_code}' "$BASE_URL/")"
 [ "$code" = "200" ] && pass "halaman utama ($code)" || fail "halaman utama: $code"
 
+# --- Akun ---
+SUFFIX="$(date +%s)$RANDOM"
+NIM="9${SUFFIX: -11}"
+EMAIL="smoke-${SUFFIX}@example.com"
+PASS="smoke-pass-${SUFFIX}"
+expect 201 POST /api/auth/register "{\"name\":\"Smoke Test\",\"nim\":\"$NIM\",\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" "register"
+expect 200 GET /api/auth/me "" "me setelah register"
+[ "$(json_field user.email)" = "$EMAIL" ] && pass "me = user baru" || fail "me tidak cocok"
+expect 204 POST /api/auth/logout "" "logout"
+expect 401 GET /api/auth/me "" "me setelah logout ditolak"
+expect 401 POST /api/auth/login "{\"identifier\":\"$EMAIL\",\"password\":\"salah-password\"}" "login password salah"
+expect 200 POST /api/auth/login "{\"identifier\":\"$NIM\",\"password\":\"$PASS\"}" "login via NIM"
+expect 200 GET /api/auth/me "" "me setelah login"
+
+# --- Bersih-bersih: hapus akun smoke ---
+expect 204 DELETE /api/me "{\"password\":\"$PASS\"}" "hapus akun smoke"
+
 echo "Semua smoke test lulus."

@@ -44,7 +44,9 @@ export const CSP_DIRECTIVES = {
 
 export function createApp({ env, logger = defaultLogger, rateLimits }: AppOptions): Express {
   const app = express();
-  const limiters = createRateLimiters({ ...defaultRateLimits, ...rateLimits });
+  // DEV_ENDPOINTS (khusus dev) melonggarkan limit registrasi agar smoke test bisa diulang.
+  const devOverrides: Partial<RateLimitConfig> = env.DEV_ENDPOINTS ? { registerPerIp: 200 } : {};
+  const limiters = createRateLimiters({ ...defaultRateLimits, ...devOverrides, ...rateLimits });
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.set('env', env.NODE_ENV);

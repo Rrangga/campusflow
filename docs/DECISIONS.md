@@ -61,3 +61,8 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
 - **Konteks:** Test membuat banyak akun dari IP yang sama; limit registrasi 5/jam akan menggagalkan test lain.
 - **Keputusan:** `createApp` menerima konfigurasi rate limit (default sesuai ARCHITECTURE §8). Helper test menaikkan limit registrasi kecuali pada test rate limit itu sendiri. Store memori (cukup untuk 1 replika, lihat ADR-005).
 - **Konsekuensi:** Produksi selalu memakai nilai default.
+
+## ADR-014 Limit registrasi dilonggarkan saat `DEV_ENDPOINTS=true`
+- **Konteks:** `scripts/smoke.sh` membuat akun baru setiap kali dijalankan (lalu menghapusnya). Limit registrasi 5/jam per IP membuat smoke gagal bila dijalankan berulang di dev.
+- **Keputusan:** Jika `DEV_ENDPOINTS=true` (hanya dev, default false), limit registrasi menjadi 200/jam per IP. Produksi tetap 5/jam.
+- **Konsekuensi:** Di produksi, smoke test hanya bisa dijalankan ≤ 5 kali per jam dari IP yang sama.

@@ -35,7 +35,7 @@ Status per task dari `docs/SPRINT_PLAN.md`. `[x]` = selesai dan acceptance crite
 - [x] **S1-06** Frontend auth: panel login legacy jadi tab **Masuk/Daftar**, validasi sisi klien + tampilkan fields dari serve…
 - [x] **S1-07** Frontend profil: form profil ke API (nama, NIM, prodi, fakultas, universitas, semester); kartu profil menampil…
 - [x] **S1-08** Halaman **Pengaturan** (kerangka): ganti password, hapus akun (modal konfirmasi password)
-- [ ] **S1-09** Perluas smoke.sh: register + login + me + logout
+- [x] **S1-09** Perluas smoke.sh: register + login + me + logout
 
 ## Sprint 2 — Tugas
 
