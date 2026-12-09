@@ -120,6 +120,11 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
     express.static(PUBLIC_DIR, {
       index: false,
       setHeaders(res, filePath) {
+        if (path.basename(filePath) === 'sw.js') {
+          res.setHeader('Cache-Control', 'no-cache');
+          res.setHeader('Service-Worker-Allowed', '/');
+          return;
+        }
         if (/[\\/](fonts|icons)[\\/]/.test(filePath)) {
           res.setHeader('Cache-Control', 'public, max-age=2592000');
         } else {
@@ -130,7 +135,8 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   );
   // Fallback SPA: semua GET non-API → index.html
   app.get(/^(?!\/api\/).*/, (req, res, next) => {
-    if (!req.accepts('html')) return next();
+    // Path berekstensi (mis. /js/x.js) yang tidak ada → 404, bukan index.html.
+    if (path.extname(req.path) || !req.accepts('html')) return next();
     res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
   });

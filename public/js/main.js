@@ -11,7 +11,7 @@ import { initTasks, refreshTaskCounts, renderTasks } from './pages/tasks.js';
 import { onPage, startRouter } from './router.js';
 import { state } from './state.js';
 import { renderUser } from './user-ui.js';
-import { $, on, toast } from './utils.js';
+import { $, emit, on, toast } from './utils.js';
 
 function renderAll() {
   refreshTaskCounts();
@@ -86,6 +86,22 @@ $('#logoutBtn').addEventListener('click', logout);
 $('#settingsLogoutBtn').addEventListener('click', logout);
 // Lonceng: daftar notifikasi in-app dibangun di Sprint 4.
 $('#notifBtn').addEventListener('click', () => toast('Belum ada notifikasi.'));
+
+// --- Service worker (PWA + push) ---
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      /* tanpa SW aplikasi tetap jalan (mis. browser privat) */
+    });
+  });
+  // Klik notifikasi saat tab sudah terbuka → SW mengirim URL tujuan.
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.type !== 'notification-click' || typeof e.data.url !== 'string') return;
+    const hash = new URL(e.data.url, location.origin).hash;
+    if (hash) location.hash = hash;
+    emit('notification:clicked', e.data.notificationId);
+  });
+}
 
 // --- Boot ---
 async function boot() {

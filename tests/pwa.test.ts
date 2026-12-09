@@ -1,0 +1,75 @@
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { createTestApp } from './helpers.js';
+
+const app = createTestApp();
+const PUBLIC = path.resolve(import.meta.dirname, '../public');
+
+async function listFiles(dir: string): Promise<string[]> {
+  const out: string[] = [];
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...(await listFiles(p)));
+    else out.push(p);
+  }
+  return out;
+}
+
+async function precacheList(): Promise<string[]> {
+  const sw = await readFile(path.join(PUBLIC, 'sw.js'), 'utf8');
+  const block = /const SHELL = \[([\s\S]*?)\];/.exec(sw)?.[1] ?? '';
+  return [...block.matchAll(/'([^']+)'/g)].map((m) => m[1]!);
+}
+
+describe('PWA', () => {
+  it('/sw.js dilayani dengan no-cache dan Service-Worker-Allowed', async () => {
+    const res = await request(app).get('/sw.js');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/javascript/);
+    expect(res.headers['cache-control']).toBe('no-cache');
+    expect(res.headers['service-worker-allowed']).toBe('/');
+  });
+
+  it('manifest valid dan semua ikonnya ada', async () => {
+    const res = await request(app).get('/manifest.webmanifest');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/application\/manifest\+json/);
+    const m = JSON.parse(res.text);
+    expect(m).toMatchObject({
+      name: 'CampusFlow',
+      short_name: 'CampusFlow',
+      start_url: '/#dashboard',
+      display: 'standalone',
+      theme_color: '#0b1f45',
+      background_color: '#f5f7fc',
+    });
+    expect(m.icons.some((i: { purpose: string }) => i.purpose === 'maskable')).toBe(true);
+    for (const icon of m.icons) {
+      const r = await request(app).get(icon.src);
+      expect(r.status, icon.src).toBe(200);
+      expect(r.headers['content-type']).toBe('image/png');
+    }
+  });
+
+  it('precache memuat semua modul JS dan setiap entri tersedia', async () => {
+    const shell = await precacheList();
+    const js = (await listFiles(path.join(PUBLIC, 'js'))).map(
+      (f) => '/' + path.relative(PUBLIC, f).split(path.sep).join('/'),
+    );
+    for (const f of js) expect(shell, `${f} belum ada di SHELL sw.js`).toContain(f);
+    for (const url of shell) {
+      const r = await request(app).get(url);
+      expect(r.status, url).toBe(200);
+    }
+    expect(shell.some((u) => u.startsWith('/api/'))).toBe(false);
+  });
+
+  it('file statis yang tidak ada → 404 (bukan index.html); rute SPA tetap index.html', async () => {
+    expect((await request(app).get('/js/tidak-ada.js')).status).toBe(404);
+    const spa = await request(app).get('/tasks').set('Accept', 'text/html');
+    expect(spa.status).toBe(200);
+    expect(spa.text).toContain('<link rel="manifest" href="/manifest.webmanifest">');
+  });
+});

@@ -1,0 +1,11 @@
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/dm-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:800;font-display:swap;src:url(/fonts/plus-jakarta-sans-latin-800-normal.woff2) format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f5f7fc;color:#17233b;font-family:"DM Sans",system-ui,sans-serif}
+.offline-card{max-width:420px;text-align:center;background:#fff;border:1px solid #e3e9f4;border-radius:18px;padding:36px 28px;box-shadow:0 18px 40px rgba(22,48,91,.08)}
+.offline-card img{border-radius:18px}
+h1{font-family:"Plus Jakarta Sans",sans-serif;font-size:22px;margin:18px 0 8px}
+p{color:#69758d;line-height:1.6;font-size:14px;margin:0 0 22px}
+.offline-btn{display:inline-block;background:#2463eb;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px}
+.offline-btn:focus-visible{outline:3px solid #9cbcff;outline-offset:2px}
+@media(prefers-color-scheme:dark){body{background:#0e1626;color:#e8eefb}.offline-card{background:#162238;border-color:#24344f}p{color:#9fb0cc}}
