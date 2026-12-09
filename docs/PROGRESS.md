@@ -71,6 +71,12 @@ Status per task dari `docs/SPRINT_PLAN.md`. `[x]` = selesai dan acceptance crite
 - [x] **S3-07** /api/information dari data.json (pindahkan data news legacy, tambah flag sample) + halaman Informasi memakainy…
 - [x] **S3-08** Perluas smoke.sh: jadwal + agenda + calendar
 
+### Ringkasan Sprint 3 (2026-12-09)
+- **Jadi:** API jadwal kuliah mingguan (+ `/schedule/today` dengan state selesai/berlangsung/berikutnya/nanti dalam WIB), agenda (ujian/presentasi/lainnya, jam opsional), kalender bulanan yang menggabungkan deadline, kelas (diekspansi mingguan), dan agenda. Halaman **Jadwal & Kalender** dengan tab Kalender / Jadwal Kuliah / Agenda, warna kelas, legenda, panel hari (klik tanggal), daftar 30 hari ke depan, modal tambah/edit, hapus dengan konfirmasi; `#schedule` membuka tab jadwal. Beranda: "Jadwal Kuliah Hari Ini" dan stat kelas dari API. Profil: chip mata kuliah dari jadwal. **Asisten berbasis aturan** `/api/assistant` (9 intent, normalisasi teks Indonesia, jawaban terstruktur `{text, items}` dirender dengan `textContent`); branding "AI" dihapus (ADR-017). `/api/information` dari `data.json` dengan flag `sample`, badge "Contoh" di setiap kartu (halaman Informasi + Beranda); lonceng tidak lagi ke Informasi. Data lokal legacy (`legacy-store.js`) dihapus.
+- **Verifikasi:** `npm test` 110/110 lulus (11 file); e2e browser (Playwright, 1366px & 375px): kalender/jadwal/agenda 18 cek × 2, Beranda+Profil 9 cek, asisten 9 cek × 2 (termasuk judul tugas berisi `<img onerror>` tetap teks), informasi 7 cek × 2, tanpa scroll horizontal dan tanpa error console; compose dev build + `smoke.sh` (kini termasuk jadwal, agenda, kalender, asisten, informasi) exit 0 di container.
+- **Catatan jujur:** Kartu "Notifikasi belum dibaca" di Beranda masih "—" dan lonceng hanya menampilkan toast "Belum ada notifikasi." sampai Sprint 4. Data `information/data.json` dibuat di commit S3-06 karena intent pengumuman asisten membutuhkannya. Tab kalender diingat saat kembali ke `#calendar` (disengaja).
+- **Cara mencoba:** Jadwal & Kalender → "＋ Jadwal Kuliah" (pilih hari ini) → lihat Beranda; "＋ Agenda" → klik tanggalnya di kalender; Asisten → "Tugas apa saja minggu ini?" / "jadwal besok".
+
 ## Sprint 4 — PWA & notifikasi deadline
 
 - [ ] **S4-01** Ikon: scripts/gen-icons.mjs (sharp) menghasilkan icon-192.png, icon-512.png, maskable-512.png, apple-touch-ico…
