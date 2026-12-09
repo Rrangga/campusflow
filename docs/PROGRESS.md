@@ -37,6 +37,12 @@ Status per task dari `docs/SPRINT_PLAN.md`. `[x]` = selesai dan acceptance crite
 - [x] **S1-08** Halaman **Pengaturan** (kerangka): ganti password, hapus akun (modal konfirmasi password)
 - [x] **S1-09** Perluas smoke.sh: register + login + me + logout
 
+### Ringkasan Sprint 1 (2026-12-09)
+- **Jadi:** password argon2id (m=19 MiB, t=2), sesi token acak di cookie `cf_session` (HttpOnly, SameSite=Lax, Secure via env) dengan hash SHA-256 di DB + sliding expiry 30 hari; `register`/`login` (email atau NIM)/`logout`/`me`; `PATCH /api/me`, `PATCH /api/me/settings`, `POST /api/me/password` (sesi lain dicabut), `DELETE /api/me` (cascade); `originCheck` (CSRF) + body wajib JSON; rate limit (login 10/IP & 5/identifier per 15 menit, register 5/jam/IP, API 300/5 menit) dengan IP dari `CF-Connecting-IP`. Frontend: tab Masuk/Daftar dengan validasi klien + pesan `fields` server, boot via `/api/auth/me`, hash router, profil dan halaman Pengaturan (ganti password, hapus akun dengan modal).
+- **Verifikasi:** `npm test` 31/31 lulus; e2e browser (Playwright) 20 cek lulus (daftar → Beranda dengan nama sendiri, refresh tetap login, profil tersimpan, ganti password, logout, login NIM, hapus akun); compose dev build + `smoke.sh` exit 0.
+- **Catatan:** S1-03/S1-04 berupa commit test karena kode rute login/middleware ikut di commit S1-02 (router yang sama). S1-06–S1-08 satu commit karena memodifikasi `index.html` yang sama. Halaman Tugas/Beranda/Kalender masih memakai data lokal prototype sampai Sprint 2–3.
+- **Cara mencoba:** buka http://localhost:3000 → tab Daftar → isi form → masuk Beranda; Profil & Pengaturan memakai data server.
+
 ## Sprint 2 — Tugas
 
 - [ ] **S2-01** CRUD /api/tasks + validasi API.md; completed_at otomatis
