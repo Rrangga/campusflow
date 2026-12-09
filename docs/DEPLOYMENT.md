@@ -49,6 +49,10 @@ Migrasi berjalan otomatis saat app start. Setelah update frontend, user cukup re
 crontab -e                            # 0 2 * * * cd /path/campusflow && ./scripts/backup.sh >> backups/backup.log 2>&1
 ./scripts/restore.sh backups/<file>.sql.gz
 ```
+- `backup.sh` membaca `POSTGRES_USER`/`POSTGRES_DB` dari `.env`, menulis ke file sementara lalu memvalidasi (`gzip -t` + header dump) sebelum diganti nama, sehingga backup gagal tidak meninggalkan file setengah jadi. Folder `backups/` dibuat dengan izin `700`, file `600`.
+- `restore.sh` meminta konfirmasi (ketik `ya`, atau beri argumen `--yes` untuk otomasi), lalu menjalankan dump dalam satu transaksi (`--single-transaction`, `ON_ERROR_STOP`): jika gagal, DB tidak berubah. Dump memakai `--clean --if-exists`, jadi aman di-restore ke DB kosong maupun DB yang sudah berisi. Hentikan app dulu: `docker compose stop app && ./scripts/restore.sh ... && docker compose start app`.
+- Variabel opsional: `COMPOSE_FILES` (default `compose.yaml`; dev: `"compose.yaml compose.dev.yaml"`), `BACKUP_DIR`, `RETENTION_DAYS` (default 14), `RESTORE_DB` (restore ke DB lain untuk uji, mis. `createdb campusflow_restore_check` dulu).
+
 Salin folder `backups/` ke luar VPS secara berkala (mis. `rclone` ke cloud storage).
 
 ## 6. Operasional
