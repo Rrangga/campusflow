@@ -583,3 +583,31 @@ body.dark .sample-badge{background:#3a2c12;color:#f4c27a;border-color:#8a6526}
 body.dark .notif-item:hover,body.dark .notif-item.unread{background:#1a2a47}
 body.dark .notif-icon{background:#1d3762;color:#8eb3ff}
 @media(max-width:780px){.notif-panel{position:fixed;left:10px;right:10px;top:64px;width:auto;max-height:calc(100vh - 160px)}}
+/* ===== Pengaturan notifikasi ===== */
+.notif-settings{grid-column:1/-1}
+.push-device{border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
+.push-status{display:flex;gap:10px;align-items:flex-start}
+.push-status b{display:block;font-size:12px}
+.push-status small{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+.push-dot{flex:none;width:10px;height:10px;border-radius:50%;background:#b8c2d6;margin-top:3px}
+.push-dot.on{background:#25a46e;box-shadow:0 0 0 3px #d9f5e8}
+.push-dot.warn{background:#e99a2c;box-shadow:0 0 0 3px #fdecd3}
+.push-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.push-actions:not(:has(button:not([hidden]))){display:none}
+.push-guide{margin-top:12px;background:#f5f8ff;border:1px solid #dce6fa;border-radius:10px;padding:12px 14px;font-size:11px;line-height:1.6}
+.push-guide[hidden]{display:none}
+.push-guide ol{margin:6px 0;padding-left:18px}
+.push-guide p{margin:6px 0 0}
+.push-guide small{color:var(--muted)}
+.notif-prefs{border:0;padding:0;margin:0 0 14px;display:grid;gap:8px}
+.notif-prefs legend{font-size:11px;font-weight:800;margin-bottom:8px;padding:0}
+.edit-profile .switch-row{display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin:0;font-weight:400}
+.edit-profile .switch-row input{width:18px;height:18px;margin:1px 0 0;padding:0;accent-color:#2463eb;flex:none}
+.switch-row b{display:block;font-size:11px}
+.switch-row small{display:block;font-size:10px;color:var(--muted);margin-top:2px}
+.devices-heading{font-size:11px;margin:4px 0 8px}
+.push-device-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.push-device-row b{font-size:11px}
+.push-device-row small{display:block;font-size:9px;color:var(--muted);margin-top:3px}
+.push-none{font-size:10px;margin:0}
+body.dark .push-guide{background:#172540;border-color:#24344f}

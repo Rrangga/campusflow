@@ -9,6 +9,7 @@ import { initNotifications } from './pages/notifications.js';
 import { fillProfileForm, initProfile } from './pages/profile.js';
 import { initSettings, renderSettings } from './pages/settings.js';
 import { initTasks, refreshTaskCounts, renderTasks } from './pages/tasks.js';
+import { syncSubscription } from './push.js';
 import { onPage, startRouter } from './router.js';
 import { state } from './state.js';
 import { renderUser } from './user-ui.js';
@@ -23,6 +24,7 @@ function showApp() {
   $('#loginScreen').classList.add('hidden');
   $('#app').classList.remove('hidden');
   emit('session:started');
+  syncSubscription();
   renderUser(state.user);
   fillProfileForm();
   renderAll();

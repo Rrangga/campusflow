@@ -1,12 +1,24 @@
-import { post, remove } from '../api.js';
+import { get, patch, post, remove } from '../api.js';
+import { confirmDialog } from '../confirm.js';
 import { clearErrors, handleFormError, showErrors, withBusy } from '../forms.js';
 import { closeModal, openModal } from '../modal.js';
-import { $, toast } from '../utils.js';
+import {
+  currentSubscription,
+  disablePush,
+  enablePush,
+  forgetThisDevice,
+  permission,
+  pushSupport,
+  thisDeviceId,
+} from '../push.js';
+import { state } from '../state.js';
+import { $, $$, emit, esc, formatDateTime, toast } from '../utils.js';
 
 let onAccountDeleted = () => {};
 
 export function initSettings({ accountDeleted }) {
   onAccountDeleted = accountDeleted;
+  initNotifSettings();
 
   const pwForm = $('#passwordForm');
   pwForm.addEventListener('submit', async (e) => {
@@ -54,7 +66,188 @@ export function initSettings({ accountDeleted }) {
   });
 }
 
+// ---------- Notifikasi ----------
+
+/** Nama perangkat ramah dari User-Agent (perkiraan, hanya untuk tampilan). */
+function deviceName(ua) {
+  if (!ua) return 'Perangkat tidak dikenal';
+  const browser = /Edg\//.test(ua)
+    ? 'Edge'
+    : /SamsungBrowser/.test(ua)
+      ? 'Samsung Internet'
+      : /Firefox\//.test(ua)
+        ? 'Firefox'
+        : /Chrome\//.test(ua)
+          ? 'Chrome'
+          : /Safari\//.test(ua)
+            ? 'Safari'
+            : 'Browser';
+  const os = /Android/.test(ua)
+    ? 'Android'
+    : /iPhone|iPad|iPod/.test(ua)
+      ? 'iOS'
+      : /Windows/.test(ua)
+        ? 'Windows'
+        : /Mac OS X/.test(ua)
+          ? 'macOS'
+          : /Linux/.test(ua)
+            ? 'Linux'
+            : '';
+  return os ? `${browser} di ${os}` : browser;
+}
+
+function setPushStatus(kind, text, sub = '') {
+  $('#pushDot').className = `push-dot ${kind}`;
+  $('#pushStatus').textContent = text;
+  $('#pushStatusSub').textContent = sub;
+}
+
+async function renderPushState() {
+  ['#pushEnable', '#pushDisable', '#pushTest', '#pushIosGuide', '#pushDeniedGuide'].forEach(
+    (sel) => ($(sel).hidden = true),
+  );
+  const support = pushSupport();
+  if (support === 'ios-install') {
+    setPushStatus(
+      'warn',
+      'Tambahkan CampusFlow ke Layar Utama dulu',
+      'Diperlukan agar notifikasi bisa aktif di iOS.',
+    );
+    $('#pushIosGuide').hidden = false;
+    return;
+  }
+  if (support === 'insecure') {
+    setPushStatus('off', 'Notifikasi butuh koneksi HTTPS', 'Buka CampusFlow lewat alamat https://.');
+    return;
+  }
+  if (support === 'unsupported') {
+    setPushStatus(
+      'off',
+      'Browser ini belum mendukung notifikasi push',
+      'Coba Chrome, Edge, Firefox, atau Safari versi terbaru.',
+    );
+    return;
+  }
+  if (permission() === 'denied') {
+    setPushStatus('warn', 'Izin notifikasi diblokir di browser ini');
+    $('#pushDeniedGuide').hidden = false;
+    return;
+  }
+  const sub = await currentSubscription().catch(() => null);
+  if (sub) {
+    setPushStatus('on', 'Aktif di perangkat ini', 'Pengingat deadline akan muncul sebagai notifikasi.');
+    $('#pushDisable').hidden = false;
+    $('#pushTest').hidden = false;
+  } else {
+    setPushStatus('off', 'Belum aktif di perangkat ini', 'Aktifkan agar tidak ketinggalan deadline.');
+    $('#pushEnable').hidden = false;
+  }
+  emit('push:changed', !!sub);
+}
+
+function renderPrefs() {
+  const s = state.user?.settings;
+  if (!s) return;
+  $$('[data-pref]').forEach((el) => {
+    el.checked = !!s[el.dataset.pref];
+  });
+}
+
+async function renderDevices() {
+  const box = $('#pushDevices');
+  try {
+    const { subscriptions } = await get('/push/subscriptions');
+    if (!subscriptions.length) {
+      box.innerHTML = '<p class="muted push-none">Belum ada perangkat yang menerima notifikasi.</p>';
+      return;
+    }
+    const mine = thisDeviceId();
+    box.innerHTML = subscriptions
+      .map(
+        (d) =>
+          `<div class="push-device-row"><div><b>${esc(deviceName(d.userAgent))}</b>${d.id === mine ? ' <span class="soft-tag">Perangkat ini</span>' : ''}<small>Didaftarkan ${esc(formatDateTime(d.createdAt))}${d.lastSuccessAt ? ` · terakhir terkirim ${esc(formatDateTime(d.lastSuccessAt))}` : ''}</small></div><button type="button" class="text-button danger" data-remove-device="${esc(d.id)}" aria-label="${esc(`Hapus ${deviceName(d.userAgent)}`)}">Hapus</button></div>`,
+      )
+      .join('');
+  } catch (err) {
+    box.innerHTML = `<p class="muted">${esc(err.message || 'Gagal memuat perangkat.')}</p>`;
+  }
+}
+
+async function refreshNotifSection() {
+  renderPrefs();
+  await Promise.all([renderPushState(), renderDevices()]);
+}
+
+function initNotifSettings() {
+  $('#pushEnable').addEventListener('click', async (e) => {
+    await withBusy(e.currentTarget, async () => {
+      try {
+        await enablePush();
+        toast('Notifikasi aktif di perangkat ini.');
+      } catch (err) {
+        toast(err.message || 'Gagal mengaktifkan notifikasi.');
+      }
+      await refreshNotifSection();
+    });
+  });
+  $('#pushDisable').addEventListener('click', async (e) => {
+    await withBusy(e.currentTarget, async () => {
+      try {
+        await disablePush();
+        toast('Notifikasi dimatikan di perangkat ini.');
+      } catch (err) {
+        toast(err.message || 'Gagal mematikan notifikasi.');
+      }
+      await refreshNotifSection();
+    });
+  });
+  $('#pushTest').addEventListener('click', async (e) => {
+    await withBusy(e.currentTarget, async () => {
+      try {
+        const { sent, failed } = await post('/push/test');
+        if (sent) toast(`Notifikasi uji dikirim ke ${sent} perangkat${failed ? ` (${failed} gagal)` : ''}.`);
+        else toast('Belum ada perangkat aktif yang bisa menerima notifikasi.');
+      } catch (err) {
+        toast(err.message || 'Gagal mengirim notifikasi uji.');
+      }
+      await renderDevices();
+    });
+  });
+  $$('[data-pref]').forEach((el) =>
+    el.addEventListener('change', async () => {
+      const key = el.dataset.pref;
+      try {
+        const { user } = await patch('/me/settings', { [key]: el.checked });
+        state.user = user;
+        toast('Pengaturan pengingat disimpan.');
+      } catch (err) {
+        el.checked = !el.checked;
+        toast(err.message || 'Gagal menyimpan pengaturan.');
+      }
+    }),
+  );
+  $('#pushDevices').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-remove-device]');
+    if (!btn) return;
+    const id = btn.dataset.removeDevice;
+    const ok = await confirmDialog({
+      title: 'Hapus perangkat?',
+      message: 'Perangkat ini tidak akan menerima pengingat deadline lagi.',
+    });
+    if (!ok) return;
+    try {
+      await remove(`/push/subscriptions/${encodeURIComponent(id)}`);
+      if (id === thisDeviceId()) await forgetThisDevice();
+      toast('Perangkat dihapus.');
+    } catch (err) {
+      toast(err.message || 'Gagal menghapus perangkat.');
+    }
+    await refreshNotifSection();
+  });
+}
+
 /** Dipanggil setiap halaman Pengaturan dibuka. */
 export function renderSettings() {
   clearErrors($('#passwordForm'));
+  refreshNotifSection();
 }

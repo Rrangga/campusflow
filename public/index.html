@@ -213,8 +213,22 @@
       </section>
 
       <section id="page-settings" class="page">
-        <div class="page-intro"><span class="eyebrow">AKUN &amp; PRIVASI</span><h1>Pengaturan</h1><p class="muted">Atur keamanan akun dan data pribadimu.</p></div>
+        <div class="page-intro"><span class="eyebrow">AKUN &amp; PRIVASI</span><h1>Pengaturan</h1><p class="muted">Atur pengingat deadline, keamanan akun, dan data pribadimu.</p></div>
         <div class="settings-grid">
+          <section class="panel edit-profile notif-settings" id="notifSettings" aria-labelledby="notifHeading"><h3 id="notifHeading">Notifikasi</h3><p class="muted">Pengingat deadline dikirim ke perangkat ini lewat Web Push, H-1 dan 3 jam sebelum deadline.</p>
+            <div class="push-device">
+              <div class="push-status"><span class="push-dot" id="pushDot" aria-hidden="true"></span><div><b id="pushStatus">Memeriksa dukungan notifikasi…</b><small id="pushStatusSub"></small></div></div>
+              <div class="push-actions"><button type="button" id="pushEnable" class="btn primary" hidden>Aktifkan di perangkat ini</button><button type="button" id="pushDisable" class="btn ghost" hidden>Matikan di perangkat ini</button><button type="button" id="pushTest" class="btn ghost" hidden>Kirim notifikasi uji</button></div>
+              <div class="push-guide" id="pushIosGuide" hidden><b>Pasang CampusFlow di iPhone/iPad dulu</b><ol><li>Buka situs ini di <b>Safari</b>.</li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambah ke Layar Utama</b>, lalu buka CampusFlow dari ikon di layar utama.</li><li>Kembali ke Pengaturan → Notifikasi dan ketuk <b>Aktifkan</b>.</li></ol><small>Web Push di iOS butuh iOS 16.4 atau lebih baru dan hanya bekerja dari aplikasi yang sudah ditambahkan ke Layar Utama.</small></div>
+              <div class="push-guide" id="pushDeniedGuide" hidden><b>Izin notifikasi diblokir</b><p>Buka pengaturan situs di browser (ikon gembok/info di sebelah alamat) → <b>Notifikasi</b> → <b>Izinkan</b>, lalu muat ulang halaman ini.</p></div>
+            </div>
+            <fieldset class="notif-prefs"><legend>Kirim pengingat</legend>
+              <label class="switch-row"><input type="checkbox" id="pref24h" data-pref="notify24h"><span><b>H-1 (24 jam sebelum)</b><small>"Deadline besok: …"</small></span></label>
+              <label class="switch-row"><input type="checkbox" id="pref3h" data-pref="notify3h"><span><b>3 jam sebelum</b><small>"3 jam lagi: …"</small></span></label>
+              <label class="switch-row"><input type="checkbox" id="prefDigest" data-pref="notifyDailyDigest"><span><b>Ringkasan pagi (07.00 WIB)</b><small>Tugas yang deadline hari ini dan besok</small></span></label>
+            </fieldset>
+            <h4 class="devices-heading">Perangkat terdaftar</h4><div id="pushDevices" class="push-devices"></div>
+          </section>
           <section class="panel edit-profile" aria-labelledby="pwHeading"><h3 id="pwHeading">Ganti password</h3><p class="muted">Setelah diganti, semua perangkat lain akan keluar otomatis.</p>
             <form id="passwordForm" novalidate>
               <label for="currentPassword">Password saat ini</label><input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required maxlength="128"><small class="field-error" data-error-for="currentPassword"></small>

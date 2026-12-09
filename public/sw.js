@@ -4,7 +4,7 @@
  * - /api/* tidak pernah di-cache.
  * - Web Push: tampilkan notifikasi; klik → fokus tab yang ada atau buka jendela baru.
  */
-const VERSION = '2026.12.09-2';
+const VERSION = '2026.12.09-3';
 const CACHE = `campusflow-shell-${VERSION}`;
 
 const SHELL = [
@@ -18,6 +18,7 @@ const SHELL = [
   '/js/forms.js',
   '/js/main.js',
   '/js/modal.js',
+  '/js/push.js',
   '/js/router.js',
   '/js/state.js',
   '/js/tasks-ui.js',
