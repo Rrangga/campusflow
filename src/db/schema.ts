@@ -94,7 +94,9 @@ export const tasks = pgTable(
   },
   (t) => [
     index('tasks_user_status_due_idx').on(t.userId, t.status, t.dueAt),
-    index('tasks_due_active_idx').on(t.dueAt).where(sql`${t.status} <> 'done'`),
+    index('tasks_due_active_idx')
+      .on(t.dueAt)
+      .where(sql`${t.status} <> 'done'`),
   ],
 );
 

@@ -17,7 +17,11 @@ export interface CreatedSession {
   expiresAt: Date;
 }
 
-export async function createSession(userId: string, userAgent?: string, now = new Date()): Promise<CreatedSession> {
+export async function createSession(
+  userId: string,
+  userAgent?: string,
+  now = new Date(),
+): Promise<CreatedSession> {
   const token = generateToken();
   const id = hashToken(token);
   const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
@@ -42,7 +46,10 @@ export interface ValidSession {
 }
 
 /** Validasi token mentah. Sesi kedaluwarsa dihapus dan ditolak. Sliding expiry. */
-export async function validateSession(token: string | undefined, now = new Date()): Promise<ValidSession | null> {
+export async function validateSession(
+  token: string | undefined,
+  now = new Date(),
+): Promise<ValidSession | null> {
   if (!token || token.length > 200) return null;
   const db = getDb();
   const id = hashToken(token);
@@ -74,14 +81,20 @@ export async function validateSession(token: string | undefined, now = new Date(
 }
 
 /** Ganti token sesi (mis. setelah ganti password) — sesi lama dihapus. */
-export async function rotateSession(oldSessionId: string, userId: string, userAgent?: string): Promise<CreatedSession> {
+export async function rotateSession(
+  oldSessionId: string,
+  userId: string,
+  userAgent?: string,
+): Promise<CreatedSession> {
   await getDb().delete(sessions).where(eq(sessions.id, oldSessionId));
   return createSession(userId, userAgent);
 }
 
 export async function deleteSessionByToken(token: string | undefined): Promise<void> {
   if (!token) return;
-  await getDb().delete(sessions).where(eq(sessions.id, hashToken(token)));
+  await getDb()
+    .delete(sessions)
+    .where(eq(sessions.id, hashToken(token)));
 }
 
 /** Hapus semua sesi user, kecuali (opsional) satu sesi yang sedang dipakai. */
@@ -93,6 +106,9 @@ export async function deleteUserSessions(userId: string, exceptSessionId?: strin
 }
 
 export async function cleanupExpiredSessions(now = new Date()): Promise<number> {
-  const res = await getDb().delete(sessions).where(lt(sessions.expiresAt, now)).returning({ id: sessions.id });
+  const res = await getDb()
+    .delete(sessions)
+    .where(lt(sessions.expiresAt, now))
+    .returning({ id: sessions.id });
   return res.length;
 }
