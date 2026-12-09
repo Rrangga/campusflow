@@ -1,5 +1,6 @@
 import { get, onUnauthorized, post } from './api.js';
 import { initModals } from './modal.js';
+import { initAssignments } from './pages/admin/assignments.js';
 import { initAdmin, renderAdmin } from './pages/admin/index.js';
 import { initAssistant } from './pages/assistant.js';
 import { initAuth, showAuthScreen } from './pages/auth.js';
@@ -73,6 +74,7 @@ initProfile();
 initAssistant();
 initSettings({ accountDeleted: () => signedOut() });
 initAdmin();
+initAssignments();
 initAuth((user, isNew) => {
   state.user = user;
   showApp();

@@ -321,6 +321,31 @@
       <div class="form-error" role="alert"></div>
       <div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="submit" class="btn primary"><span data-label>Simpan Agenda</span></button></div>
     </form></div></div>
+  <div id="assignmentModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="assignmentModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card modal-wide"><div class="modal-heading"><div><span class="eyebrow">PENUGASAN ADMIN</span><h2 id="assignmentModalTitle">Buat Penugasan</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div>
+    <form id="assignmentForm" novalidate><input type="hidden" name="id">
+      <label for="asgTitle">Judul tugas</label><input id="asgTitle" name="title" required maxlength="120" placeholder="Contoh: Laporan Praktikum 3"><small class="field-error" data-error-for="title"></small>
+      <label for="asgCourse">Mata kuliah</label><input id="asgCourse" name="course" required maxlength="80" placeholder="Nama mata kuliah"><small class="field-error" data-error-for="course"></small>
+      <label for="asgDescription">Deskripsi <span class="optional">(opsional)</span></label><textarea id="asgDescription" name="description" rows="3" maxlength="1000" placeholder="Instruksi pengerjaan"></textarea><small class="field-error" data-error-for="description"></small>
+      <div class="form-row"><div><label for="asgDate">Tanggal deadline</label><input id="asgDate" name="date" type="date" required></div><div><label for="asgTime">Jam deadline</label><input id="asgTime" name="time" type="time" required value="23:59"></div></div>
+      <small class="field-error" data-error-for="dueAt"></small>
+      <label for="asgPriority">Prioritas</label><select id="asgPriority" name="priority"><option value="low">Rendah</option><option value="medium" selected>Sedang</option><option value="high">Tinggi</option></select><small class="field-error" data-error-for="priority"></small>
+      <fieldset class="target-fieldset" id="asgTargetFieldset"><legend>Kirim ke</legend>
+        <div class="target-options">
+          <label class="radio-row"><input type="radio" name="targetType" value="all" checked> Semua mahasiswa</label>
+          <label class="radio-row"><input type="radio" name="targetType" value="class_group"> Satu kelas</label>
+          <label class="radio-row"><input type="radio" name="targetType" value="study_program"> Satu program studi</label>
+          <label class="radio-row"><input type="radio" name="targetType" value="users"> Mahasiswa terpilih</label>
+        </div>
+        <div class="target-detail" data-target-panel="class_group" hidden><label for="asgClassGroup">Kelas</label><select id="asgClassGroup" name="targetClassGroup"></select></div>
+        <div class="target-detail" data-target-panel="study_program" hidden><label for="asgStudyProgram">Program studi</label><select id="asgStudyProgram" name="targetStudyProgram"></select></div>
+        <div class="target-detail" data-target-panel="users" hidden><label for="asgUserSearch">Cari mahasiswa (nama, NIM, atau email)</label><input id="asgUserSearch" type="search" autocomplete="off" maxlength="100" placeholder="Ketik untuk mencari…"><div id="asgUserResults" class="user-picker" aria-live="polite"></div><div id="asgSelected" class="selected-users" aria-live="polite"></div></div>
+        <small class="field-error" data-error-for="target"></small>
+        <p class="target-preview" id="asgPreview" role="status"></p>
+      </fieldset>
+      <p class="form-note" id="asgEditNote" hidden>Target penerima tidak bisa diubah. Perubahan judul, mata kuliah, deskripsi, deadline, dan prioritas langsung berlaku untuk semua penerima; status pengerjaan mereka tidak berubah.</p>
+      <div class="form-error" role="alert"></div>
+      <div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="submit" class="btn primary"><span data-label>Kirim penugasan</span></button></div>
+    </form></div></div>
   <div id="confirmModal" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage"><div class="modal-backdrop" data-close-modal></div><div class="modal-card modal-small"><div class="modal-heading"><div><span class="eyebrow">KONFIRMASI</span><h2 id="confirmTitle">Yakin?</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div><p id="confirmMessage" class="muted"></p><div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="button" class="btn danger" id="confirmOk">Hapus</button></div></div></div>
   <div id="deleteModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card"><div class="modal-heading"><div><span class="eyebrow">KONFIRMASI</span><h2 id="deleteModalTitle">Hapus akun permanen?</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div><form id="deleteForm" novalidate><p class="muted">Semua datamu akan dihapus dan tidak bisa dikembalikan. Masukkan password untuk melanjutkan.</p><label for="deletePassword">Password</label><input id="deletePassword" name="password" type="password" autocomplete="current-password" required maxlength="128"><small class="field-error" data-error-for="password"></small><div class="form-error" role="alert"></div><div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="submit" class="btn danger"><span data-label>Hapus akun</span></button></div></form></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

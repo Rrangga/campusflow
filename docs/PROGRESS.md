@@ -195,7 +195,7 @@ Rincian di `docs/DEPLOYMENT.md`.
 - [x] **ADM-03** Penugasan backend: preview, CRUD, fan-out, `syncAssignmentsForUser`, notifikasi `assignment_new`, ekspor CSV rekap
 - [x] **ADM-04** Tugas dari admin read-only (API + UI label "Dari Admin · {nama}")
 - [x] **ADM-05** Kerangka dashboard admin `#admin` (Ringkasan/Penugasan/Formulir/Pengguna), menu hanya untuk admin
-- [ ] **ADM-06** Tab Penugasan (daftar, buat dengan pemilih target + pratinjau, edit, hapus, rekap + CSV)
+- [x] **ADM-06** Tab Penugasan (daftar, buat dengan pemilih target + pratinjau, edit, hapus, rekap + CSV)
 - [ ] **ADM-07** Tab Pengguna (cari/filter, jadikan/cabut admin, nonaktifkan/aktifkan)
 - [ ] **ADM-08** Formulir backend (endpoint mahasiswa + admin, validasi, satu aktif, kunci, duplikat)
 - [ ] **ADM-09** Pembuat formulir + pratinjau
