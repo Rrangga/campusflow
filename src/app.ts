@@ -13,6 +13,7 @@ import { originCheck } from './middleware/origin-check.js';
 import { createRateLimiters, defaultRateLimits, type RateLimitConfig } from './middleware/rate-limit.js';
 import { authRouter } from './modules/auth/routes.js';
 import { healthRouter, metaRouter } from './modules/system/routes.js';
+import { usersRouter } from './modules/users/routes.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 /** Folder `public/` di root repo (berlaku untuk src/ via tsx maupun dist/ setelah build). */
@@ -96,6 +97,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   });
   api.use(metaRouter(env));
   api.use(authRouter(env, limiters));
+  api.use(usersRouter());
   app.use('/api', api);
   app.use('/api', apiNotFound);
 
