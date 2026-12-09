@@ -542,3 +542,16 @@ body.dark button.calendar-cell{background:var(--card)}
 button.calendar-cell{min-height:46px;padding:5px;text-align:center}
 .calendar-cell:has(.event-dot)::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:#4b83ff;margin:4px auto 0}
 }
+/* ===== Asisten berbasis aturan ===== */
+.reply-text{margin:0 0 6px}
+.reply-items{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:6px}
+.reply-items li{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.reply-items small{display:block;line-height:1.5}
+.reply-item-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.reply-item-head a{color:#2865e4;font-weight:700;text-decoration:none;word-break:break-word}
+.reply-item-head a:hover{text-decoration:underline}
+.reply-item-head b{word-break:break-word}
+.reply-suggestion{border:0;background:none;padding:0;color:#2865e4;font:inherit;font-weight:700;cursor:pointer;text-align:left}
+.reply-error{color:#d64545;margin:0}
+.typing{color:var(--muted);font-style:italic}
+body.dark .reply-items li{background:#172540}

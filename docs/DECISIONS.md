@@ -74,3 +74,9 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
 
 ## ADR-016 Filter `from`/`to` tugas
 - **Keputusan:** Nilai `YYYY-MM-DD` ditafsirkan sebagai hari lokal timezone user (`to` inklusif sampai akhir hari). Nilai ISO datetime dipakai apa adanya. Parameter `id` yang bukan UUID → 404.
+
+## ADR-017 Asisten berbasis aturan dan penamaan tanpa "AI"
+- **Konteks:** PRD §3.6 mewajibkan asisten berbasis aturan (bukan LLM) dengan disclaimer jujur. Legacy memakai nama "CampusFlow AI" / "AI Assistant" / "AI Prototype".
+- **Keputusan:** Brand menjadi "CampusFlow", menu "Asisten", label "Asisten berbasis aturan". Intent dideteksi dengan normalisasi (lowercase, hapus tanda baca/diakritik, frasa → token: "minggu/pekan ini", "hari ini/sekarang", "sudah lewat"; sinonim: pr/laporan→tugas, kuliah/kelas/matkul→jadwal, telat→terlambat, info/berita/beasiswa→pengumuman) lalu aturan berurutan: terlambat → jadwal (besok/hari ini) → tugas minggu ini → progres → deadline terdekat → pengumuman → besok → bantuan → sapaan → fallback bantuan. Respons berupa `{ text, items[] }` (title/detail/badge/link) tanpa HTML; frontend merender dengan `textContent`.
+- **"Minggu ini"** = dari sekarang sampai akhir hari Minggu (minggu ISO Senin–Minggu) di timezone user.
+- **Konsekuensi:** Data `information/data.json` dibuat di S3-06 karena intent pengumuman membutuhkannya; endpoint `/api/information` menyusul di S3-07.

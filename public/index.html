@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0b1f45">
-  <title>CampusFlow AI — Asisten Akademik</title>
+  <title>CampusFlow — Asisten Akademik</title>
   <link rel="preload" href="/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/style.css">
   <script type="module" src="/js/main.js"></script>
@@ -12,18 +12,18 @@
 <body>
   <div id="loginScreen" class="login-screen hidden">
     <div class="login-art">
-      <div class="brand brand-light"><span class="brand-mark">✦</span><span>CampusFlow <b>AI</b></span></div>
+      <div class="brand brand-light"><span class="brand-mark">✦</span><span>Campus<b>Flow</b></span></div>
       <div class="login-message">
         <span class="eyebrow">YOUR ACADEMIC COMPANION</span>
         <h1>Semua urusan akademik,<br><em>lebih terarah.</em></h1>
         <p>Satu tempat untuk mengelola tugas, jadwal, deadline, dan informasi kampus.</p>
-        <div class="login-orbit"><span>✧</span><div class="orbit-card">✦ &nbsp; Smart Deadline</div><div class="orbit-card second">◷ &nbsp; Kalender Akademik</div><div class="orbit-card third">⌁ &nbsp; AI Assistant</div></div>
+        <div class="login-orbit"><span>✧</span><div class="orbit-card">✦ &nbsp; Smart Deadline</div><div class="orbit-card second">◷ &nbsp; Kalender Akademik</div><div class="orbit-card third">⌁ &nbsp; Pengingat Deadline</div></div>
       </div>
       <div class="login-foot">CampusFlow · Asisten akademik mahasiswa</div>
     </div>
     <div class="login-panel">
       <div class="login-box">
-        <div class="brand brand-dark"><span class="brand-mark" aria-hidden="true">✦</span><span>CampusFlow <b>AI</b></span></div>
+        <div class="brand brand-dark"><span class="brand-mark" aria-hidden="true">✦</span><span>Campus<b>Flow</b></span></div>
         <div class="auth-tabs" role="tablist" aria-label="Masuk atau daftar">
           <button type="button" role="tab" id="tabLogin" class="auth-tab selected" data-auth-tab="login" aria-selected="true" aria-controls="loginForm">Masuk</button>
           <button type="button" role="tab" id="tabRegister" class="auth-tab" data-auth-tab="register" aria-selected="false" aria-controls="registerForm">Daftar</button>
@@ -73,11 +73,11 @@
 
   <div id="app" class="app hidden">
     <aside class="sidebar">
-      <a class="brand brand-dark" href="#" data-page="dashboard"><span class="brand-mark">✦</span><span>CampusFlow <b>AI</b></span></a>
+      <a class="brand brand-dark" href="#" data-page="dashboard"><span class="brand-mark">✦</span><span>Campus<b>Flow</b></span></a>
       <div class="workspace-label">MENU UTAMA</div>
       <nav class="side-nav">
         <button class="nav-link active" data-page="dashboard"><span>⌂</span> Beranda</button>
-        <button class="nav-link" data-page="assistant"><span>✧</span> AI Assistant <small>AI</small></button>
+        <button class="nav-link" data-page="assistant"><span>✧</span> Asisten</button>
         <button class="nav-link" data-page="tasks"><span>▤</span> Tugas <span class="nav-count" id="taskNavCount"></span></button>
         <button class="nav-link" data-page="calendar"><span>▦</span> Jadwal & Kalender</button>
         <button class="nav-link" data-page="information"><span>▧</span> Informasi</button>
@@ -92,7 +92,7 @@
 
     <main class="main">
       <header class="topbar">
-        <div class="mobile-brand brand brand-dark"><span class="brand-mark">✦</span><span>CampusFlow <b>AI</b></span></div>
+        <div class="mobile-brand brand brand-dark"><span class="brand-mark">✦</span><span>Campus<b>Flow</b></span></div>
         <div class="breadcrumb"><span>Workspace</span><b>/</b><strong id="pageTitle">Beranda</strong></div>
         <div class="top-actions">
           <button class="icon-btn theme-toggle" id="themeToggle" title="Ganti tema">☾</button>
@@ -118,7 +118,7 @@
         <div class="dashboard-grid">
           <div class="main-column">
             <section class="ai-banner">
-              <div class="ai-glow" aria-hidden="true">✦</div><div class="ai-banner-copy"><span class="eyebrow">CAMPUSFLOW ASSISTANT</span><h2>Halo! Ada yang bisa dibantu?</h2><p>Tanyakan deadline, tugas minggu ini, atau jadwal kuliahmu.</p><div class="quick-prompts"><button type="button" data-prompt="Apa deadline tugas terdekat saya?">Deadline terdekat</button><button type="button" data-prompt="Tugas apa saja minggu ini?">Tugas minggu ini</button><button type="button" data-prompt="Apa jadwal kuliah hari ini?">Jadwal hari ini</button></div></div><button type="button" class="ai-open" data-page="assistant">Buka Asisten ↗</button>
+              <div class="ai-glow" aria-hidden="true">✦</div><div class="ai-banner-copy"><span class="eyebrow">ASISTEN BERBASIS ATURAN</span><h2>Halo! Ada yang bisa dibantu?</h2><p>Tanyakan deadline, tugas minggu ini, atau jadwal kuliahmu.</p><div class="quick-prompts"><button type="button" data-prompt="Apa deadline tugas terdekat saya?">Deadline terdekat</button><button type="button" data-prompt="Tugas apa saja minggu ini?">Tugas minggu ini</button><button type="button" data-prompt="Apa jadwal kuliah hari ini?">Jadwal hari ini</button></div></div><button type="button" class="ai-open" data-page="assistant">Buka Asisten ↗</button>
             </section>
             <div class="section-heading"><div><h2>Smart Deadline &amp; Tugas</h2><p class="muted">Tugas aktif dengan deadline terdekat.</p></div><button type="button" class="text-button" data-page="tasks">Lihat semua →</button></div>
             <div id="dashboardTasks" class="task-list"></div>
@@ -135,12 +135,12 @@
       </section>
 
       <section id="page-assistant" class="page">
-        <div class="page-intro"><span class="eyebrow">CAMPUSFLOW INTELLIGENCE</span><h1>AI Assistant <span class="sparkle">✦</span></h1><p class="muted">Teman diskusi untuk membantu mengelola informasi akademikmu.</p></div>
+        <div class="page-intro"><span class="eyebrow">ASISTEN BERBASIS ATURAN</span><h1>Asisten CampusFlow <span class="sparkle">✦</span></h1><p class="muted">Menjawab pertanyaan dari data tugas, jadwal, dan pengumuman contoh milikmu sendiri. Bukan AI/LLM — jawabannya mengikuti aturan yang tetap.</p></div>
         <div class="chat-layout panel">
-          <div class="chat-head"><div class="assistant-avatar">✦</div><div><b>CampusFlow Assistant</b><small><i class="online-dot"></i> Siap membantu · Mode demo</small></div><span class="soft-tag">AI Prototype</span></div>
-          <div id="chatMessages" class="chat-messages"><div class="message assistant-message"><div class="message-avatar">✦</div><div class="bubble"><b>Halo, <span data-user-first></span>! 👋</b><p>Saya CampusFlow Assistant. Kamu bisa bertanya tentang deadline tugas, jadwal kuliah, atau meminta ringkasan pengumuman. Ada yang ingin kamu ketahui?</p><small>Asisten · sekarang</small></div></div></div>
-          <div class="suggestions"><button data-prompt="Apa deadline tugas terdekat saya?">Deadline terdekat</button><button data-prompt="Apa jadwal kuliah hari ini?">Jadwal hari ini</button><button data-prompt="Ringkas pengumuman terbaru">Ringkasan pengumuman</button></div>
-          <form id="chatForm" class="chat-input"><input id="chatInput" placeholder="Tulis pertanyaan akademikmu..." autocomplete="off"><button class="send-btn" type="submit">➤</button></form>
+          <div class="chat-head"><div class="assistant-avatar">✦</div><div><b>Asisten CampusFlow</b><small><i class="online-dot"></i> Siap membantu</small></div><span class="soft-tag">Asisten berbasis aturan</span></div>
+          <div id="chatMessages" class="chat-messages" role="log" aria-live="polite"><div class="message assistant-message"><div class="message-avatar" aria-hidden="true">✦</div><div class="bubble"><b>Halo, <span data-user-first></span>! 👋</b><p>Saya asisten berbasis aturan CampusFlow. Saya membaca data tugas, jadwal kuliah, dan pengumuman contoh milikmu untuk menjawab pertanyaan seperti deadline terdekat, tugas minggu ini, atau jadwal besok.</p><small>Asisten</small></div></div></div>
+          <div class="suggestions"><button type="button" data-prompt="Apa deadline tugas terdekat saya?">Deadline terdekat</button><button type="button" data-prompt="Tugas apa saja minggu ini?">Tugas minggu ini</button><button type="button" data-prompt="Ada tugas yang terlambat?">Tugas terlambat</button><button type="button" data-prompt="Apa jadwal kuliah besok?">Jadwal besok</button><button type="button" data-prompt="Bagaimana progres tugas saya?">Progres</button><button type="button" data-prompt="Ringkas pengumuman terbaru">Ringkasan pengumuman</button></div>
+          <form id="chatForm" class="chat-input"><label for="chatInput" class="visually-hidden">Pertanyaan untuk asisten</label><input id="chatInput" placeholder="Tulis pertanyaanmu, mis. &quot;tugas minggu ini&quot;" autocomplete="off" maxlength="300"><button class="send-btn" type="submit" aria-label="Kirim">➤</button></form>
           <p class="disclaimer">Jawaban merupakan simulasi prototype berdasarkan contoh data. Periksa kembali informasi melalui sumber resmi kampus.</p>
         </div>
       </section>

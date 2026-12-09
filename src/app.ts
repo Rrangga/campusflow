@@ -12,6 +12,7 @@ import { apiNotFound, errorHandler } from './middleware/error.js';
 import { originCheck } from './middleware/origin-check.js';
 import { createRateLimiters, defaultRateLimits, type RateLimitConfig } from './middleware/rate-limit.js';
 import { agendaRouter } from './modules/agenda/routes.js';
+import { assistantRouter } from './modules/assistant/routes.js';
 import { authRouter } from './modules/auth/routes.js';
 import { calendarRouter } from './modules/calendar/routes.js';
 import { healthRouter, metaRouter } from './modules/system/routes.js';
@@ -108,6 +109,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   api.use(scheduleRouter());
   api.use(agendaRouter());
   api.use(calendarRouter());
+  api.use(assistantRouter());
   app.use('/api', api);
   app.use('/api', apiNotFound);
 

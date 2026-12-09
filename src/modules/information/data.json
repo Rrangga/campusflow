@@ -1,0 +1,44 @@
+{
+  "items": [
+    {
+      "id": "krs-genap-2026",
+      "category": "Akademik",
+      "title": "Jadwal Pengisian KRS Semester Genap 2026/2027",
+      "date": "2026-12-01",
+      "source": "Bagian Akademik",
+      "summary": "Pengisian Kartu Rencana Studi (KRS) semester genap akan dilaksanakan sesuai kalender akademik. Mahasiswa diimbau memeriksa jadwal dan berkonsultasi dengan dosen wali.",
+      "url": "https://uinsgd.ac.id/",
+      "sample": true
+    },
+    {
+      "id": "beasiswa-prestasi-2026",
+      "category": "Beasiswa",
+      "title": "Pendaftaran Beasiswa Prestasi Unggulan Dibuka",
+      "date": "2026-11-30",
+      "source": "Kemahasiswaan",
+      "summary": "Kesempatan beasiswa bagi mahasiswa berprestasi. Persiapkan transkrip nilai, surat rekomendasi, dan dokumen pendukung sesuai persyaratan.",
+      "url": "https://uinsgd.ac.id/",
+      "sample": true
+    },
+    {
+      "id": "ruang-sister-2026",
+      "category": "Jadwal",
+      "title": "Perubahan Ruang Kuliah Sistem Terdistribusi",
+      "date": "2026-11-29",
+      "source": "Program Studi Teknik Informatika",
+      "summary": "Perkuliahan Sistem Terdistribusi pada pekan ini dilaksanakan di Gedung B, Ruang 301. Periksa kembali jadwal sebelum berangkat.",
+      "url": "https://uinsgd.ac.id/",
+      "sample": true
+    },
+    {
+      "id": "nilai-akhir-2026",
+      "category": "Akademik",
+      "title": "Pengingat Pengumpulan Nilai Akhir Semester",
+      "date": "2026-11-27",
+      "source": "Fakultas Sains dan Teknologi",
+      "summary": "Dosen dan mahasiswa diminta memperhatikan periode finalisasi nilai sesuai kalender akademik yang berlaku.",
+      "url": "https://uinsgd.ac.id/",
+      "sample": true
+    }
+  ]
+}

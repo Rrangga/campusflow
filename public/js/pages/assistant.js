@@ -1,47 +1,96 @@
-import { $, $$, esc } from '../utils.js';
-import { deadline, fmt, news, state } from '../legacy-store.js';
+import { post } from '../api.js';
 import { showPage } from '../router.js';
+import { $, $$ } from '../utils.js';
 
-function assistantReply(q) {
-  const s = q.toLowerCase();
-  if (s.includes('deadline') || s.includes('tugas')) {
-    const a = state.tasks.filter((t) => t.status !== 'done').sort((x, y) => x.date.localeCompare(y.date));
-    return a.length
-      ? 'Berikut tugas aktifmu:<br>' +
-          a
-            .slice(0, 4)
-            .map((t) => `• <b>${esc(t.title)}</b> — ${fmt(t.date)} (${deadline(t)[0]})`)
-            .join('<br>')
-      : 'Saat ini tidak ada tugas aktif. Kamu bisa menambahkan tugas melalui menu Tugas.';
-  }
-  if (s.includes('jadwal') || s.includes('kuliah'))
-    return 'Jadwal kuliah contoh hari ini:<br>• 08.00–09.40 — Kecerdasan Buatan, Gedung A Ruang 204.<br>• 10.00–11.40 — Sistem Terdistribusi, Gedung B Ruang 301.<br><small>Periksa kembali jadwal resmi dari program studi.</small>';
-  if (s.includes('pengumuman') || s.includes('ringkas') || s.includes('beasiswa'))
-    return news
-      .slice(0, 3)
-      .map((n) => `<b>${esc(n.category)}: ${esc(n.title)}</b><br>${esc(n.desc)}`)
-      .join('<br><br>');
-  if (s.includes('halo') || s.includes('hai'))
-    return 'Halo! Senang bisa membantu. Kamu bisa bertanya tentang deadline, jadwal kuliah, atau pengumuman kampus.';
-  return 'Saya bisa membantu mencari ringkasan tugas, deadline terdekat, jadwal kuliah, dan pengumuman contoh yang tersedia di prototype ini. Coba tanyakan: “Apa deadline tugas terdekat saya?”';
+/** Buat elemen dengan teks (selalu textContent — tidak ada HTML dari server/user). */
+function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text !== undefined && text !== null) e.textContent = text;
+  return e;
 }
 
-function sendChat(q) {
-  if (!q.trim()) return;
+function nowLabel() {
+  return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+}
+
+function scrollDown() {
   const box = $('#chatMessages');
-  box.insertAdjacentHTML(
-    'beforeend',
-    `<div class="message user-message"><div class="bubble">${esc(q)}<small> · sekarang</small></div></div>`,
-  );
-  $('#chatInput').value = '';
   box.scrollTop = box.scrollHeight;
-  setTimeout(() => {
-    box.insertAdjacentHTML(
-      'beforeend',
-      `<div class="message assistant-message"><div class="message-avatar">✦</div><div class="bubble">${assistantReply(q)}<small>Asisten · simulasi</small></div></div>`,
+}
+
+function addUserMessage(text) {
+  const msg = el('div', 'message user-message');
+  const bubble = el('div', 'bubble');
+  bubble.append(el('span', null, text), el('small', null, ` · ${nowLabel()}`));
+  msg.append(bubble);
+  $('#chatMessages').append(msg);
+  scrollDown();
+}
+
+/** Bubble asisten; kembalikan elemen bubble agar bisa diisi setelah respons datang. */
+function addAssistantBubble() {
+  const msg = el('div', 'message assistant-message');
+  const avatar = el('div', 'message-avatar', '✦');
+  avatar.setAttribute('aria-hidden', 'true');
+  const bubble = el('div', 'bubble');
+  bubble.append(el('span', 'typing', 'Sedang mencari…'));
+  msg.append(avatar, bubble);
+  $('#chatMessages').append(msg);
+  scrollDown();
+  return bubble;
+}
+
+function renderReply(bubble, reply) {
+  bubble.replaceChildren(el('p', 'reply-text', reply.text));
+  if (reply.items?.length) {
+    const list = el('ul', 'reply-items');
+    for (const item of reply.items) {
+      const li = el('li');
+      const head = el('div', 'reply-item-head');
+      if (item.link) {
+        const a = el('a', null, item.title);
+        a.href = item.link;
+        head.append(a);
+      } else if (!item.detail && !item.badge) {
+        // item tanpa detail = contoh pertanyaan → tombol yang bisa diklik
+        const b = el('button', 'reply-suggestion', item.title);
+        b.type = 'button';
+        b.dataset.ask = item.title;
+        head.append(b);
+      } else head.append(el('b', null, item.title));
+      if (item.badge) head.append(el('span', 'soft-tag', item.badge));
+      li.append(head);
+      if (item.detail) li.append(el('small', null, item.detail));
+      list.append(li);
+    }
+    bubble.append(list);
+  }
+  bubble.append(el('small', null, `Asisten berbasis aturan · ${nowLabel()}`));
+}
+
+let busy = false;
+
+async function sendChat(raw) {
+  const q = raw.trim();
+  if (!q || busy) return;
+  busy = true;
+  const input = $('#chatInput');
+  input.value = '';
+  addUserMessage(q);
+  const bubble = addAssistantBubble();
+  try {
+    const { reply } = await post('/assistant', { message: q.slice(0, 300) });
+    renderReply(bubble, reply);
+  } catch (err) {
+    bubble.replaceChildren(
+      el('p', 'reply-error', err.message || 'Asisten sedang tidak bisa dihubungi. Coba lagi.'),
     );
-    box.scrollTop = box.scrollHeight;
-  }, 450);
+  } finally {
+    busy = false;
+    scrollDown();
+    input.focus();
+  }
 }
 
 export function initAssistant() {
@@ -55,4 +104,8 @@ export function initAssistant() {
       sendChat(b.dataset.prompt);
     }),
   );
+  $('#chatMessages').addEventListener('click', (e) => {
+    const ask = e.target.closest('[data-ask]');
+    if (ask) sendChat(ask.dataset.ask);
+  });
 }
