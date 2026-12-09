@@ -2,6 +2,7 @@ import { get, onUnauthorized, post } from './api.js';
 import { initModals } from './modal.js';
 import { initAssignments } from './pages/admin/assignments.js';
 import { initAdmin, renderAdmin } from './pages/admin/index.js';
+import { initUsers } from './pages/admin/users.js';
 import { initAssistant } from './pages/assistant.js';
 import { initAuth, showAuthScreen } from './pages/auth.js';
 import { initCalendar, loadSchedule, renderCalendar } from './pages/calendar.js';
@@ -75,6 +76,7 @@ initAssistant();
 initSettings({ accountDeleted: () => signedOut() });
 initAdmin();
 initAssignments();
+initUsers();
 initAuth((user, isNew) => {
   state.user = user;
   showApp();

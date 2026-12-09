@@ -196,7 +196,7 @@ Rincian di `docs/DEPLOYMENT.md`.
 - [x] **ADM-04** Tugas dari admin read-only (API + UI label "Dari Admin · {nama}")
 - [x] **ADM-05** Kerangka dashboard admin `#admin` (Ringkasan/Penugasan/Formulir/Pengguna), menu hanya untuk admin
 - [x] **ADM-06** Tab Penugasan (daftar, buat dengan pemilih target + pratinjau, edit, hapus, rekap + CSV)
-- [ ] **ADM-07** Tab Pengguna (cari/filter, jadikan/cabut admin, nonaktifkan/aktifkan)
+- [x] **ADM-07** Tab Pengguna (cari/filter, jadikan/cabut admin, nonaktifkan/aktifkan)
 - [ ] **ADM-08** Formulir backend (endpoint mahasiswa + admin, validasi, satu aktif, kunci, duplikat)
 - [ ] **ADM-09** Pembuat formulir + pratinjau
 - [ ] **ADM-10** Popup formulir mahasiswa (`survey-prompt.js`) + akses ulang dari Profil

@@ -3450,3 +3450,159 @@ body.dark .status-chip.status-done {
     grid-template-columns: 1fr;
   }
 }
+
+/* --- ADM-07: Pengguna --- */
+.user-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 12px;
+  align-items: end;
+}
+.user-filters label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.user-filters input,
+.user-filters select {
+  width: 100%;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: var(--card);
+  color: var(--ink);
+  min-width: 0;
+}
+.user-count {
+  margin: 14px 0 8px;
+  font-size: 12px;
+}
+.user-table td {
+  vertical-align: middle;
+}
+.user-email {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+.user-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.user-inactive td {
+  color: var(--muted);
+}
+.role-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 2px 8px;
+  background: #edf3ff;
+  color: #2a5cc9;
+}
+.role-tag.role-admin {
+  background: #f0ecff;
+  color: #5236b8;
+}
+body.dark .role-tag {
+  background: #4b83ff2e;
+  color: #a9c6ff;
+}
+body.dark .role-tag.role-admin {
+  background: rgba(141, 117, 237, 0.22);
+  color: #d4c9ff;
+}
+.status-chip.status-off {
+  background: #fde8eb;
+  color: #a12b3a;
+}
+body.dark .status-chip.status-off {
+  background: #c43b4b33;
+  color: #ff9eaa;
+}
+.pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pager[hidden] {
+  display: none;
+}
+@media (max-width: 900px) {
+  .user-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .user-filter-search {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 700px) {
+  .user-table-wrap {
+    border: 0;
+    overflow: visible;
+  }
+  .user-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .user-table,
+  .user-table tbody,
+  .user-table tr,
+  .user-table td {
+    display: block;
+    width: 100%;
+  }
+  .user-table tr {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+  }
+  .user-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border: 0;
+    padding: 5px 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+  .user-table td::before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-align: left;
+    flex: none;
+  }
+  .user-table td[data-label='Nama'] {
+    display: block;
+    text-align: left;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 4px;
+  }
+  .user-table td[data-label='Nama']::before,
+  .user-table td[data-label='Aksi']::before {
+    content: none;
+  }
+  .user-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+}
