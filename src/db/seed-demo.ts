@@ -1,0 +1,236 @@
+/**
+ * Data demo: akun demo@campusflow.local (NIM 1200000001) + tugas, jadwal, agenda contoh.
+ * Idempoten: hanya akun demo yang dihapus lalu dibuat ulang (cascade ke datanya).
+ * Jalankan: npm run db:seed:demo (dev) atau `node dist/db/seed-demo.js` di container.
+ */
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { eq, or } from 'drizzle-orm';
+import { loadDotEnv } from '../config/env.js';
+import { addDays, localDateString, parseDateString, zonedTimeToUtc } from '../lib/time.js';
+import { hashPassword } from '../modules/auth/password.js';
+import { closeDb, getDb, initDb } from './client.js';
+import { agendas, classSchedules, tasks, users } from './schema.js';
+
+export const DEMO_EMAIL = 'demo@campusflow.local';
+export const DEMO_NIM = '1200000001';
+const TZ = 'Asia/Jakarta';
+const HOUR = 3_600_000;
+
+/** Waktu lokal WIB → Date (UTC). */
+function wib(dateStr: string, time: string): Date {
+  const p = parseDateString(dateStr)!;
+  const [h, m] = time.split(':').map(Number) as [number, number];
+  return zonedTimeToUtc(p.year, p.month, p.day, h, m, 0, TZ);
+}
+
+export async function seedDemo(password: string, now = new Date()): Promise<{ userId: string }> {
+  if (password.length < 8) throw new Error('DEMO_PASSWORD minimal 8 karakter.');
+  const db = getDb();
+  const passwordHash = await hashPassword(password);
+
+  return db.transaction(async (tx) => {
+    const existing = await tx
+      .select({ id: users.id, email: users.email, nim: users.nim })
+      .from(users)
+      .where(or(eq(users.email, DEMO_EMAIL), eq(users.nim, DEMO_NIM)));
+    const foreign = existing.find((u) => u.email !== DEMO_EMAIL);
+    if (foreign) {
+      throw new Error(`NIM ${DEMO_NIM} sudah dipakai akun lain (${foreign.email}); seed demo dibatalkan.`);
+    }
+    if (existing.length) await tx.delete(users).where(eq(users.email, DEMO_EMAIL));
+
+    const [user] = await tx
+      .insert(users)
+      .values({
+        name: 'Mahasiswa Demo',
+        nim: DEMO_NIM,
+        email: DEMO_EMAIL,
+        passwordHash,
+        studyProgram: 'Teknik Informatika',
+        faculty: 'Fakultas Sains dan Teknologi',
+        university: 'Universitas Contoh',
+        semester: 5,
+        timezone: TZ,
+      })
+      .returning({ id: users.id });
+    const userId = user!.id;
+
+    const today = localDateString(now, TZ);
+    const day = (n: number) => addDays(today, n);
+    const ago = (h: number) => new Date(now.getTime() - h * HOUR);
+
+    await tx.insert(tasks).values([
+      {
+        userId,
+        title: 'Laporan Praktikum Jaringan',
+        course: 'Jaringan Komputer',
+        description: 'Analisis paket Wireshark dan konfigurasi routing statis.',
+        dueAt: wib(day(-1), '23:59'),
+        priority: 'high',
+        status: 'todo',
+      },
+      {
+        userId,
+        title: 'Kuis Online Basis Data',
+        course: 'Basis Data',
+        description: 'Kuis normalisasi (1NF–BCNF) di LMS.',
+        dueAt: wib(today, '23:59'),
+        priority: 'medium',
+        status: 'doing',
+      },
+      {
+        userId,
+        title: 'Desain ERD Sistem Perpustakaan',
+        course: 'Basis Data',
+        dueAt: wib(day(1), '10:00'),
+        priority: 'high',
+        status: 'doing',
+      },
+      {
+        userId,
+        title: 'Resume Jurnal Etika AI',
+        course: 'Etika Profesi',
+        description: 'Ringkasan 2 halaman + 3 pertanyaan diskusi.',
+        dueAt: wib(day(1), '23:59'),
+        priority: 'medium',
+        status: 'todo',
+      },
+      {
+        userId,
+        title: 'Proyek Akhir Web Semantik',
+        course: 'Web Semantik',
+        description: 'Prototipe knowledge graph dan laporan proyek.',
+        dueAt: wib(day(7), '23:59'),
+        priority: 'high',
+        status: 'doing',
+      },
+      {
+        userId,
+        title: 'Presentasi Kelompok Sistem Terdistribusi',
+        course: 'Sistem Terdistribusi',
+        dueAt: wib(day(9), '13:00'),
+        priority: 'medium',
+        status: 'todo',
+      },
+      {
+        userId,
+        title: 'Analisis Kompleksitas Algoritma',
+        course: 'Algoritma & Pemrograman',
+        description: 'Dynamic programming dan greedy.',
+        dueAt: wib(day(-2), '23:59'),
+        priority: 'medium',
+        status: 'done',
+        completedAt: ago(72),
+      },
+      {
+        userId,
+        title: 'Esai Pendidikan Kewarganegaraan',
+        course: 'Kewarganegaraan',
+        dueAt: wib(day(2), '23:59'),
+        priority: 'low',
+        status: 'done',
+        completedAt: ago(20),
+      },
+    ]);
+
+    await tx.insert(classSchedules).values([
+      {
+        userId,
+        course: 'Basis Data',
+        dayOfWeek: 1,
+        startTime: '08:00',
+        endTime: '09:40',
+        room: 'Gedung A 204',
+        lecturer: 'Dosen Basis Data',
+        className: 'IF-5A',
+        color: '#4b83ff',
+      },
+      {
+        userId,
+        course: 'Jaringan Komputer',
+        dayOfWeek: 2,
+        startTime: '10:00',
+        endTime: '11:40',
+        room: 'Lab Jaringan',
+        lecturer: 'Dosen Jaringan',
+        className: 'IF-5A',
+        color: '#3fb8c9',
+      },
+      {
+        userId,
+        course: 'Web Semantik',
+        dayOfWeek: 3,
+        startTime: '13:00',
+        endTime: '14:40',
+        room: 'Gedung B 301',
+        lecturer: 'Dosen Web Semantik',
+        className: 'IF-5A',
+        color: '#8d75ed',
+      },
+      {
+        userId,
+        course: 'Sistem Terdistribusi',
+        dayOfWeek: 4,
+        startTime: '08:00',
+        endTime: '09:40',
+        room: 'Gedung B 302',
+        lecturer: 'Dosen Sistem Terdistribusi',
+        className: 'IF-5A',
+        color: '#f2a04d',
+      },
+      {
+        userId,
+        course: 'Etika Profesi',
+        dayOfWeek: 5,
+        startTime: '09:00',
+        endTime: '10:40',
+        room: 'Gedung A 101',
+        lecturer: 'Dosen Etika Profesi',
+        className: 'IF-5A',
+        color: '#39b98a',
+      },
+    ]);
+
+    await tx.insert(agendas).values([
+      {
+        userId,
+        title: 'UTS Basis Data',
+        type: 'exam',
+        date: day(5),
+        time: '08:00',
+        notes: 'Materi pertemuan 1–7. Bawa kartu ujian.',
+      },
+      {
+        userId,
+        title: 'Seminar Proposal Kelompok',
+        type: 'presentation',
+        date: day(12),
+        notes: 'Ruang sidang lantai 3.',
+      },
+    ]);
+
+    return { userId };
+  });
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  loadDotEnv();
+  const url = process.env.DATABASE_URL;
+  const password = process.env.DEMO_PASSWORD;
+  if (!url || !password) {
+    console.error('[seed-demo] DATABASE_URL dan DEMO_PASSWORD wajib diisi.');
+    process.exit(1);
+  }
+  initDb(url);
+  try {
+    await seedDemo(password);
+    console.log(`[seed-demo] akun demo siap: ${DEMO_EMAIL} / NIM ${DEMO_NIM} (password dari DEMO_PASSWORD)`);
+  } catch (err) {
+    console.error('[seed-demo] gagal:', err instanceof Error ? err.message : err);
+    process.exitCode = 1;
+  } finally {
+    await closeDb();
+  }
+}
