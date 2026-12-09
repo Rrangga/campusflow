@@ -248,3 +248,30 @@ describe('runCleanup()', () => {
     expect(await getDb().select().from(sessions).where(eq(sessions.userId, user.id))).toHaveLength(1);
   });
 });
+
+describe('POST /api/dev/run-reminders', () => {
+  it('tidak ada (404) bila DEV_ENDPOINTS=false', async () => {
+    const prodApp = createTestApp({ DEV_ENDPOINTS: 'false' });
+    const { agent } = await createUser(prodApp);
+    expect((await agent.post('/api/dev/run-reminders')).status).toBe(404);
+  });
+
+  it('menjalankan job sekali bila DEV_ENDPOINTS=true (butuh login)', async () => {
+    const devApp = createTestApp({ DEV_ENDPOINTS: 'true' });
+    const { agent, user } = await createUser(devApp);
+    await addTask(user.id, 'Dev', new Date(Date.now() + 2 * HOUR));
+    const res = await agent.post('/api/dev/run-reminders');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ reminders: { created: 1, pushed: 0 } });
+    const again = await agent.post('/api/dev/run-reminders').send({ digest: true });
+    expect(again.body.reminders).toEqual({ created: 0, pushed: 0 });
+    expect(again.body.digest).toBeDefined();
+    const anon = await (
+      await import('supertest')
+    )
+      .default(devApp)
+      .post('/api/dev/run-reminders')
+      .set('Origin', 'http://localhost:3000');
+    expect(anon.status).toBe(401);
+  });
+});

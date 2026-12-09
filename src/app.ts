@@ -16,6 +16,7 @@ import { assistantRouter } from './modules/assistant/routes.js';
 import { authRouter } from './modules/auth/routes.js';
 import { calendarRouter } from './modules/calendar/routes.js';
 import { informationRouter } from './modules/information/routes.js';
+import { devRouter } from './modules/notifications/dev-routes.js';
 import { notificationsRouter, pushRouter } from './modules/notifications/routes.js';
 import { healthRouter, metaRouter } from './modules/system/routes.js';
 import { scheduleRouter } from './modules/schedule/routes.js';
@@ -115,6 +116,8 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   api.use(informationRouter());
   api.use(pushRouter(env, limiters));
   api.use(notificationsRouter());
+  // Khusus dev: JANGAN aktifkan di produksi (lihat ADR-014 / S4-09).
+  if (env.DEV_ENDPOINTS) api.use(devRouter());
   app.use('/api', api);
   app.use('/api', apiNotFound);
 

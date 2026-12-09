@@ -109,6 +109,36 @@ expect 400 POST /api/assistant '{"message":""}' "asisten: pesan kosong ditolak"
 expect 200 GET /api/information "" "informasi"
 [ "$(json_field items.0.sample)" = "true" ] && pass "informasi berlabel sample" || fail "informasi tanpa flag sample"
 
+# --- Push & notifikasi (Sprint 4) ---
+code="$(curl -sS -o /dev/null -w '%{http_code};%header{cache-control};%header{service-worker-allowed}' "$BASE_URL/sw.js")"
+[ "$code" = "200;no-cache;/" ] && pass "sw.js no-cache + Service-Worker-Allowed" || fail "sw.js header salah: $code"
+code="$(curl -sS -o /dev/null -w '%{http_code}' "$BASE_URL/manifest.webmanifest")"
+[ "$code" = "200" ] && pass "manifest ($code)" || fail "manifest: $code"
+expect 200 GET /api/push/vapid-public-key "" "VAPID public key"
+[ -n "$(json_field key)" ] && pass "VAPID key tersedia" || fail "VAPID key kosong"
+expect 400 POST /api/push/subscriptions '{"endpoint":"https://evil.example/x","keys":{"p256dh":"a","auth":"b"}}' "endpoint push asing ditolak"
+expect 200 GET /api/push/subscriptions "" "daftar perangkat"
+DUE_3H="$(date -u -d '+2 hours' +%Y-%m-%dT%H:%M:00Z)"
+expect 201 POST /api/tasks "{\"title\":\"Smoke Pengingat\",\"course\":\"Smoke\",\"dueAt\":\"$DUE_3H\"}" "buat tugas due +2 jam"
+REMIND_TASK="$(json_field task.id)"
+code="$(req POST /api/dev/run-reminders)"
+if [ "$code" = "200" ]; then
+  pass "dev: jalankan job pengingat ($code)"
+  expect 200 GET "/api/notifications?unread=true" "" "notifikasi belum dibaca"
+  if command -v jq >/dev/null; then
+    jq -e --arg id "$REMIND_TASK" '[.items[] | select(.taskId==$id and .kind=="reminder_3h")] | length == 1' "$BODY" >/dev/null \
+      && pass "notifikasi 3 jam tercatat" || fail "notifikasi 3 jam tidak ada"
+  fi
+  expect 200 POST /api/dev/run-reminders "" "job diulang"
+  [ "$(json_field reminders.created)" = "0" ] && pass "job ulang tidak menggandakan" || fail "notifikasi ganda"
+  expect 204 POST /api/notifications/read-all "" "tandai semua dibaca"
+  expect 200 GET /api/notifications "" "notifikasi"
+  [ "$(json_field unreadCount)" = "0" ] && pass "unreadCount = 0" || fail "unreadCount bukan 0"
+else
+  pass "dev endpoint nonaktif ($code) — lewati uji job (DEV_ENDPOINTS=false)"
+fi
+expect 204 DELETE "/api/tasks/$REMIND_TASK" "" "hapus tugas pengingat"
+
 # --- Bersih-bersih: hapus akun smoke ---
 expect 204 DELETE /api/me "{\"password\":\"$PASS\"}" "hapus akun smoke"
 
