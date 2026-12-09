@@ -100,3 +100,9 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
 - **Konteks:** API.md: `POST /api/calendar/feed-token` → `{ url }`, `GET /cal/:token.ics` publik. Kolom `users.ics_token varchar(64)`.
 - **Keputusan:** Token = 32 byte acak (base64url, 43 karakter); yang disimpan di `ics_token` adalah SHA-256 hex-nya (pola yang sama dengan sesi), sehingga kebocoran DB tidak membuka feed. Konsekuensinya URL hanya bisa ditampilkan saat dibuat/rotasi; UI menjelaskan ini dan menyediakan "Buat ulang URL". Isi ekspor: tugas belum selesai dengan deadline 30 hari ke belakang s.d. ~6 bulan ke depan (blok 30 menit berakhir tepat di deadline, `TRANSP:TRANSPARENT`) + agenda hari ini s.d. 6 bulan (berjam → 1 jam, tanpa jam → seharian). Jadwal kuliah mingguan tidak diekspor (tidak diminta API.md). Feed memakai rate limiter API per IP dan `X-Robots-Tag: noindex`.
 - **Konsekuensi:** Tidak ada endpoint untuk melihat ulang URL lama.
+
+## ADR-021 Prettier tidak memformat `public/index.html`
+- **Konteks:** `prettier --check .` (S5-07) menandai file non-TS. CSS/YAML/manifest/`offline.html` diformat ulang tanpa perubahan perilaku (diverifikasi ulang dengan seluruh skrip Playwright).
+- **Keputusan:** `public/index.html` dimasukkan ke `.prettierignore`. Markup diturunkan dari `legacy/` dan whitespace antar elemen inline (mis. `Campus<b>Flow</b>`, label + ikon) memengaruhi tampilan; reformat HTML berisiko mengubah tampilan tanpa manfaat fungsional.
+- **Konsekuensi:** file itu dirapikan manual; semua file lain lulus `prettier --check`.
+

@@ -70,6 +70,7 @@ Perintah ini membuat (atau me-reset) akun **`demo@campusflow.local`** / NIM **`1
 | `npm run vapid` | cetak pasangan VAPID key baru |
 | `npm run icons` | buat ulang ikon PWA dari `public/icons/icon.svg` |
 | `scripts/smoke.sh` | smoke test end-to-end via curl (`BASE_URL`, default `http://localhost:3000`) |
+| `node scripts/scenarios.mjs [URL]` | skenario uji `docs/TESTING.md` T01–T21 via API (butuh `DEV_ENDPOINTS=true` untuk uji pengingat) |
 | `scripts/backup.sh` / `scripts/restore.sh <file>` | backup harian & restore DB |
 
 ## Deploy (ringkas)

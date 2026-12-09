@@ -105,7 +105,13 @@ Status per task dari `docs/SPRINT_PLAN.md`. `[x]` = selesai dan acceptance crite
 - [x] **S5-06** README.md produk (fitur, cara jalan lokal, cara deploy ringkas yang merujuk DEPLOYMENT.md, akun demo, screensh…
 - [x] **S5-07** Jalankan seluruh docs/TESTING.md (otomatis + checklist manual yang bisa dilakukan via curl). Tandai hasil di d…
 - [x] **S5-08** Build image produksi, jalankan compose.yaml tanpa override dengan .env contoh lokal (tanpa cloudflared: docker…
-- [ ] **S5-09** Ringkasan akhir di docs/PROGRESS.md: fitur, keterbatasan, langkah deploy berikutnya untuk pemilik (isi .env, t…
+- [x] **S5-09** Ringkasan akhir di docs/PROGRESS.md: fitur, keterbatasan, langkah deploy berikutnya untuk pemilik (isi .env, t…
+
+### Ringkasan Sprint 5 (2026-12-09)
+- **Jadi:** ekspor `.ics` + feed kalender privat bertoken (hash SHA-256, rotasi/nonaktifkan) dengan UI di Pengaturan; seed akun demo idempoten; review keamanan (1 bug cookie `Secure` ditemukan & diperbaiki); aksesibilitas WCAG AA (kontras, fokus, heading, keyboard penuh); `backup.sh`/`restore.sh` dengan retensi 14 hari; README produk; seluruh skenario `TESTING.md` dijalankan dan dicatat; image produksi diuji tanpa override; `scripts/scenarios.mjs` (T01–T21 level API).
+- **Verifikasi akhir sprint:** `npm test` **160/160** (15 file), lint/typecheck/prettier bersih, `docker compose -f compose.yaml -f compose.dev.yaml up -d --build` → app `healthy`, `scripts/smoke.sh` exit 0 (59 cek), `node scripts/scenarios.mjs` 26/26, Playwright 17 skrip / 279 cek lulus, axe 0 pelanggaran serius/kritis, image produksi + smoke exit 0.
+- **Ditunda/catatan jujur:** uji push ke perangkat fisik (T13) dan instal PWA di Android/iOS (T19) belum dilakukan — butuh perangkat dan HTTPS produksi. Format Prettier tidak diterapkan ke `public/index.html` (ADR-021).
+- **Cara mencoba:** `npm run db:seed:demo` lalu masuk sebagai `demo@campusflow.local` (password = `DEMO_PASSWORD`); Pengaturan → Kalender (.ics) → Buat URL feed; `./scripts/backup.sh` lalu `./scripts/restore.sh backups/<file> --yes`.
 
 ### Hasil review keamanan S5-03 (2026-12-09)
 | Pemeriksaan | Cara | Hasil |
@@ -140,3 +146,43 @@ Status per task dari `docs/SPRINT_PLAN.md`. `[x]` = selesai dan acceptance crite
 - Karena `compose.yaml` tidak mem-publish port, smoke dijalankan dari namespace jaringan container app: **`scripts/smoke.sh` exit 0** (uji job pengingat dilewati otomatis: `/api/dev/*` → 404).
 - Ditemukan & diperbaiki: fallback `python3` di `smoke.sh` (bila `jq` tidak ada) mencetak boolean sebagai `True` sehingga cek `sample` gagal; kini `true`.
 - Diverifikasi di produksi: cookie `HttpOnly; Secure; SameSite=Lax`, HSTS, CSP ketat, tanpa `X-Powered-By`; container user `node` (uid 1000), root filesystem read-only, `no-new-privileges`, `init`; `pino-pretty` tidak ada di image; ukuran image 381 MB. Stack uji dihapus (`down -v`) setelahnya; `.env` dev dikembalikan.
+
+## Ringkasan akhir (S5-09, 2026-12-09)
+
+Semua task Sprint 0–5 di `docs/SPRINT_PLAN.md` selesai (`[x]`), tanpa task berstatus sebagian. Backlog belum dikerjakan (sesuai rencana).
+
+### Fitur yang tersedia
+- Registrasi mandiri & login (email atau NIM), argon2id, sesi cookie httpOnly (hash SHA-256 di DB, sliding expiry), ganti password (sesi lain dicabut), edit profil, hapus akun (cascade), rate limit login/registrasi/API.
+- Tugas: CRUD, deadline tanggal+jam (timestamptz, logika "hari ini" WIB), prioritas, status Belum/Proses/Selesai, filter (termasuk Terlambat), cari, urut deadline → prioritas → dibuat; Beranda dengan ringkasan, deadline terdekat, fokus top-3, produktivitas mingguan.
+- Jadwal kuliah mingguan (status Berlangsung/Berikutnya/Selesai), agenda (ujian/presentasi/lainnya), kalender bulanan gabungan, ekspor `.ics` & feed kalender privat.
+- Pengingat deadline Web Push H-1 & 3 jam (scheduler node-cron WIB, dedupe, toggle per user), ringkasan pagi 07.00 opsional, lonceng notifikasi in-app, kelola perangkat, kirim uji, panduan iOS (Tambah ke Layar Utama) dan izin diblokir.
+- Asisten berbasis aturan (deadline terdekat, minggu ini, terlambat, jadwal hari ini/besok, progres, pengumuman); halaman Informasi berisi **data contoh** berlabel "Contoh".
+- PWA installable, offline fallback, tema terang/gelap, responsif 375 px, aksesibilitas WCAG AA.
+- Operasional: Docker Compose (`app` read-only non-root, `db` di network internal, `cloudflared`), migrasi otomatis saat start, healthcheck, backup/restore, smoke test, skenario uji.
+
+### Keterbatasan yang diketahui
+1. **Push ke perangkat nyata belum diuji** (T13) dan instal PWA di HP (T19) belum dicoba — wajib dicoba manual setelah deploy HTTPS. iOS hanya bisa menerima push setelah "Tambah ke Layar Utama" (iOS 16.4+).
+2. **Tidak ada lupa/reset password dan verifikasi email** (ADR-008; ada di Backlog, butuh SMTP). User yang lupa password harus dibantu manual oleh admin lewat DB.
+3. **Timezone semua user = `Asia/Jakarta`**: kolom `timezone` ada di DB tetapi belum bisa diubah lewat UI/API; ringkasan pagi dikirim 07.00 WIB (ADR-019).
+4. **Informasi kampus masih data contoh** statis (`src/modules/information/data.json`, `sample: true`), belum tersambung ke sumber resmi.
+5. **App hanya 1 replika** karena scheduler in-process (ADR-005); jangan `--scale app=2`.
+6. `npm audit` dev: 4 moderate di `esbuild` lama via `drizzle-kit` (tidak ada di image produksi). Runtime: 0 kerentanan.
+7. a11y minor: `role="tabpanel"` pada `<form>` layar masuk (axe "minor", diterima).
+8. `cloudflared:latest` di `compose.yaml` — pin ke versi tertentu setelah deploy pertama.
+9. Backup tersimpan di VPS yang sama; salinan ke luar VPS menjadi tanggung jawab pemilik.
+10. Uji usability dengan responden (TESTING.md) bukan pekerjaan Claude Code dan belum dilakukan.
+
+### Langkah deploy berikutnya untuk pemilik
+Rincian di `docs/DEPLOYMENT.md`.
+1. **Cloudflare:** Zero Trust → Networks → Tunnels → Create (Cloudflared) → salin **token**; Public Hostname `campusflow.<domain>` → `HTTP` `app:3000`; aktifkan *Always Use HTTPS*.
+2. **VPS:** pasang Docker + Compose v2, `git clone` repo, `cp .env.example .env`, lalu isi:
+   - `APP_ORIGIN=https://campusflow.<domain>` (persis, tanpa `/` di akhir), `COOKIE_SECURE=true`, `DEV_ENDPOINTS=false`
+   - `POSTGRES_PASSWORD` = `openssl rand -hex 24` (samakan di `DATABASE_URL` bila dipakai)
+   - `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` = `npm run vapid` atau `docker run --rm node:24-bookworm-slim npx -y web-push generate-vapid-keys`; `VAPID_SUBJECT=mailto:<email admin>` — **jangan diganti setelah ada user**
+   - `TUNNEL_TOKEN` = token dari langkah 1; `DEMO_PASSWORD` bila ingin akun demo
+   - `chmod 600 .env`
+3. `docker compose up -d --build` → `docker compose ps` (app & db `healthy`, cloudflared `running`) → `docker compose logs app` berisi "migrasi selesai", "scheduler aktif", "listening on 3000".
+4. Uji: `BASE_URL=https://campusflow.<domain> ./scripts/smoke.sh`, lalu daftar akun di HP → Pengaturan → Aktifkan notifikasi → Kirim notifikasi uji (T13), dan pasang PWA (T19). Catat hasilnya di `docs/TESTING.md`.
+5. Opsional: `docker compose exec app node dist/db/seed-demo.js` untuk akun demo presentasi.
+6. Backup harian: `crontab -e` → `0 2 * * * cd /path/campusflow && ./scripts/backup.sh >> backups/backup.log 2>&1`, dan salin `backups/` ke luar VPS.
+7. Setelah stabil: pin image `cloudflared` ke versi tertentu; set `REGISTRATION_OPEN=false` bila pendaftaran ingin ditutup.
