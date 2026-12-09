@@ -1,5 +1,5 @@
 import { $ } from '../utils.js';
-import { news, state } from '../state.js';
+import { news, state } from '../legacy-store.js';
 import { deadline, taskHTML } from '../tasks-ui.js';
 import { renderCounts } from './tasks.js';
 import { esc } from '../utils.js';

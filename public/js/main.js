@@ -1,12 +1,17 @@
-import { $, $$ } from './utils.js';
-import { state, saveUser } from './state.js';
-import { onPage, showPage } from './router.js';
-import { renderDashboard } from './pages/dashboard.js';
-import { initTasks, renderTasks } from './pages/tasks.js';
-import { initCalendar, renderCalendar } from './pages/calendar.js';
-import { initInformation, renderNews } from './pages/information.js';
-import { initProfile, setUserUI } from './pages/profile.js';
+import { get, onUnauthorized, post } from './api.js';
+import { initModals } from './modal.js';
 import { initAssistant } from './pages/assistant.js';
+import { initAuth, showAuthScreen } from './pages/auth.js';
+import { initCalendar, renderCalendar } from './pages/calendar.js';
+import { renderDashboard } from './pages/dashboard.js';
+import { initInformation, renderNews } from './pages/information.js';
+import { fillProfileForm, initProfile } from './pages/profile.js';
+import { initSettings, renderSettings } from './pages/settings.js';
+import { initTasks, renderTasks } from './pages/tasks.js';
+import { onPage, startRouter } from './router.js';
+import { state } from './state.js';
+import { renderUser } from './user-ui.js';
+import { $, toast } from './utils.js';
 
 function renderAll() {
   renderDashboard();
@@ -15,52 +20,77 @@ function renderAll() {
   renderCalendar();
 }
 
-onPage('calendar', renderCalendar);
-onPage('tasks', renderTasks);
-
-$$('[data-page]').forEach((b) =>
-  b.addEventListener('click', (e) => {
-    e.preventDefault();
-    showPage(b.dataset.page);
-  }),
-);
-
-$('#loginForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  state.user = { name: $('#loginName').value.trim(), nim: $('#loginNim').value.trim() };
-  saveUser();
+function showApp() {
   $('#loginScreen').classList.add('hidden');
   $('#app').classList.remove('hidden');
-  setUserUI();
+  renderUser(state.user);
+  fillProfileForm();
   renderAll();
-});
-$('#logoutBtn').addEventListener('click', () => {
-  $('#app').classList.add('hidden');
-  $('#loginScreen').classList.remove('hidden');
-  $('#loginName').value = state.user.name;
-  $('#loginNim').value = state.user.nim;
-});
-$('#themeToggle').addEventListener('click', () => {
-  document.body.classList.toggle('dark');
-  localStorage.setItem('cf_dark', document.body.classList.contains('dark'));
-  $('#themeToggle').textContent = document.body.classList.contains('dark') ? '☀' : '☾';
-});
-if (localStorage.getItem('cf_dark') === 'true') {
-  document.body.classList.add('dark');
-  $('#themeToggle').textContent = '☀';
+  startRouter();
 }
 
+function signedOut(message) {
+  state.user = null;
+  showAuthScreen('login');
+  if (message) toast(message);
+}
+
+// --- Tema (preferensi lokal) ---
+function applyTheme(dark) {
+  document.body.classList.toggle('dark', dark);
+  $('#themeToggle').textContent = dark ? '☀' : '☾';
+  $('#themeToggle').setAttribute('aria-label', dark ? 'Gunakan tema terang' : 'Gunakan tema gelap');
+}
+$('#themeToggle').addEventListener('click', () => {
+  const dark = !document.body.classList.contains('dark');
+  localStorage.setItem('cf_dark', String(dark));
+  applyTheme(dark);
+});
+applyTheme(localStorage.getItem('cf_dark') === 'true');
+
+// --- Halaman ---
+onPage('dashboard', renderDashboard);
+onPage('tasks', renderTasks);
+onPage('calendar', renderCalendar);
+onPage('profile', fillProfileForm);
+onPage('settings', renderSettings);
+
+initModals();
 initTasks(renderAll);
 initCalendar();
 initInformation();
 initProfile();
 initAssistant();
+initSettings({ accountDeleted: () => signedOut() });
+initAuth((user, isNew) => {
+  state.user = user;
+  showApp();
+  if (isNew) toast(`Selamat datang di CampusFlow, ${user.name.split(/\s+/)[0]}!`);
+});
 
-setUserUI();
-if (localStorage.getItem('cf_user')) {
-  $('#loginScreen').classList.add('hidden');
-  $('#app').classList.remove('hidden');
-  renderAll();
-} else {
-  $('#loginScreen').classList.remove('hidden');
+onUnauthorized(() => {
+  if (state.user) signedOut('Sesi kamu berakhir. Silakan masuk lagi.');
+});
+
+$('#logoutBtn').addEventListener('click', async () => {
+  try {
+    await post('/auth/logout');
+  } catch {
+    /* tetap keluar di sisi klien */
+  }
+  signedOut('Kamu telah keluar.');
+});
+
+// --- Boot ---
+async function boot() {
+  const [meta, me] = await Promise.allSettled([get('/meta'), get('/auth/me', { allow401: true })]);
+  if (meta.status === 'fulfilled') state.meta = meta.value;
+  if (me.status === 'fulfilled') {
+    state.user = me.value.user;
+    showApp();
+  } else {
+    showAuthScreen(location.hash === '#register' ? 'register' : 'login');
+    if (me.reason?.status !== 401) toast(me.reason?.message || 'Gagal memuat aplikasi.');
+  }
 }
+boot();

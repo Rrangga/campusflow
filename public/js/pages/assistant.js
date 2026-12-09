@@ -1,5 +1,5 @@
 import { $, $$, esc, fmt } from '../utils.js';
-import { news, state } from '../state.js';
+import { news, state } from '../legacy-store.js';
 import { deadline } from '../tasks-ui.js';
 import { showPage } from '../router.js';
 

@@ -1,5 +1,5 @@
 import { $, $$, iso, toast } from '../utils.js';
-import { saveTasks, state } from '../state.js';
+import { saveTasks, state } from '../legacy-store.js';
 import { taskHTML } from '../tasks-ui.js';
 
 let filter = 'all';
@@ -18,7 +18,8 @@ export function renderTasks() {
     (t) => (filter === 'all' || t.status === filter) && (t.title + ' ' + t.course).toLowerCase().includes(q),
   );
   $('#allTasks').innerHTML =
-    arr.map((t) => taskHTML(t, true)).join('') || '<div class="empty-state">Tidak ada tugas yang cocok.</div>';
+    arr.map((t) => taskHTML(t, true)).join('') ||
+    '<div class="empty-state">Tidak ada tugas yang cocok.</div>';
   renderCounts();
   $('#taskNavCount').textContent = state.tasks.filter((t) => t.status !== 'done').length;
 }
@@ -34,7 +35,6 @@ function closeModal() {
 
 export function initTasks(renderAll) {
   $('#addTaskBtn').addEventListener('click', openModal);
-  $$('[data-close-modal]').forEach((b) => b.addEventListener('click', closeModal));
   $('#taskForm').addEventListener('submit', (e) => {
     e.preventDefault();
     state.tasks.unshift({

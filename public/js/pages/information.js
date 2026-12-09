@@ -1,5 +1,5 @@
 import { $, $$, esc } from '../utils.js';
-import { news } from '../state.js';
+import { news } from '../legacy-store.js';
 
 let newsFilter = 'Semua';
 

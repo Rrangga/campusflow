@@ -375,3 +375,39 @@ body.dark .login-box input{background:#1c2c45;color:#fff}
 .task-meta small{display:none}
 .task-content b{font-size:11px}
 }
+
+/* ===== Komponen baru (CampusFlow app) ===== */
+.auth-tabs{display:flex;gap:4px;background:#f0f3f8;border-radius:11px;padding:4px;margin:-25px 0 26px}
+.auth-tab{flex:1;border:0;background:transparent;color:var(--muted);padding:10px;border-radius:8px;font-weight:700}
+.auth-tab.selected{background:var(--card);color:var(--blue);box-shadow:0 2px 8px rgba(22,48,91,.08)}
+.auth-form h2{font-size:27px;margin:10px 0}
+.auth-form>p.muted{margin-bottom:12px}
+.login-box select,.edit-profile select,.edit-profile textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:12px 13px;outline:0;background:var(--card);color:var(--ink)}
+.optional{font-weight:500;color:var(--muted)}
+.label-text{display:block;font-size:12px;font-weight:700;margin:16px 0 7px}
+.field-error{display:block;color:#d94c5b;font-size:11px;margin-top:5px;min-height:0}
+.field-error:empty{display:none}
+input[aria-invalid=true],select[aria-invalid=true],textarea[aria-invalid=true]{border-color:#e07a86!important}
+.form-error{color:#c03a4a;background:#ffeef0;border-radius:8px;padding:10px 12px;font-size:12px;margin-top:14px}
+.form-error:empty{display:none}
+.form-note{background:#fff6df;color:#8a6412;border-radius:8px;padding:10px 12px;font-size:12px}
+.link-button{border:0;background:none;color:var(--blue);font-weight:700;padding:0;font-size:inherit}
+.btn[aria-busy=true]{opacity:.7;cursor:progress;transform:none}
+.btn[aria-busy=true] [data-label]::after{content:"…"}
+.btn:disabled{cursor:not-allowed;opacity:.6}
+.danger{background:#d94c5b;color:#fff;box-shadow:0 6px 14px #d94c5b30}
+.top-user{border:0;background:transparent;color:var(--ink);padding:0}
+.chip-empty{background:transparent!important;color:var(--muted)!important;padding:0!important;font-size:11px!important}
+.profile-links{display:flex;gap:14px;margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.settings-grid .wide{grid-column:1/-1}
+.danger-zone h3{color:#c03a4a}
+.boot-splash{min-height:100vh;display:grid;place-items:center;color:var(--muted)}
+:focus-visible{outline:2px solid #4b83ff;outline-offset:2px}
+body.dark .auth-tabs{background:#1c2c45}
+body.dark .login-box select{background:#1c2c45;color:#fff}
+body.dark .form-error{background:#3a1d24;color:#ffb3bd}
+body.dark .form-note{background:#3b321d;color:#e4d39b}
+@media(max-width:780px){.settings-grid{grid-template-columns:1fr}
+.auth-tabs{margin-top:-15px}
+}

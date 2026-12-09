@@ -10,7 +10,7 @@
   <script type="module" src="/js/main.js"></script>
 </head>
 <body>
-  <div id="loginScreen" class="login-screen">
+  <div id="loginScreen" class="login-screen hidden">
     <div class="login-art">
       <div class="brand brand-light"><span class="brand-mark">✦</span><span>CampusFlow <b>AI</b></span></div>
       <div class="login-message">
@@ -19,21 +19,55 @@
         <p>Satu tempat untuk mengelola tugas, jadwal, deadline, dan informasi kampus.</p>
         <div class="login-orbit"><span>✧</span><div class="orbit-card">✦ &nbsp; Smart Deadline</div><div class="orbit-card second">◷ &nbsp; Kalender Akademik</div><div class="orbit-card third">⌁ &nbsp; AI Assistant</div></div>
       </div>
-      <div class="login-foot">CampusFlow AI · Prototype akademik mahasiswa</div>
+      <div class="login-foot">CampusFlow · Asisten akademik mahasiswa</div>
     </div>
     <div class="login-panel">
-      <form id="loginForm" class="login-box">
-        <div class="brand brand-dark"><span class="brand-mark">✦</span><span>CampusFlow <b>AI</b></span></div>
-        <span class="eyebrow">SELAMAT DATANG KEMBALI</span>
-        <h2>Masuk ke akunmu</h2>
-        <p class="muted">Gunakan akun demo untuk menjelajahi aplikasi.</p>
-        <label>Nama mahasiswa</label>
-        <input id="loginName" required value="Dimas Setiawan" placeholder="Masukkan nama">
-        <label>NIM</label>
-        <input id="loginNim" required value="1267050128" placeholder="Masukkan NIM">
-        <button class="btn primary full" type="submit">Masuk ke CampusFlow <span>→</span></button>
-        <p class="login-note">Prototype — data tersimpan di browser perangkat ini.</p>
-      </form>
+      <div class="login-box">
+        <div class="brand brand-dark"><span class="brand-mark" aria-hidden="true">✦</span><span>CampusFlow <b>AI</b></span></div>
+        <div class="auth-tabs" role="tablist" aria-label="Masuk atau daftar">
+          <button type="button" role="tab" id="tabLogin" class="auth-tab selected" data-auth-tab="login" aria-selected="true" aria-controls="loginForm">Masuk</button>
+          <button type="button" role="tab" id="tabRegister" class="auth-tab" data-auth-tab="register" aria-selected="false" aria-controls="registerForm">Daftar</button>
+        </div>
+        <form id="loginForm" class="auth-form" role="tabpanel" aria-labelledby="tabLogin" novalidate>
+          <span class="eyebrow">SELAMAT DATANG KEMBALI</span>
+          <h2>Masuk ke akunmu</h2>
+          <p class="muted">Masuk dengan email atau NIM yang sudah terdaftar.</p>
+          <label for="loginIdentifier">Email atau NIM</label>
+          <input id="loginIdentifier" name="identifier" autocomplete="username" required maxlength="254" placeholder="nama@kampus.ac.id atau NIM">
+          <small class="field-error" data-error-for="identifier"></small>
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="Password">
+          <small class="field-error" data-error-for="password"></small>
+          <div class="form-error" role="alert"></div>
+          <button class="btn primary full" type="submit"><span data-label>Masuk ke CampusFlow</span> <span aria-hidden="true">→</span></button>
+          <p class="login-note">Belum punya akun? <button type="button" class="link-button" data-auth-tab="register">Daftar sekarang</button></p>
+        </form>
+        <form id="registerForm" class="auth-form hidden" role="tabpanel" aria-labelledby="tabRegister" novalidate>
+          <span class="eyebrow">BUAT AKUN MAHASISWA</span>
+          <h2>Daftar CampusFlow</h2>
+          <p class="muted">Gratis. Datamu hanya bisa dilihat olehmu sendiri.</p>
+          <p class="form-note hidden" id="registrationClosed" role="status">Pendaftaran akun baru sedang ditutup oleh pengelola.</p>
+          <label for="regName">Nama lengkap</label>
+          <input id="regName" name="name" autocomplete="name" required maxlength="100" placeholder="Nama lengkap">
+          <small class="field-error" data-error-for="name"></small>
+          <div class="form-row">
+            <div><label for="regNim">NIM</label><input id="regNim" name="nim" inputmode="numeric" pattern="[0-9]{6,20}" required maxlength="20" placeholder="Contoh: 1217050001"><small class="field-error" data-error-for="nim"></small></div>
+            <div><label for="regSemester">Semester <span class="optional">(opsional)</span></label><select id="regSemester" name="semester"><option value="">—</option></select><small class="field-error" data-error-for="semester"></small></div>
+          </div>
+          <label for="regEmail">Email</label>
+          <input id="regEmail" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="nama@kampus.ac.id">
+          <small class="field-error" data-error-for="email"></small>
+          <label for="regPassword">Password</label>
+          <input id="regPassword" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="Minimal 8 karakter">
+          <small class="field-error" data-error-for="password"></small>
+          <label for="regStudyProgram">Program studi <span class="optional">(opsional)</span></label>
+          <input id="regStudyProgram" name="studyProgram" maxlength="100" placeholder="Contoh: Teknik Informatika">
+          <small class="field-error" data-error-for="studyProgram"></small>
+          <div class="form-error" role="alert"></div>
+          <button class="btn primary full" type="submit"><span data-label>Buat akun</span> <span aria-hidden="true">→</span></button>
+          <p class="login-note">Sudah punya akun? <button type="button" class="link-button" data-auth-tab="login">Masuk</button></p>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -48,10 +82,11 @@
         <button class="nav-link" data-page="calendar"><span>▦</span> Jadwal & Kalender</button>
         <button class="nav-link" data-page="information"><span>▧</span> Informasi</button>
         <button class="nav-link" data-page="profile"><span>♙</span> Profil</button>
+        <button class="nav-link" data-page="settings"><span>⚙</span> Pengaturan</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="help-card"><div class="help-icon">✦</div><b>Butuh bantuan?</b><p>Tanyakan hal akademik kepada asisten.</p><button data-page="assistant">Mulai bertanya →</button></div>
-        <div class="mini-user"><div class="avatar">DS</div><div><b id="sideName">Dimas Setiawan</b><small>Mahasiswa</small></div><button id="logoutBtn" title="Keluar">↗</button></div>
+        <div class="mini-user"><div class="avatar" data-user-initials aria-hidden="true"></div><div><b id="sideName"></b><small>Mahasiswa</small></div><button id="logoutBtn" type="button" title="Keluar" aria-label="Keluar">↗</button></div>
       </div>
     </aside>
 
@@ -62,13 +97,13 @@
         <div class="top-actions">
           <button class="icon-btn theme-toggle" id="themeToggle" title="Ganti tema">☾</button>
           <button class="icon-btn notification-btn" data-page="information" title="Notifikasi">♧<i></i></button>
-          <div class="top-user"><div class="avatar small-avatar">DS</div><span id="topName">Dimas</span><span class="chevron">⌄</span></div>
+          <button type="button" class="top-user" data-page="profile" aria-label="Buka profil"><div class="avatar small-avatar" data-user-initials aria-hidden="true"></div><span id="topName"></span><span class="chevron" aria-hidden="true">⌄</span></button>
         </div>
       </header>
 
       <section id="page-dashboard" class="page active-page">
         <div class="welcome-row">
-          <div><span class="eyebrow">SELAMAT DATANG DI CAMPUSFLOW</span><h1>Selamat pagi, <span id="welcomeName">Dimas</span>! <span class="wave">✦</span></h1><p class="muted">Siap menjalani hari yang lebih produktif? Ini ringkasan aktivitas akademikmu.</p></div>
+          <div><span class="eyebrow">SELAMAT DATANG DI CAMPUSFLOW</span><h1><span id="greeting">Selamat datang</span>, <span id="welcomeName"></span>! <span class="wave">✦</span></h1><p class="muted">Siap menjalani hari yang lebih produktif? Ini ringkasan aktivitas akademikmu.</p></div>
           <div class="date-chip"><span>◷</span><div><b id="todayDate">Rabu, 2 Desember 2026</b><small>Semester Ganjil 2026/2027</small></div></div>
         </div>
         <div class="stats-grid">
@@ -103,7 +138,7 @@
         <div class="page-intro"><span class="eyebrow">CAMPUSFLOW INTELLIGENCE</span><h1>AI Assistant <span class="sparkle">✦</span></h1><p class="muted">Teman diskusi untuk membantu mengelola informasi akademikmu.</p></div>
         <div class="chat-layout panel">
           <div class="chat-head"><div class="assistant-avatar">✦</div><div><b>CampusFlow Assistant</b><small><i class="online-dot"></i> Siap membantu · Mode demo</small></div><span class="soft-tag">AI Prototype</span></div>
-          <div id="chatMessages" class="chat-messages"><div class="message assistant-message"><div class="message-avatar">✦</div><div class="bubble"><b>Halo, Dimas! 👋</b><p>Saya CampusFlow Assistant. Kamu bisa bertanya tentang deadline tugas, jadwal kuliah, atau meminta ringkasan pengumuman. Ada yang ingin kamu ketahui?</p><small>Asisten · sekarang</small></div></div></div>
+          <div id="chatMessages" class="chat-messages"><div class="message assistant-message"><div class="message-avatar">✦</div><div class="bubble"><b>Halo, <span data-user-first></span>! 👋</b><p>Saya CampusFlow Assistant. Kamu bisa bertanya tentang deadline tugas, jadwal kuliah, atau meminta ringkasan pengumuman. Ada yang ingin kamu ketahui?</p><small>Asisten · sekarang</small></div></div></div>
           <div class="suggestions"><button data-prompt="Apa deadline tugas terdekat saya?">Deadline terdekat</button><button data-prompt="Apa jadwal kuliah hari ini?">Jadwal hari ini</button><button data-prompt="Ringkas pengumuman terbaru">Ringkasan pengumuman</button></div>
           <form id="chatForm" class="chat-input"><input id="chatInput" placeholder="Tulis pertanyaan akademikmu..." autocomplete="off"><button class="send-btn" type="submit">➤</button></form>
           <p class="disclaimer">Jawaban merupakan simulasi prototype berdasarkan contoh data. Periksa kembali informasi melalui sumber resmi kampus.</p>
@@ -133,15 +168,46 @@
 
       <section id="page-profile" class="page">
         <div class="page-intro"><span class="eyebrow">AKUN MAHASISWA</span><h1>Profil Mahasiswa</h1><p class="muted">Kelola informasi diri dan preferensi akademikmu.</p></div>
-        <div class="profile-layout"><div class="panel profile-card"><div class="profile-cover"></div><div class="profile-avatar">DS</div><h2 id="profileNameHeading">Dimas Setiawan</h2><p class="muted">Mahasiswa Teknik Informatika</p><span class="soft-tag">Mahasiswa Aktif</span><div class="profile-details"><div><small>NIM</small><b id="profileNimText">1267050128</b></div><div><small>Program Studi</small><b>Teknik Informatika</b></div><div><small>Fakultas</small><b>Sains dan Teknologi</b></div><div><small>Universitas</small><b>UIN Sunan Gunung Djati Bandung</b></div><div><small>Semester</small><b>5 (Ganjil 2026/2027)</b></div></div></div>
-          <div class="panel edit-profile"><h3>Informasi Profil</h3><p class="muted">Perbarui data profil demo kamu.</p><form id="profileForm"><label>Nama lengkap</label><input id="profileName" required><label>NIM</label><input id="profileNim" required><label>Program studi</label><input value="Teknik Informatika" disabled><label>Mata kuliah yang diambil</label><div class="course-chips"><span>Algoritma & Pemrograman</span><span>Kecerdasan Buatan</span><span>Sistem Terdistribusi</span><span>Basis Data</span></div><button class="btn primary" type="submit">Simpan perubahan</button></form></div></div>
+        <div class="profile-layout"><div class="panel profile-card"><div class="profile-cover"></div><div class="profile-avatar" data-user-initials aria-hidden="true"></div><h2 id="profileNameHeading"></h2><p class="muted" id="profileSubtitle">Mahasiswa</p><span class="soft-tag">Mahasiswa Aktif</span><div class="profile-details"><div><small>NIM</small><b id="profileNimText">—</b></div><div><small>Program Studi</small><b id="profileStudyText">—</b></div><div><small>Fakultas</small><b id="profileFacultyText">—</b></div><div><small>Universitas</small><b id="profileUniversityText">—</b></div><div><small>Semester</small><b id="profileSemesterText">—</b></div><div><small>Email</small><b id="profileEmailText">—</b></div></div></div>
+          <div class="panel edit-profile"><h3>Informasi Profil</h3><p class="muted">Perbarui data profilmu. Kolom bertanda opsional boleh dikosongkan.</p>
+            <form id="profileForm" novalidate>
+              <label for="profileName">Nama lengkap</label><input id="profileName" name="name" required maxlength="100" autocomplete="name"><small class="field-error" data-error-for="name"></small>
+              <div class="form-row"><div><label for="profileNim">NIM</label><input id="profileNim" name="nim" required inputmode="numeric" maxlength="20"><small class="field-error" data-error-for="nim"></small></div>
+              <div><label for="profileSemester">Semester <span class="optional">(opsional)</span></label><select id="profileSemester" name="semester"><option value="">—</option></select><small class="field-error" data-error-for="semester"></small></div></div>
+              <label for="profileStudy">Program studi <span class="optional">(opsional)</span></label><input id="profileStudy" name="studyProgram" maxlength="100"><small class="field-error" data-error-for="studyProgram"></small>
+              <label for="profileFaculty">Fakultas <span class="optional">(opsional)</span></label><input id="profileFaculty" name="faculty" maxlength="100"><small class="field-error" data-error-for="faculty"></small>
+              <label for="profileUniversity">Universitas <span class="optional">(opsional)</span></label><input id="profileUniversity" name="university" maxlength="150"><small class="field-error" data-error-for="university"></small>
+              <span class="label-text">Mata kuliah yang diambil</span><div class="course-chips" id="courseChips"><span class="chip-empty">Belum ada — tambahkan jadwal kuliah di halaman Jadwal &amp; Kalender.</span></div>
+              <div class="form-error" role="alert"></div>
+              <button class="btn primary" type="submit"><span data-label>Simpan perubahan</span></button>
+            </form>
+            <div class="profile-links"><button type="button" class="text-button" data-page="settings">Pengaturan akun →</button><button type="button" class="text-button" data-page="information">Pusat informasi →</button></div>
+          </div></div>
       </section>
 
-      <footer class="footer">© 2026 CampusFlow AI <span>Prototype untuk pengelolaan informasi akademik mahasiswa</span></footer>
+      <section id="page-settings" class="page">
+        <div class="page-intro"><span class="eyebrow">AKUN &amp; PRIVASI</span><h1>Pengaturan</h1><p class="muted">Atur keamanan akun dan data pribadimu.</p></div>
+        <div class="settings-grid">
+          <section class="panel edit-profile" aria-labelledby="pwHeading"><h3 id="pwHeading">Ganti password</h3><p class="muted">Setelah diganti, semua perangkat lain akan keluar otomatis.</p>
+            <form id="passwordForm" novalidate>
+              <label for="currentPassword">Password saat ini</label><input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required maxlength="128"><small class="field-error" data-error-for="currentPassword"></small>
+              <label for="newPassword">Password baru</label><input id="newPassword" name="newPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="Minimal 8 karakter"><small class="field-error" data-error-for="newPassword"></small>
+              <div class="form-error" role="alert"></div>
+              <button class="btn primary" type="submit"><span data-label>Simpan password</span></button>
+            </form>
+          </section>
+          <section class="panel edit-profile danger-zone" aria-labelledby="delHeading"><h3 id="delHeading">Hapus akun</h3><p class="muted">Menghapus akun beserta seluruh tugas, jadwal, agenda, dan notifikasimu secara permanen. Tindakan ini tidak bisa dibatalkan.</p>
+            <button type="button" class="btn danger" id="deleteAccountBtn">Hapus akun saya</button>
+          </section>
+        </div>
+      </section>
+
+      <footer class="footer">© 2026 CampusFlow <span>Asisten pengelolaan tugas dan jadwal akademik mahasiswa</span></footer>
     </main>
   </div>
 
   <div id="taskModal" class="modal hidden"><div class="modal-backdrop" data-close-modal></div><div class="modal-card"><div class="modal-heading"><div><span class="eyebrow">CATAT PEKERJAANMU</span><h2>Tambah Tugas</h2></div><button class="icon-btn" data-close-modal>×</button></div><form id="taskForm"><label>Nama tugas</label><input id="taskTitle" required placeholder="Contoh: Makalah Kecerdasan Buatan"><label>Mata kuliah</label><input id="taskCourse" required placeholder="Nama mata kuliah"><label>Deskripsi</label><textarea id="taskDescription" rows="3" placeholder="Detail tugas (opsional)"></textarea><div class="form-row"><div><label>Tanggal deadline</label><input id="taskDate" type="date" required></div><div><label>Status</label><select id="taskStatus"><option value="todo">Belum dikerjakan</option><option value="doing">Sedang dikerjakan</option><option value="done">Selesai</option></select></div></div><div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="submit" class="btn primary">Simpan Tugas</button></div></form></div></div>
-  <div id="toast" class="toast"></div>
+  <div id="deleteModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card"><div class="modal-heading"><div><span class="eyebrow">KONFIRMASI</span><h2 id="deleteModalTitle">Hapus akun permanen?</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div><form id="deleteForm" novalidate><p class="muted">Semua datamu akan dihapus dan tidak bisa dikembalikan. Masukkan password untuk melanjutkan.</p><label for="deletePassword">Password</label><input id="deletePassword" name="password" type="password" autocomplete="current-password" required maxlength="128"><small class="field-error" data-error-for="password"></small><div class="form-error" role="alert"></div><div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="submit" class="btn danger"><span data-label>Hapus akun</span></button></div></form></div></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

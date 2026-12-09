@@ -1,24 +1,61 @@
 import { $, $$ } from './utils.js';
 
-const labels = {
+export const PAGES = {
   dashboard: 'Beranda',
-  assistant: 'AI Assistant',
+  assistant: 'Asisten',
   tasks: 'Tugas',
   calendar: 'Jadwal & Kalender',
   information: 'Informasi',
   profile: 'Profil',
+  settings: 'Pengaturan',
 };
 const hooks = {};
+let started = false;
 
 export function onPage(page, fn) {
   hooks[page] = fn;
 }
 
-export function showPage(page) {
-  $$('.page').forEach((p) => p.classList.remove('active-page'));
-  $('#page-' + page)?.classList.add('active-page');
-  $$('.nav-link').forEach((n) => n.classList.toggle('active', n.dataset.page === page));
-  $('#pageTitle').textContent = labels[page] || 'Beranda';
+export function currentRoute() {
+  const [rawPage, qs] = location.hash.slice(1).split('?');
+  const page = rawPage in PAGES ? rawPage : 'dashboard';
+  return { page, params: new URLSearchParams(qs || '') };
+}
+
+function render() {
+  const { page, params } = currentRoute();
+  $$('.page').forEach((p) => p.classList.toggle('active-page', p.id === `page-${page}`));
+  $$('.nav-link[data-page], .bottom-link[data-page]').forEach((n) => {
+    const active = n.dataset.page === page;
+    n.classList.toggle('active', active);
+    if (active) n.setAttribute('aria-current', 'page');
+    else n.removeAttribute('aria-current');
+  });
+  $('#pageTitle').textContent = PAGES[page];
+  document.title = `${PAGES[page]} — CampusFlow`;
   window.scrollTo(0, 0);
-  hooks[page]?.();
+  hooks[page]?.(params);
+}
+
+/** Pindah halaman (hash router). */
+export function navigate(page, params) {
+  const qs = params ? `?${new URLSearchParams(params)}` : '';
+  const hash = `#${page}${qs}`;
+  if (location.hash === hash) render();
+  else location.hash = hash;
+}
+export const showPage = navigate;
+
+export function startRouter() {
+  if (!started) {
+    started = true;
+    window.addEventListener('hashchange', render);
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('[data-page]');
+      if (!link) return;
+      e.preventDefault();
+      navigate(link.dataset.page);
+    });
+  }
+  render();
 }
