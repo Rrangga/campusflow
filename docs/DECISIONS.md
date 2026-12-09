@@ -36,3 +36,18 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
 ## ADR-008 Verifikasi email ditunda
 - **Keputusan:** Registrasi tanpa verifikasi email pada rilis ini; ada rate limit dan flag `REGISTRATION_OPEN` untuk menutup pendaftaran.
 - **Konsekuensi:** Lupa password belum bisa self-service; pemilik bisa reset manual via SQL/CLI (`npm run user:reset-password -- <email>` boleh ditambahkan di S5 jika waktu cukup).
+
+## ADR-009 TypeScript dipin ke 6.0.x
+- **Konteks:** `typescript@latest` saat instalasi adalah 7.x (compiler native), sedangkan `typescript-eslint` 8.x hanya mendukung `typescript >=4.8.4 <6.1.0`.
+- **Keputusan:** Pakai `typescript ~6.0.3` agar lint bertipe tetap didukung.
+- **Konsekuensi:** Naikkan ke TS 7 setelah typescript-eslint mendukungnya.
+
+## ADR-010 Dev dependency tambahan: `@eslint/js`, `globals`
+- **Konteks:** ESLint flat config butuh preset `@eslint/js` (recommended) dan definisi global browser/node/service worker untuk memeriksa `public/js` dan `public/sw.js`.
+- **Keputusan:** Tambah keduanya sebagai devDependency (bagian ekosistem ESLint, tidak masuk image produksi).
+- **Konsekuensi:** Tidak ada dampak runtime.
+
+## ADR-011 Install script npm diblokir; modul native memakai prebuild
+- **Konteks:** npm 11 tidak menjalankan install script (argon2, esbuild) kecuali di-approve. `argon2`, `sharp`, dan `esbuild` membawa binary prebuild untuk linux-x64 glibc sehingga tetap berfungsi.
+- **Keputusan:** Tidak meng-approve install script; image Docker memakai `node:24-bookworm-slim` (glibc) agar prebuild cocok.
+- **Konsekuensi:** Jika kelak memakai image Alpine/arm, perlu verifikasi ulang prebuild argon2.

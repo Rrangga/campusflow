@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+legacy
+drizzle
+backups
+public/fonts
+public/icons
+package-lock.json
+*.md
