@@ -193,7 +193,7 @@ Rincian di `docs/DEPLOYMENT.md`.
 - [x] **ADM-01** Migrasi + schema Drizzle; `ADMIN_EMAILS` di `.env.example` + validasi env
 - [x] **ADM-02** Role & akun: bootstrap `ADMIN_EMAILS`, CLI `user:role`, `requireAdmin`, blokir akun nonaktif, field Kelas, `role`/`classGroup` di respons
 - [x] **ADM-03** Penugasan backend: preview, CRUD, fan-out, `syncAssignmentsForUser`, notifikasi `assignment_new`, ekspor CSV rekap
-- [ ] **ADM-04** Tugas dari admin read-only (API + UI label "Dari Admin · {nama}")
+- [x] **ADM-04** Tugas dari admin read-only (API + UI label "Dari Admin · {nama}")
 - [ ] **ADM-05** Kerangka dashboard admin `#admin` (Ringkasan/Penugasan/Formulir/Pengguna), menu hanya untuk admin
 - [ ] **ADM-06** Tab Penugasan (daftar, buat dengan pemilih target + pratinjau, edit, hapus, rekap + CSV)
 - [ ] **ADM-07** Tab Pengguna (cari/filter, jadikan/cabut admin, nonaktifkan/aktifkan)

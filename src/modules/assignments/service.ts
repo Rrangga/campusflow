@@ -363,17 +363,3 @@ export async function recapRows(
   ]);
   return { assignment, header, rows };
 }
-
-/** Info pembuat untuk tugas-tugas ber-assignment (dipakai modul tasks). */
-export async function assignmentCreators(ids: string[]): Promise<Map<string, string | null>> {
-  const map = new Map<string, string | null>();
-  const unique = [...new Set(ids)];
-  if (!unique.length) return map;
-  const rows = await getDb()
-    .select({ id: assignments.id, name: users.name })
-    .from(assignments)
-    .leftJoin(users, eq(users.id, assignments.createdBy))
-    .where(inArray(assignments.id, unique));
-  for (const r of rows) map.set(r.id, r.name);
-  return map;
-}

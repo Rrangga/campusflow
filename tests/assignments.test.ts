@@ -255,3 +255,52 @@ describe('ADM-03 kelola penugasan', () => {
     expect((await admin.agent.get('/api/tasks')).body.tasks).toHaveLength(0);
   });
 });
+
+describe('ADM-04 tugas dari admin read-only', () => {
+  it('PATCH konten & DELETE → 403 ASSIGNED_TASK_READONLY; PATCH status & cycle → 200; label pembuat', async () => {
+    const s = await createUser(app, { classGroup: 'IF-5A' });
+    await assign(admin.agent, { type: 'class_group', value: 'IF-5A' });
+    const list = await s.agent.get('/api/tasks');
+    const task = list.body.tasks[0];
+    expect(task.assignment).toEqual({ id: expect.any(String), createdByName: 'Bu Rina' });
+
+    for (const body of [{ title: 'Ganti' }, { dueAt: inHours(100) }, { status: 'done', priority: 'low' }]) {
+      const res = await s.agent.patch(`/api/tasks/${task.id}`).send(body);
+      expect(res.status, JSON.stringify(body)).toBe(403);
+      expect(res.body.error).toEqual({
+        code: 'ASSIGNED_TASK_READONLY',
+        message: 'Tugas dari admin tidak bisa diubah atau dihapus',
+      });
+    }
+    const del = await s.agent.delete(`/api/tasks/${task.id}`);
+    expect(del.status).toBe(403);
+    expect(del.body.error.code).toBe('ASSIGNED_TASK_READONLY');
+
+    const st = await s.agent.patch(`/api/tasks/${task.id}`).send({ status: 'doing' });
+    expect(st.status).toBe(200);
+    expect(st.body.task).toMatchObject({ status: 'doing', assignment: { createdByName: 'Bu Rina' } });
+    const cyc = await s.agent.post(`/api/tasks/${task.id}/cycle-status`);
+    expect(cyc.body.task.status).toBe('done');
+    expect(cyc.body.task.completedAt).toBeTruthy();
+
+    // tugas pribadi tetap bisa diedit & dihapus; assignment = null
+    const own = await s.agent.post('/api/tasks').send({ title: 'Pribadi', course: 'X', dueAt: inHours(10) });
+    expect(own.body.task.assignment).toBeNull();
+    expect((await s.agent.patch(`/api/tasks/${own.body.task.id}`).send({ title: 'Y' })).status).toBe(200);
+    expect((await s.agent.delete(`/api/tasks/${own.body.task.id}`)).status).toBe(204);
+
+    // ringkasan Beranda juga membawa info penugasan
+    const sum = await s.agent.get('/api/tasks/summary');
+    expect(sum.body.total).toBe(1);
+  });
+
+  it('nama pembuat null bila akun admin pembuat sudah dihapus; tugas tetap ada', async () => {
+    const s = await createUser(app, { classGroup: 'IF-5A' });
+    const tmpAdmin = await createUser(app);
+    await getDb().update(users).set({ role: 'admin' }).where(eq(users.id, tmpAdmin.user.id));
+    await assign(tmpAdmin.agent, { type: 'class_group', value: 'IF-5A' });
+    await getDb().delete(users).where(eq(users.id, tmpAdmin.user.id));
+    const list = await s.agent.get('/api/tasks');
+    expect(list.body.tasks[0].assignment).toEqual({ id: expect.any(String), createdByName: null });
+  });
+});

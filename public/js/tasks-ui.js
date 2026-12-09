@@ -9,16 +9,24 @@ export function taskHTML(t, { full = false, focus = false, reasons = null, tz } 
   const meta = reasons?.length
     ? reasons.join(' · ')
     : `${t.course} · Deadline ${formatDateTime(t.dueAt, tz)}`;
+  const assigned = Boolean(t.assignment);
+  // Tugas dari admin: hanya status yang bisa diubah (edit/hapus disembunyikan; server juga menolak).
+  const editButtons = assigned
+    ? ''
+    : `<button type="button" data-edit="${esc(t.id)}" title="Edit" aria-label="${esc(`Edit tugas ${t.title}`)}">✎</button>
+        <button type="button" data-delete="${esc(t.id)}" title="Hapus" aria-label="${esc(`Hapus tugas ${t.title}`)}">×</button>`;
   const actions = full
     ? `<div class="task-actions">
         <button type="button" data-cycle="${esc(t.id)}" title="${esc(NEXT_STATUS_LABEL[t.status])}" aria-label="${esc(`${NEXT_STATUS_LABEL[t.status]}: ${t.title}`)}">↻</button>
-        <button type="button" data-edit="${esc(t.id)}" title="Edit" aria-label="${esc(`Edit tugas ${t.title}`)}">✎</button>
-        <button type="button" data-delete="${esc(t.id)}" title="Hapus" aria-label="${esc(`Hapus tugas ${t.title}`)}">×</button>
+        ${editButtons}
       </div>`
+    : '';
+  const badge = assigned
+    ? `<span class="assigned-badge">${esc(`Dari Admin · ${t.assignment.createdByName || 'Admin'}`)}</span>`
     : '';
   return `<article class="task-item${done ? ' is-done' : ''}${focus ? ' is-focus' : ''}" data-task-id="${esc(t.id)}">
     <div class="task-mark" aria-hidden="true">${done ? '✓' : '▤'}</div>
-    <div class="task-content"><b>${esc(t.title)}</b><small>${reasons?.length ? `${esc(t.course)} · ` : ''}${esc(meta)}</small></div>
+    <div class="task-content"><b>${esc(t.title)}</b>${badge}<small>${reasons?.length ? `${esc(t.course)} · ` : ''}${esc(meta)}</small></div>
     <div class="task-meta"><b class="deadline-pill ${cls}">${esc(label)}</b><small><span class="priority-badge priority-${esc(t.priority)}">${esc(PRIORITY_LABEL[t.priority])}</span> ${esc(STATUS_LABEL[t.status])}</small></div>
     ${actions}
   </article>`;

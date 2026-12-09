@@ -169,6 +169,7 @@ export async function handleTaskAction(e) {
     }
   } else if (edit) {
     const cached = tasksCache.find((t) => t.id === edit.dataset.edit);
+    if (cached?.assignment) return toast('Tugas dari admin tidak bisa diubah atau dihapus.');
     try {
       openTaskModal(cached ?? (await get(`/tasks/${encodeURIComponent(edit.dataset.edit)}`)).task);
     } catch (err) {

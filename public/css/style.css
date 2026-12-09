@@ -3110,3 +3110,25 @@ h2.h3 {
   outline: 2px solid #4b83ff;
   outline-offset: 2px;
 }
+
+/* ===== Sprint Admin ===== */
+.assigned-badge {
+  display: block;
+  width: fit-content;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  margin: 0 0 4px;
+  background: #f0ecff;
+  color: #5236b8;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.dark .assigned-badge {
+  background: rgba(141, 117, 237, 0.22);
+  color: #d4c9ff;
+}

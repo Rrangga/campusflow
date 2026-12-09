@@ -1,12 +1,15 @@
 import { and, asc, desc, eq, gte, ilike, inArray, lt, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { getDb } from '../../db/client.js';
-import { tasks, type Task } from '../../db/schema.js';
-import { notFound } from '../../lib/errors.js';
+import { assignments, tasks, users, type Task } from '../../db/schema.js';
+import { AppError, notFound } from '../../lib/errors.js';
 import { topFocus } from '../../lib/priority.js';
 import { DAY_MS, addDays, startOfLocalDate } from '../../lib/time.js';
 import type { CreateTaskInput, ListTasksQuery, UpdateTaskInput } from './schemas.js';
 
 export const TASK_NOT_FOUND = 'Tugas tidak ditemukan.';
+export const ASSIGNED_READONLY_MESSAGE = 'Tugas dari admin tidak bisa diubah atau dihapus';
+
+const assignedReadonly = () => new AppError(403, 'ASSIGNED_TASK_READONLY', ASSIGNED_READONLY_MESSAGE);
 
 export interface TaskDto {
   id: string;
@@ -19,9 +22,35 @@ export interface TaskDto {
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Tugas dari penugasan admin (read-only kecuali status). */
+  assignment: null | { id: string; createdByName: string | null };
 }
 
-export function toTaskDto(t: Task): TaskDto {
+/** Nama admin pembuat untuk setiap assignment_id (satu query per daftar). */
+export async function assignmentCreators(rows: Task[]): Promise<Map<string, string | null>> {
+  const ids = [...new Set(rows.map((t) => t.assignmentId).filter((id): id is string => Boolean(id)))];
+  const map = new Map<string, string | null>();
+  if (!ids.length) return map;
+  const found = await getDb()
+    .select({ id: assignments.id, name: users.name })
+    .from(assignments)
+    .leftJoin(users, eq(users.id, assignments.createdBy))
+    .where(inArray(assignments.id, ids));
+  for (const r of found) map.set(r.id, r.name);
+  return map;
+}
+
+/** Ubah banyak tugas ke DTO beserta info penugasan. */
+export async function toTaskDtos(rows: Task[]): Promise<TaskDto[]> {
+  const creators = await assignmentCreators(rows);
+  return rows.map((t) => toTaskDto(t, creators));
+}
+
+export async function toTaskDtoAsync(t: Task): Promise<TaskDto> {
+  return (await toTaskDtos([t]))[0] as TaskDto;
+}
+
+export function toTaskDto(t: Task, creators: Map<string, string | null> = new Map()): TaskDto {
   return {
     id: t.id,
     title: t.title,
@@ -33,6 +62,9 @@ export function toTaskDto(t: Task): TaskDto {
     completedAt: t.completedAt ? t.completedAt.toISOString() : null,
     createdAt: t.createdAt.toISOString(),
     updatedAt: t.updatedAt.toISOString(),
+    assignment: t.assignmentId
+      ? { id: t.assignmentId, createdByName: creators.get(t.assignmentId) ?? null }
+      : null,
   };
 }
 
@@ -126,6 +158,8 @@ export async function updateTask(
 ): Promise<Task> {
   const prev = await getTask(userId, id);
   const patch: Partial<Task> = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined));
+  // Tugas dari admin: mahasiswa hanya boleh mengubah status.
+  if (prev.assignmentId && Object.keys(patch).some((k) => k !== 'status')) throw assignedReadonly();
   const completedAt = completedAtFor(prev, input.status, now);
   if (completedAt !== undefined) patch.completedAt = completedAt;
   if (!Object.keys(patch).length) return prev;
@@ -146,6 +180,8 @@ export async function cycleStatus(userId: string, id: string, now = new Date()):
 }
 
 export async function deleteTask(userId: string, id: string): Promise<void> {
+  const prev = await getTask(userId, id);
+  if (prev.assignmentId) throw assignedReadonly();
   const res = await getDb()
     .delete(tasks)
     .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
@@ -188,6 +224,7 @@ export async function taskSummary(userId: string, now = new Date()): Promise<Tas
     .limit(500);
 
   const upcoming = active.find((t) => t.dueAt.getTime() >= now.getTime()) ?? null;
+  const creators = await assignmentCreators(active);
   const c = counts ?? {
     total: 0,
     todo: 0,
@@ -203,9 +240,9 @@ export async function taskSummary(userId: string, now = new Date()): Promise<Tas
     doing: c.doing,
     done: c.done,
     overdue: c.overdue,
-    nextDeadline: upcoming ? toTaskDto(upcoming) : null,
+    nextDeadline: upcoming ? toTaskDto(upcoming, creators) : null,
     focus: topFocus(active, now, 3).map((f) => ({
-      task: toTaskDto(f.task),
+      task: toTaskDto(f.task, creators),
       score: f.score,
       reasons: f.reasons,
     })),
