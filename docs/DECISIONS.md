@@ -51,3 +51,13 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
 - **Konteks:** npm 11 tidak menjalankan install script (argon2, esbuild) kecuali di-approve. `argon2`, `sharp`, dan `esbuild` membawa binary prebuild untuk linux-x64 glibc sehingga tetap berfungsi.
 - **Keputusan:** Tidak meng-approve install script; image Docker memakai `node:24-bookworm-slim` (glibc) agar prebuild cocok.
 - **Konsekuensi:** Jika kelak memakai image Alpine/arm, perlu verifikasi ulang prebuild argon2.
+
+## ADR-012 Verifikasi UI dengan Playwright di container (di luar repo)
+- **Konteks:** Host tidak punya browser; acceptance criteria frontend (CSP tanpa pelanggaran, tanpa request domain lain, tampilan) perlu dicek di browser sungguhan.
+- **Keputusan:** Pakai image resmi `mcr.microsoft.com/playwright` sebagai alat verifikasi sekali jalan (`--network host`). Bukan dependency proyek; script verifikasi tidak di-commit.
+- **Konsekuensi:** Tidak menambah dependency di `package.json`. Uji manual yang butuh perangkat fisik (push di HP, install PWA di iOS) tetap dicatat sebagai manual.
+
+## ADR-013 Rate limiter bisa dikonfigurasi per instance app
+- **Konteks:** Test membuat banyak akun dari IP yang sama; limit registrasi 5/jam akan menggagalkan test lain.
+- **Keputusan:** `createApp` menerima konfigurasi rate limit (default sesuai ARCHITECTURE §8). Helper test menaikkan limit registrasi kecuali pada test rate limit itu sendiri. Store memori (cukup untuk 1 replika, lihat ADR-005).
+- **Konsekuensi:** Produksi selalu memakai nilai default.

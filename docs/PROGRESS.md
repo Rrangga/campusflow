@@ -17,7 +17,13 @@ Status per task dari `docs/SPRINT_PLAN.md`. `[x]` = selesai dan acceptance crite
 - [x] **S0-07** Dockerfile multi-stage (deps → build → runtime node:24-bookworm-slim, user non-root, NODE_ENV=production, CMD …
 - [x] **S0-08** Test infra: vitest.config.ts, helper tests/helpers.ts (buat app, reset DB test dengan TRUNCATE ... CASCADE, fa…
 - [x] **S0-09** scripts/smoke.sh (bash, set -euo pipefail, BASE_URL default http://localhost:3000): cek healthz, register user…
-- [ ] **S0-10** Buat docs/PROGRESS.md dan docs/DECISIONS.md (format ADR singkat)
+- [x] **S0-10** Buat docs/PROGRESS.md dan docs/DECISIONS.md (format ADR singkat)
+
+### Ringkasan Sprint 0 (2026-12-09)
+- **Jadi:** repo TypeScript ESM (lint/typecheck/format), validasi env zod (app berhenti dengan daftar variabel yang kurang), Express 5 (helmet CSP ketat, compression, pino-http dengan redaksi, 404 JSON `/api/*`, fallback `index.html`), skema Drizzle 7 tabel + migrasi awal (idempoten), `/healthz` (503 saat DB mati) dan `/api/meta`, frontend legacy dipecah ke ES modules + font self-host (tidak ada request ke domain lain, tanpa pelanggaran CSP; diverifikasi Playwright, beda piksel < 0,3% dari legacy), Dockerfile multi-stage (non-root, read-only FS, `NODE_ENV=production`), infra test vitest + DB `campusflow_test`, `scripts/smoke.sh`.
+- **Verifikasi:** `npm test` 2/2 lulus; `docker compose -f compose.yaml -f compose.dev.yaml up -d --build` → app & db healthy; `./scripts/smoke.sh` exit 0.
+- **Ditunda:** tidak ada.
+- **Cara mencoba:** `docker compose -f compose.yaml -f compose.dev.yaml up -d --build` lalu buka http://localhost:3000 (masih perilaku prototype/localStorage sampai Sprint 1–2).
 
 ## Sprint 1 — Akun mahasiswa
 
