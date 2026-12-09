@@ -20,6 +20,7 @@ import {
 } from '../auth/schemas.js';
 import { DUPLICATE_MESSAGE, isUniqueViolation } from '../auth/service.js';
 import { deleteUserSessions } from '../auth/session.js';
+import { syncAssignmentsSafely } from '../assignments/service.js';
 import { toPublicUser } from './serialize.js';
 
 const profileSchema = z
@@ -78,12 +79,18 @@ export function usersRouter(): Router {
       if (taken) throw conflict(DUPLICATE_MESSAGE);
     }
     if (!Object.keys(patch).length) return void res.json({ user: toPublicUser(user) });
+    let updated: User;
     try {
-      res.json({ user: toPublicUser(await updateUser(user.id, patch)) });
+      updated = await updateUser(user.id, patch);
     } catch (err) {
       if (isUniqueViolation(err)) throw conflict(DUPLICATE_MESSAGE);
       throw err;
     }
+    // Pindah kelas/prodi → ikut menerima penugasan yang cocok (tugas lama tidak dihapus).
+    if (updated.classGroup !== user.classGroup || updated.studyProgram !== user.studyProgram) {
+      await syncAssignmentsSafely(updated.id, req.log);
+    }
+    res.json({ user: toPublicUser(updated) });
   });
 
   router.patch('/me/settings', async (req, res) => {

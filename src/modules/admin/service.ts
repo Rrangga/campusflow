@@ -26,6 +26,7 @@ import {
 } from '../../db/schema.js';
 import { AppError, notFound } from '../../lib/errors.js';
 import { DAY_MS } from '../../lib/time.js';
+import { syncAssignmentsSafely } from '../assignments/service.js';
 import { deleteUserSessions } from '../auth/session.js';
 
 export const USER_NOT_FOUND = 'Pengguna tidak ditemukan.';
@@ -221,5 +222,6 @@ export async function patchUser(actorId: string, targetId: string, input: PatchU
     return u as User;
   });
   if (!updated.isActive) await deleteUserSessions(updated.id);
+  else if (updated.role === 'student') await syncAssignmentsSafely(updated.id);
   return updated;
 }

@@ -30,7 +30,7 @@ async function eachLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<
 }
 
 /** Kirim push untuk notifikasi yang baru saja ter-insert, lalu catat jumlah perangkat sukses. */
-async function deliver(rows: Notification[], logger?: Logger): Promise<number> {
+export async function deliverNotifications(rows: Notification[], logger?: Logger): Promise<number> {
   let sent = 0;
   await eachLimit(rows, SEND_CONCURRENCY, async (n) => {
     try {
@@ -114,7 +114,7 @@ export async function runReminderJob(now = new Date(), logger?: Logger): Promise
     .values(values)
     .onConflictDoNothing({ target: notifications.dedupeKey })
     .returning();
-  const pushed = await deliver(inserted, logger);
+  const pushed = await deliverNotifications(inserted, logger);
   return { created: inserted.length, pushed };
 }
 
@@ -174,7 +174,7 @@ export async function runDailyDigest(now = new Date(), logger?: Logger): Promise
     .values(values)
     .onConflictDoNothing({ target: notifications.dedupeKey })
     .returning();
-  const pushed = await deliver(inserted, logger);
+  const pushed = await deliverNotifications(inserted, logger);
   return { created: inserted.length, pushed };
 }
 

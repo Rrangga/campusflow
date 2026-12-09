@@ -13,6 +13,7 @@ import { originCheck } from './middleware/origin-check.js';
 import { createRateLimiters, defaultRateLimits, type RateLimitConfig } from './middleware/rate-limit.js';
 import { adminGuard, adminRouter } from './modules/admin/routes.js';
 import { agendaRouter } from './modules/agenda/routes.js';
+import { assignmentsAdminRouter } from './modules/assignments/routes.js';
 import { assistantRouter } from './modules/assistant/routes.js';
 import { authRouter } from './modules/auth/routes.js';
 import { calendarFeedRouter, calendarRouter } from './modules/calendar/routes.js';
@@ -121,6 +122,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   // Admin: guard dipasang sebelum semua route admin (lihat adminGuard).
   api.use(adminGuard());
   api.use(adminRouter());
+  api.use(assignmentsAdminRouter());
   // Khusus dev: JANGAN aktifkan di produksi (lihat ADR-014 / S4-09).
   if (env.DEV_ENDPOINTS) api.use(devRouter());
   app.use('/api', api);

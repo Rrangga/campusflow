@@ -4,6 +4,7 @@ import { AppError } from '../../lib/errors.js';
 import { parseOrThrow } from '../../lib/validate.js';
 import { currentUser, requireAuth } from '../../middleware/auth.js';
 import type { RateLimiters } from '../../middleware/rate-limit.js';
+import { syncAssignmentsSafely } from '../assignments/service.js';
 import { toPublicUser } from '../users/serialize.js';
 import { clearSessionCookie, setSessionCookie } from './cookies.js';
 import { loginSchema, registerSchema } from './schemas.js';
@@ -19,6 +20,8 @@ export function authRouter(env: Env, limits: RateLimiters): Router {
     }
     const input = parseOrThrow(registerSchema, req.body);
     const user = await registerUser(input, env.TZ_DEFAULT, env.ADMIN_EMAILS);
+    // Mahasiswa yang mendaftar setelah penugasan dibuat ikut menerimanya.
+    await syncAssignmentsSafely(user.id, req.log);
     const session = await createSession(user.id, req.get('user-agent'));
     setSessionCookie(res, session.token, session.expiresAt);
     res.status(201).json({ user: toPublicUser(user) });
