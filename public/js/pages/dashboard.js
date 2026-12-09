@@ -2,7 +2,7 @@ import { ApiError, get } from '../api.js';
 import { navigate } from '../router.js';
 import { state } from '../state.js';
 import { emptyHTML, errorHTML, taskHTML } from '../tasks-ui.js';
-import { $, deadlineInfo, esc, formatClock, formatLongDate, greeting } from '../utils.js';
+import { $, deadlineInfo, esc, formatClock, formatLongDate, greeting, on } from '../utils.js';
 import { renderDashboardNews } from './information.js';
 import { openTaskModal, refreshTaskCounts } from './tasks.js';
 
@@ -126,12 +126,16 @@ export async function renderTodayClasses() {
   }
 }
 
-/** Jumlah notifikasi belum dibaca (API tersedia sejak Sprint 4). */
+/** Kartu "Notifikasi belum dibaca" (angka dari lonceng / API). */
+function showUnread(n) {
+  $('#statUnread').textContent = String(n);
+  $('#statUnreadSub').textContent = n ? 'Buka lonceng untuk melihat' : 'Semua sudah dibaca';
+}
+
 async function renderUnread() {
   try {
     const { unreadCount } = await get('/notifications?limit=1');
-    $('#statUnread').textContent = String(unreadCount);
-    $('#statUnreadSub').textContent = unreadCount ? 'Buka lonceng untuk melihat' : 'Semua sudah dibaca';
+    showUnread(unreadCount);
   } catch {
     $('#statUnread').textContent = '—';
     $('#statUnreadSub').textContent = 'Pengingat deadline';
@@ -157,6 +161,7 @@ export async function renderDashboard() {
 }
 
 export function initDashboard() {
+  on('notifications:unread', showUnread);
   $('#quickAddTask').addEventListener('click', () => {
     navigate('tasks');
     openTaskModal();

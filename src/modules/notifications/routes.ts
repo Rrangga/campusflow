@@ -9,6 +9,13 @@ import { parseOrThrow } from '../../lib/validate.js';
 import { currentUser, requireAuth } from '../../middleware/auth.js';
 import type { RateLimiters } from '../../middleware/rate-limit.js';
 import {
+  listNotifications,
+  listNotificationsQuery,
+  markAllRead,
+  markRead,
+  NOTIFICATION_NOT_FOUND,
+} from './service.js';
+import {
   deleteSubscription,
   listSubscriptions,
   sendToUser,
@@ -72,6 +79,28 @@ export function pushRouter(env: Env, limiters: RateLimiters): Router {
     });
     await getDb().update(notifications).set({ pushSentCount: result.sent }).where(eq(notifications.id, n.id));
     res.json(result);
+  });
+
+  return router;
+}
+
+export function notificationsRouter(): Router {
+  const router = Router();
+  router.use('/notifications', requireAuth);
+
+  router.get('/notifications', async (req, res) => {
+    const q = parseOrThrow(listNotificationsQuery, req.query);
+    res.json(await listNotifications(currentUser(req).id, q));
+  });
+
+  router.post('/notifications/read-all', async (req, res) => {
+    await markAllRead(currentUser(req).id);
+    res.status(204).end();
+  });
+
+  router.post('/notifications/:id/read', async (req, res) => {
+    await markRead(currentUser(req).id, requireUuid(req.params.id, NOTIFICATION_NOT_FOUND));
+    res.status(204).end();
   });
 
   return router;

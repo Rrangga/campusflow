@@ -5,6 +5,7 @@ import { initAuth, showAuthScreen } from './pages/auth.js';
 import { initCalendar, loadSchedule, renderCalendar } from './pages/calendar.js';
 import { initDashboard, renderDashboard, renderTodayClasses } from './pages/dashboard.js';
 import { initInformation, renderInformation } from './pages/information.js';
+import { initNotifications } from './pages/notifications.js';
 import { fillProfileForm, initProfile } from './pages/profile.js';
 import { initSettings, renderSettings } from './pages/settings.js';
 import { initTasks, refreshTaskCounts, renderTasks } from './pages/tasks.js';
@@ -21,6 +22,7 @@ function renderAll() {
 function showApp() {
   $('#loginScreen').classList.add('hidden');
   $('#app').classList.remove('hidden');
+  emit('session:started');
   renderUser(state.user);
   fillProfileForm();
   renderAll();
@@ -29,6 +31,7 @@ function showApp() {
 
 function signedOut(message) {
   state.user = null;
+  emit('session:ended');
   showAuthScreen('login');
   if (message) toast(message);
 }
@@ -56,6 +59,7 @@ onPage('settings', renderSettings);
 
 initModals();
 initDashboard();
+initNotifications();
 initTasks();
 on('tasks:changed', () => refreshTaskCounts());
 on('schedule:changed', () => renderTodayClasses());
@@ -84,8 +88,6 @@ async function logout() {
 }
 $('#logoutBtn').addEventListener('click', logout);
 $('#settingsLogoutBtn').addEventListener('click', logout);
-// Lonceng: daftar notifikasi in-app dibangun di Sprint 4.
-$('#notifBtn').addEventListener('click', () => toast('Belum ada notifikasi.'));
 
 // --- Service worker (PWA + push) ---
 if ('serviceWorker' in navigator) {

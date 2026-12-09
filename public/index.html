@@ -105,7 +105,8 @@
         <div class="breadcrumb"><span>Workspace</span><b>/</b><strong id="pageTitle">Beranda</strong></div>
         <div class="top-actions">
           <button class="icon-btn theme-toggle" id="themeToggle" title="Ganti tema">☾</button>
-          <button type="button" id="notifBtn" class="icon-btn notification-btn" aria-label="Notifikasi" title="Notifikasi">♧</button>
+          <div class="notif-wrap"><button type="button" id="notifBtn" class="icon-btn notification-btn" aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false" aria-controls="notifPanel" title="Notifikasi"><span aria-hidden="true">♧</span><span id="notifBadge" class="notif-badge" hidden></span></button>
+          <div id="notifPanel" class="notif-panel" role="region" aria-labelledby="notifPanelTitle" hidden><div class="notif-head"><h2 id="notifPanelTitle">Notifikasi</h2><button type="button" id="notifReadAll" class="text-button">Tandai semua dibaca</button></div><div id="notifList" class="notif-list" aria-live="polite"></div><div class="notif-foot"><button type="button" class="text-button" data-page="settings" data-notif-close>Atur pengingat →</button></div></div></div>
           <button type="button" class="top-user" data-page="profile" aria-label="Buka profil"><div class="avatar small-avatar" data-user-initials aria-hidden="true"></div><span id="topName"></span><span class="chevron" aria-hidden="true">⌄</span></button>
         </div>
       </header>

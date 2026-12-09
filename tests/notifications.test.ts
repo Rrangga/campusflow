@@ -211,3 +211,78 @@ describe('sendToUser()', () => {
     expect(row!.lastSuccessAt).not.toBeNull();
   });
 });
+
+describe('/api/notifications', () => {
+  async function seed(userId: string, count: number, startMs = Date.UTC(2026, 11, 1)) {
+    const rows = Array.from({ length: count }, (_, i) => ({
+      userId,
+      kind: 'reminder_24h' as const,
+      dedupeKey: `seed:${userId}:${i}`,
+      title: `Notif ${i}`,
+      body: 'Isi',
+      url: '/#tasks',
+      createdAt: new Date(startMs + i * 60_000),
+    }));
+    return getDb().insert(notifications).values(rows).returning();
+  }
+
+  it('401 tanpa sesi', async () => {
+    expect((await request(app).get('/api/notifications')).status).toBe(401);
+    expect((await request(app).post('/api/notifications/read-all').set('Origin', ORIGIN)).status).toBe(401);
+  });
+
+  it('terbaru dulu, limit, before (paginasi), unread filter, unreadCount', async () => {
+    const { agent, user } = await createUser(app);
+    const other = await createUser(app);
+    await seed(user.id, 25);
+    await seed(other.user.id, 3);
+    const page1 = await agent.get('/api/notifications');
+    expect(page1.status).toBe(200);
+    expect(page1.body.unreadCount).toBe(25);
+    expect(page1.body.items).toHaveLength(20);
+    expect(page1.body.items[0]).toMatchObject({
+      title: 'Notif 24',
+      readAt: null,
+      kind: 'reminder_24h',
+      url: '/#tasks',
+    });
+    expect(page1.body.items[0]).not.toHaveProperty('dedupeKey');
+    const last = page1.body.items.at(-1);
+    const page2 = await agent.get(`/api/notifications?before=${encodeURIComponent(last.createdAt)}`);
+    expect(page2.body.items.map((i: { title: string }) => i.title)).toEqual([
+      'Notif 4',
+      'Notif 3',
+      'Notif 2',
+      'Notif 1',
+      'Notif 0',
+    ]);
+    const one = await agent.get('/api/notifications?limit=1');
+    expect(one.body.items).toHaveLength(1);
+    expect(one.body.unreadCount).toBe(25);
+    expect((await agent.get('/api/notifications?limit=0')).status).toBe(400);
+    expect((await agent.get('/api/notifications?limit=51')).status).toBe(400);
+    expect((await agent.get('/api/notifications?before=kemarin')).status).toBe(400);
+    expect((await agent.get('/api/notifications?unread=ya')).status).toBe(400);
+  });
+
+  it('tandai dibaca (idempoten), milik user lain → 404, read-all', async () => {
+    const { agent, user } = await createUser(app);
+    const other = await createUser(app);
+    const [a, b] = await seed(user.id, 3);
+    const [x] = await seed(other.user.id, 1);
+    expect((await agent.post(`/api/notifications/${a!.id}/read`)).status).toBe(204);
+    expect((await agent.post(`/api/notifications/${a!.id}/read`)).status).toBe(204);
+    expect((await agent.post(`/api/notifications/${x!.id}/read`)).status).toBe(404);
+    expect((await agent.post('/api/notifications/bukan-uuid/read')).status).toBe(404);
+    const unread = await agent.get('/api/notifications?unread=true');
+    expect(unread.body.unreadCount).toBe(2);
+    expect(unread.body.items.map((i: { id: string }) => i.id)).not.toContain(a!.id);
+    expect(unread.body.items.map((i: { id: string }) => i.id)).toContain(b!.id);
+    expect((await agent.post('/api/notifications/read-all')).status).toBe(204);
+    const after = await agent.get('/api/notifications');
+    expect(after.body.unreadCount).toBe(0);
+    expect(after.body.items.every((i: { readAt: string | null }) => i.readAt !== null)).toBe(true);
+    // read-all tidak menyentuh milik user lain
+    expect((await other.agent.get('/api/notifications')).body.unreadCount).toBe(1);
+  });
+});
