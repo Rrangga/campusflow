@@ -85,3 +85,13 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
 - **Konteks:** `POST /api/push/subscriptions` menerima URL endpoint dari klien; server lalu mengirim request ke URL itu (risiko SSRF ke jaringan internal). API.md menulis respons list sebagai array.
 - **Keputusan:** Endpoint wajib `https` tanpa port khusus dengan host (atau subdomain) dari push service browser yang dikenal: `fcm.googleapis.com`, `push.services.mozilla.com`, `notify.windows.com`, `push.apple.com`. Maksimal 10 perangkat per user (yang paling lama dihapus). Daftar dibungkus `{ subscriptions: [...] }` agar konsisten dengan endpoint list lain (`{ tasks }`, `{ schedule }`, `{ agendas }`); endpoint tidak pernah dikembalikan ke klien. `POST /api/push/test` juga mencatat notifikasi `kind = 'test'`.
 - **Konsekuensi:** Browser dengan push service lain (jarang) mendapat 400 "Endpoint push tidak didukung"; cukup menambah suffix di `PUSH_HOST_SUFFIXES`.
+
+## ADR-019 Detail scheduler notifikasi
+- **Konteks:** ARCHITECTURE §5 menetapkan jendela, dedupe, dan jadwal job; beberapa detail belum ditentukan.
+- **Keputusan:**
+  - Jendela memakai batas `(now+3h, now+24h]` untuk 24h dan `(now, now+3h]` untuk 3h (tepat 24 jam/3 jam sebelum deadline sudah masuk jendela). `dedupe_key` memakai epoch detik `due_at`.
+  - Notifikasi in-app tetap dibuat walau user belum punya perangkat push (`push_sent_count = 0`), agar lonceng tetap berguna.
+  - Digest 07:00 WIB untuk semua user (cron memakai `Asia/Jakarta`); "hari ini/besok" dihitung dengan timezone user. Isi: 3 judul pertama + "+n lainnya".
+  - Job pembersihan 03:00 WIB juga menghapus notifikasi berumur > 90 hari (data minimum, PRD §4 Privasi).
+  - Pengiriman push dari job dibatasi 5 paralel; kegagalan satu user tidak menghentikan job. Job memakai `noOverlap` node-cron.
+- **Konsekuensi:** User di luar WIB menerima digest pukul 07:00 WIB (dicatat; cukup untuk target pengguna).

@@ -25,11 +25,16 @@ const server = app.listen(env.PORT, () => {
   logger.info({ port: env.PORT, origin: env.APP_ORIGIN }, `listening on ${env.PORT}`);
 });
 
+const { startScheduler } = await import('./modules/notifications/scheduler.js');
+const jobs = env.SCHEDULER_ENABLED ? startScheduler(logger) : [];
+if (!env.SCHEDULER_ENABLED) logger.warn('scheduler nonaktif (SCHEDULER_ENABLED=false)');
+
 let shuttingDown = false;
 async function shutdown(signal: string) {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, 'shutting down');
+  for (const job of jobs) void job.stop();
   server.close(() => {
     void closeDb().finally(() => process.exit(0));
   });
