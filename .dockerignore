@@ -9,4 +9,7 @@ legacy
 docs
 tests
 coverage
+scripts
 *.log
+*.md
+.vscode
