@@ -52,7 +52,7 @@ Status per task dari `docs/SPRINT_PLAN.md`. `[x]` = selesai dan acceptance crite
 - [x] **S2-05** Frontend Tugas: modal tambah/edit (tambah field **jam deadline** default 23:59 dan **prioritas**), konfirmasi …
 - [x] **S2-06** Beranda nyata: stat cards dari summary, "Smart Deadline & Tugas" = 3 tugas aktif teratas, kartu **Fokus Hari I…
 - [x] **S2-07** Bottom navigation mobile (≤780px) + perbaikan layout HP
-- [ ] **S2-08** Perluas smoke.sh: CRUD tugas
+- [x] **S2-08** Perluas smoke.sh: CRUD tugas
 
 ## Sprint 3 — Jadwal, agenda, kalender, asisten, informasi
 

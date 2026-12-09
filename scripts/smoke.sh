@@ -59,6 +59,24 @@ expect 401 POST /api/auth/login "{\"identifier\":\"$EMAIL\",\"password\":\"salah
 expect 200 POST /api/auth/login "{\"identifier\":\"$NIM\",\"password\":\"$PASS\"}" "login via NIM"
 expect 200 GET /api/auth/me "" "me setelah login"
 
+# --- Tugas ---
+DUE_LATE="$(date -u -d '+5 days' +%Y-%m-%dT10:00:00Z)"
+DUE_SOON="$(date -u -d '+2 days' +%Y-%m-%dT10:00:00Z)"
+expect 400 POST /api/tasks '{"title":"","course":""}' "tugas tidak lengkap ditolak"
+[ "$(json_field error.fields.title)" = "Nama tugas wajib diisi" ] && pass "pesan per kolom" || fail "pesan validasi tidak sesuai"
+expect 201 POST /api/tasks "{\"title\":\"Smoke B\",\"course\":\"Smoke\",\"dueAt\":\"$DUE_LATE\"}" "buat tugas B"
+expect 201 POST /api/tasks "{\"title\":\"Smoke A\",\"course\":\"Smoke\",\"dueAt\":\"$DUE_SOON\",\"priority\":\"high\"}" "buat tugas A"
+TASK_ID="$(json_field task.id)"
+expect 200 GET /api/tasks "" "daftar tugas"
+[ "$(json_field tasks.0.title)" = "Smoke A" ] && pass "urut deadline terdekat" || fail "urutan salah"
+expect 200 PATCH "/api/tasks/$TASK_ID" '{"title":"Smoke A2"}' "edit tugas"
+expect 200 POST "/api/tasks/$TASK_ID/cycle-status" "" "ubah status → doing"
+[ "$(json_field task.status)" = "doing" ] && pass "status doing" || fail "status bukan doing"
+expect 200 GET /api/tasks/summary "" "ringkasan tugas"
+[ "$(json_field total)" = "2" ] && pass "summary total = 2" || fail "summary total salah"
+expect 204 DELETE "/api/tasks/$TASK_ID" "" "hapus tugas"
+expect 404 GET "/api/tasks/$TASK_ID" "" "tugas terhapus → 404"
+
 # --- Bersih-bersih: hapus akun smoke ---
 expect 204 DELETE /api/me "{\"password\":\"$PASS\"}" "hapus akun smoke"
 
