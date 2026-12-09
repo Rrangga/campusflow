@@ -229,6 +229,14 @@
             </fieldset>
             <h4 class="devices-heading">Perangkat terdaftar</h4><div id="pushDevices" class="push-devices"></div>
           </section>
+          <section class="panel edit-profile cal-settings" aria-labelledby="calHeading"><h3 id="calHeading">Kalender (.ics)</h3><p class="muted">Bawa deadline tugas yang belum selesai dan agendamu (6 bulan ke depan) ke Google Calendar, Apple Calendar, atau Outlook.</p>
+            <a class="btn ghost" id="icsDownload" href="/api/calendar/export.ics" download="campusflow.ics">⇩ Unduh file .ics</a>
+            <h4 class="devices-heading">URL feed pribadi</h4>
+            <p class="muted small-note" id="feedStatus">Feed belum aktif.</p>
+            <div class="feed-url" id="feedUrlBox" hidden><label for="feedUrl" class="visually-hidden">URL feed kalender</label><input id="feedUrl" readonly><button type="button" class="btn ghost" id="feedCopy">Salin</button></div>
+            <p class="muted small-note" id="feedHint" hidden>Simpan URL ini sekarang — demi keamanan URL hanya ditampilkan sekali. Siapa pun yang memegang URL ini bisa melihat deadline &amp; agendamu.</p>
+            <div class="push-actions"><button type="button" class="btn primary" id="feedCreate">Buat URL feed</button><button type="button" class="btn ghost" id="feedDisable" hidden>Nonaktifkan feed</button></div>
+          </section>
           <section class="panel edit-profile" aria-labelledby="pwHeading"><h3 id="pwHeading">Ganti password</h3><p class="muted">Setelah diganti, semua perangkat lain akan keluar otomatis.</p>
             <form id="passwordForm" novalidate>
               <label for="currentPassword">Password saat ini</label><input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required maxlength="128"><small class="field-error" data-error-for="currentPassword"></small>

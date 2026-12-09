@@ -95,3 +95,8 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
   - Job pembersihan 03:00 WIB juga menghapus notifikasi berumur > 90 hari (data minimum, PRD §4 Privasi).
   - Pengiriman push dari job dibatasi 5 paralel; kegagalan satu user tidak menghentikan job. Job memakai `noOverlap` node-cron.
 - **Konsekuensi:** User di luar WIB menerima digest pukul 07:00 WIB (dicatat; cukup untuk target pengguna).
+
+## ADR-020 Feed .ics: token di-hash, URL hanya ditampilkan sekali
+- **Konteks:** API.md: `POST /api/calendar/feed-token` → `{ url }`, `GET /cal/:token.ics` publik. Kolom `users.ics_token varchar(64)`.
+- **Keputusan:** Token = 32 byte acak (base64url, 43 karakter); yang disimpan di `ics_token` adalah SHA-256 hex-nya (pola yang sama dengan sesi), sehingga kebocoran DB tidak membuka feed. Konsekuensinya URL hanya bisa ditampilkan saat dibuat/rotasi; UI menjelaskan ini dan menyediakan "Buat ulang URL". Isi ekspor: tugas belum selesai dengan deadline 30 hari ke belakang s.d. ~6 bulan ke depan (blok 30 menit berakhir tepat di deadline, `TRANSP:TRANSPARENT`) + agenda hari ini s.d. 6 bulan (berjam → 1 jam, tanpa jam → seharian). Jadwal kuliah mingguan tidak diekspor (tidak diminta API.md). Feed memakai rate limiter API per IP dan `X-Robots-Tag: noindex`.
+- **Konsekuensi:** Tidak ada endpoint untuk melihat ulang URL lama.

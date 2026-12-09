@@ -623,3 +623,10 @@ body.dark .push-guide{background:#172540;border-color:#24344f}
 body.dark .cta-banner{border-color:#24344f;border-left-color:#4d83f3}
 body.dark .cta-icon{background:#1d3762;color:#8eb3ff}
 @media(max-width:780px){.cta-banner{flex-wrap:wrap}.cta-actions{width:100%;justify-content:flex-end}}
+/* ===== Pengaturan kalender ===== */
+.cal-settings{grid-column:1/-1}
+.cal-settings .btn{display:inline-block;text-decoration:none}
+.small-note{font-size:10px;margin:0 0 8px}
+.feed-url{display:flex;gap:8px;margin:6px 0 8px}
+.edit-profile .feed-url input{flex:1;min-width:0;font-family:ui-monospace,monospace;font-size:10px}
+.feed-url[hidden]{display:none}

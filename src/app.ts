@@ -14,7 +14,7 @@ import { createRateLimiters, defaultRateLimits, type RateLimitConfig } from './m
 import { agendaRouter } from './modules/agenda/routes.js';
 import { assistantRouter } from './modules/assistant/routes.js';
 import { authRouter } from './modules/auth/routes.js';
-import { calendarRouter } from './modules/calendar/routes.js';
+import { calendarFeedRouter, calendarRouter } from './modules/calendar/routes.js';
 import { informationRouter } from './modules/information/routes.js';
 import { devRouter } from './modules/notifications/dev-routes.js';
 import { notificationsRouter, pushRouter } from './modules/notifications/routes.js';
@@ -111,7 +111,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   api.use(tasksRouter());
   api.use(scheduleRouter());
   api.use(agendaRouter());
-  api.use(calendarRouter());
+  api.use(calendarRouter(env));
   api.use(assistantRouter());
   api.use(informationRouter());
   api.use(pushRouter(env, limiters));
@@ -120,6 +120,9 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   if (env.DEV_ENDPOINTS) api.use(devRouter());
   app.use('/api', api);
   app.use('/api', apiNotFound);
+
+  // Feed .ics bertoken (publik, di luar /api).
+  app.use(calendarFeedRouter(env, limiters.api));
 
   // --- Frontend statis ---
   app.use(

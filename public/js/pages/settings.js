@@ -19,6 +19,7 @@ let onAccountDeleted = () => {};
 export function initSettings({ accountDeleted }) {
   onAccountDeleted = accountDeleted;
   initNotifSettings();
+  initCalendarFeed();
 
   const pwForm = $('#passwordForm');
   pwForm.addEventListener('submit', async (e) => {
@@ -246,8 +247,74 @@ function initNotifSettings() {
   });
 }
 
+// ---------- Kalender (.ics) ----------
+
+function renderFeed(url = null) {
+  const enabled = !!state.user?.calendarFeedEnabled;
+  $('#feedStatus').textContent = enabled
+    ? url
+      ? 'Feed aktif. Tempel URL ini di aplikasi kalender ("Tambah kalender dari URL").'
+      : 'Feed aktif. Buat ulang URL jika kamu lupa menyimpannya — URL lama otomatis tidak berlaku.'
+    : 'Feed belum aktif.';
+  $('#feedUrlBox').hidden = !url;
+  $('#feedHint').hidden = !url;
+  if (url) $('#feedUrl').value = url;
+  $('#feedCreate').textContent = enabled ? 'Buat ulang URL' : 'Buat URL feed';
+  $('#feedDisable').hidden = !enabled;
+}
+
+function initCalendarFeed() {
+  $('#feedCreate').addEventListener('click', async (e) => {
+    if (state.user?.calendarFeedEnabled) {
+      const ok = await confirmDialog({
+        title: 'Buat ulang URL feed?',
+        message: 'URL lama akan berhenti bekerja. Kalender yang memakai URL lama perlu diperbarui.',
+        confirmLabel: 'Buat ulang',
+      });
+      if (!ok) return;
+    }
+    await withBusy(e.currentTarget, async () => {
+      try {
+        const { url } = await post('/calendar/feed-token');
+        state.user = { ...state.user, calendarFeedEnabled: true };
+        renderFeed(url);
+        $('#feedUrl').select();
+      } catch (err) {
+        toast(err.message || 'Gagal membuat URL feed.');
+      }
+    });
+  });
+  $('#feedDisable').addEventListener('click', async () => {
+    const ok = await confirmDialog({
+      title: 'Nonaktifkan feed kalender?',
+      message: 'Aplikasi kalender yang berlangganan tidak akan menerima pembaruan lagi.',
+      confirmLabel: 'Nonaktifkan',
+    });
+    if (!ok) return;
+    try {
+      await remove('/calendar/feed-token');
+      state.user = { ...state.user, calendarFeedEnabled: false };
+      renderFeed();
+      toast('Feed kalender dinonaktifkan.');
+    } catch (err) {
+      toast(err.message || 'Gagal menonaktifkan feed.');
+    }
+  });
+  $('#feedCopy').addEventListener('click', async () => {
+    const input = $('#feedUrl');
+    try {
+      await navigator.clipboard.writeText(input.value);
+      toast('URL feed disalin.');
+    } catch {
+      input.select();
+      toast('Salin manual: URL sudah dipilih.');
+    }
+  });
+}
+
 /** Dipanggil setiap halaman Pengaturan dibuka. */
 export function renderSettings() {
   clearErrors($('#passwordForm'));
   refreshNotifSection();
+  renderFeed();
 }
