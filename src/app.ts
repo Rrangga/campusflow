@@ -13,6 +13,7 @@ import { originCheck } from './middleware/origin-check.js';
 import { createRateLimiters, defaultRateLimits, type RateLimitConfig } from './middleware/rate-limit.js';
 import { agendaRouter } from './modules/agenda/routes.js';
 import { authRouter } from './modules/auth/routes.js';
+import { calendarRouter } from './modules/calendar/routes.js';
 import { healthRouter, metaRouter } from './modules/system/routes.js';
 import { scheduleRouter } from './modules/schedule/routes.js';
 import { tasksRouter } from './modules/tasks/routes.js';
@@ -106,6 +107,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   api.use(tasksRouter());
   api.use(scheduleRouter());
   api.use(agendaRouter());
+  api.use(calendarRouter());
   app.use('/api', api);
   app.use('/api', apiNotFound);
 
