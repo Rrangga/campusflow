@@ -1,0 +1,38 @@
+# Keputusan Arsitektur (ADR ringkas)
+
+Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code menambahkan ADR baru di bawah saat mengambil keputusan yang tidak tertulis di dokumen lain.
+
+## ADR-001 Self-hosted, tanpa BaaS
+- **Konteks:** Hosting di VPS sendiri dengan Docker. Supabase/Firebase menambah ketergantungan pihak ketiga dan bertentangan dengan semangat batasan proposal.
+- **Keputusan:** PostgreSQL di container + backend Express sendiri.
+- **Konsekuensi:** Auth, backup, dan migrasi dikelola sendiri (sudah ada di sprint plan).
+
+## ADR-002 Cloudflare Tunnel sebagai satu-satunya ingress
+- **Konteks:** Reverse proxy (Nginx/Caddy) biasanya dipakai untuk TLS, routing hostname, dan menyembunyikan port app. Cloudflare Tunnel sudah melakukan ketiganya di edge.
+- **Keputusan:** Tidak ada Nginx/Caddy. `cloudflared` di compose meneruskan `campusflow.<domain>` ke `http://app:3000`. Port VPS 80/443 tidak dibuka.
+- **Konsekuensi:** App harus `trust proxy` dan membaca IP dari `CF-Connecting-IP`. Kompresi dan cache statis ditangani Express + Cloudflare. Jika kelak butuh banyak app, cukup tambah public hostname di tunnel yang sama.
+
+## ADR-003 Sesi cookie buatan sendiri, bukan JWT
+- **Keputusan:** Token acak di cookie httpOnly, hash di tabel `sessions`.
+- **Konsekuensi:** Logout dan "keluar dari semua perangkat" benar-benar mencabut akses; satu query DB per request (murah).
+
+## ADR-004 Web Push standar untuk notifikasi
+- **Konteks:** Proposal Bab 1.3 mengecualikan notifikasi via layanan pihak ketiga. Pengguna tetap membutuhkan pengingat ke perangkat.
+- **Keputusan:** Web Push (VAPID) tanpa SDK/akun pihak ketiga. Push service bawaan browser hanya menjadi jalur pengiriman terenkripsi. Ditambah pusat notifikasi in-app sebagai cadangan.
+- **Konsekuensi:** iOS hanya menerima push bila PWA di-install (16.4+). Kelompok disarankan merevisi kalimat batasan masalah (lihat PRD §6).
+
+## ADR-005 Scheduler in-process
+- **Keputusan:** `node-cron` di container `app`, idempoten via `dedupe_key` unik.
+- **Konsekuensi:** App harus 1 replika. Jika di-scale, pindahkan scheduler ke service `worker` terpisah dengan `SCHEDULER_ENABLED=true` hanya di sana.
+
+## ADR-006 Frontend vanilla tanpa build step
+- **Keputusan:** Pertahankan HTML/CSS/JS legacy, dipecah ke ES modules.
+- **Konsekuensi:** Desain legacy tetap utuh, image kecil, tidak ada toolchain frontend. Disiplin `esc()`/`textContent` wajib karena tidak ada auto-escaping framework.
+
+## ADR-007 Asisten berbasis aturan
+- **Keputusan:** Tidak memakai LLM/API eksternal. Intent matching atas data user sendiri.
+- **Konsekuensi:** Jujur di UI ("berbasis aturan"); sesuai batasan privasi dan tanpa biaya API.
+
+## ADR-008 Verifikasi email ditunda
+- **Keputusan:** Registrasi tanpa verifikasi email pada rilis ini; ada rate limit dan flag `REGISTRATION_OPEN` untuk menutup pendaftaran.
+- **Konsekuensi:** Lupa password belum bisa self-service; pemilik bisa reset manual via SQL/CLI (`npm run user:reset-password -- <email>` boleh ditambahkan di S5 jika waktu cukup).

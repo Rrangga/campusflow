@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1f45">
+  <title>CampusFlow AI — Asisten Akademik</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="loginScreen" class="login-screen">
+    <div class="login-art">
+      <div class="brand brand-light"><span class="brand-mark">✦</span><span>CampusFlow <b>AI</b></span></div>
+      <div class="login-message">
+        <span class="eyebrow">YOUR ACADEMIC COMPANION</span>
+        <h1>Semua urusan akademik,<br><em>lebih terarah.</em></h1>
+        <p>Satu tempat untuk mengelola tugas, jadwal, deadline, dan informasi kampus.</p>
+        <div class="login-orbit"><span>✧</span><div class="orbit-card">✦ &nbsp; Smart Deadline</div><div class="orbit-card second">◷ &nbsp; Kalender Akademik</div><div class="orbit-card third">⌁ &nbsp; AI Assistant</div></div>
+      </div>
+      <div class="login-foot">CampusFlow AI · Prototype akademik mahasiswa</div>
+    </div>
+    <div class="login-panel">
+      <form id="loginForm" class="login-box">
+        <div class="brand brand-dark"><span class="brand-mark">✦</span><span>CampusFlow <b>AI</b></span></div>
+        <span class="eyebrow">SELAMAT DATANG KEMBALI</span>
+        <h2>Masuk ke akunmu</h2>
+        <p class="muted">Gunakan akun demo untuk menjelajahi aplikasi.</p>
+        <label>Nama mahasiswa</label>
+        <input id="loginName" required value="Dimas Setiawan" placeholder="Masukkan nama">
+        <label>NIM</label>
+        <input id="loginNim" required value="1267050128" placeholder="Masukkan NIM">
+        <button class="btn primary full" type="submit">Masuk ke CampusFlow <span>→</span></button>
+        <p class="login-note">Prototype — data tersimpan di browser perangkat ini.</p>
+      </form>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <a class="brand brand-dark" href="#" data-page="dashboard"><span class="brand-mark">✦</span><span>CampusFlow <b>AI</b></span></a>
+      <div class="workspace-label">MENU UTAMA</div>
+      <nav class="side-nav">
+        <button class="nav-link active" data-page="dashboard"><span>⌂</span> Beranda</button>
+        <button class="nav-link" data-page="assistant"><span>✧</span> AI Assistant <small>AI</small></button>
+        <button class="nav-link" data-page="tasks"><span>▤</span> Tugas <span class="nav-count" id="taskNavCount">4</span></button>
+        <button class="nav-link" data-page="calendar"><span>▦</span> Jadwal & Kalender</button>
+        <button class="nav-link" data-page="information"><span>▧</span> Informasi</button>
+        <button class="nav-link" data-page="profile"><span>♙</span> Profil</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="help-card"><div class="help-icon">✦</div><b>Butuh bantuan?</b><p>Tanyakan hal akademik kepada asisten.</p><button data-page="assistant">Mulai bertanya →</button></div>
+        <div class="mini-user"><div class="avatar">DS</div><div><b id="sideName">Dimas Setiawan</b><small>Mahasiswa</small></div><button id="logoutBtn" title="Keluar">↗</button></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand brand brand-dark"><span class="brand-mark">✦</span><span>CampusFlow <b>AI</b></span></div>
+        <div class="breadcrumb"><span>Workspace</span><b>/</b><strong id="pageTitle">Beranda</strong></div>
+        <div class="top-actions">
+          <button class="icon-btn theme-toggle" id="themeToggle" title="Ganti tema">☾</button>
+          <button class="icon-btn notification-btn" data-page="information" title="Notifikasi">♧<i></i></button>
+          <div class="top-user"><div class="avatar small-avatar">DS</div><span id="topName">Dimas</span><span class="chevron">⌄</span></div>
+        </div>
+      </header>
+
+      <section id="page-dashboard" class="page active-page">
+        <div class="welcome-row">
+          <div><span class="eyebrow">SELAMAT DATANG DI CAMPUSFLOW</span><h1>Selamat pagi, <span id="welcomeName">Dimas</span>! <span class="wave">✦</span></h1><p class="muted">Siap menjalani hari yang lebih produktif? Ini ringkasan aktivitas akademikmu.</p></div>
+          <div class="date-chip"><span>◷</span><div><b id="todayDate">Rabu, 2 Desember 2026</b><small>Semester Ganjil 2026/2027</small></div></div>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span>Total tugas aktif</span><span class="stat-icon blue">▤</span></div><strong id="statTasks">4</strong><small><i class="dot blue-dot"></i> Tugas belum selesai</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Deadline terdekat</span><span class="stat-icon orange">◷</span></div><strong id="statDeadline">2 hari</strong><small>Algoritma & Pemrograman</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Jadwal hari ini</span><span class="stat-icon teal">▦</span></div><strong>2 <small class="inline-small">kelas</small></strong><small>Selanjutnya pukul 10.00</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Pengumuman baru</span><span class="stat-icon purple">▧</span></div><strong>3</strong><small><i class="dot green-dot"></i> Informasi kampus</small></article>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="main-column">
+            <section class="ai-banner">
+              <div class="ai-glow">✦</div><div class="ai-banner-copy"><span class="eyebrow">CAMPUSFLOW INTELLIGENCE</span><h2>Halo! Ada yang bisa dibantu?</h2><p>Tanyakan jadwal, tugas, atau minta ringkasan pengumuman akademik.</p><div class="quick-prompts"><button data-prompt="Apa deadline tugas terdekat saya?">Deadline terdekat</button><button data-prompt="Ringkas pengumuman terbaru">Ringkas pengumuman</button><button data-prompt="Apa jadwal kuliah hari ini?">Jadwal hari ini</button></div></div><button class="ai-open" data-page="assistant">Buka AI Assistant ↗</button>
+            </section>
+            <div class="section-heading"><div><h2>Smart Deadline & Tugas</h2><p class="muted">Pantau progres tugasmu agar tidak terlewat.</p></div><button class="text-button" data-page="tasks">Lihat semua →</button></div>
+            <div id="dashboardTasks" class="task-list"></div>
+            <div class="section-heading schedule-heading"><div><h2>Jadwal Kuliah Hari Ini</h2><p class="muted">Rabu, 2 Desember 2026 · 2 kelas terjadwal</p></div><button class="text-button" data-page="calendar">Lihat kalender →</button></div>
+            <div class="class-list">
+              <article class="class-card"><div class="class-time">08.00<small>09.40</small></div><div class="class-color cyan"></div><div class="class-info"><b>Kecerdasan Buatan</b><span>IF-5A · Gedung A, Ruang 204</span><small>Dr. Siti Nurhaliza, M.Kom.</small></div><span class="class-status ongoing">Selesai</span></article>
+              <article class="class-card"><div class="class-time">10.00<small>11.40</small></div><div class="class-color violet"></div><div class="class-info"><b>Sistem Terdistribusi</b><span>IF-5A · Gedung B, Ruang 301</span><small>Ahmad Fauzi, M.T.</small></div><span class="class-status next">Berikutnya</span></article>
+            </div>
+          </div>
+          <div class="right-column">
+            <section class="panel announcement-panel"><div class="panel-heading"><h3>Pengumuman Terbaru</h3><button class="text-button" data-page="information">Lihat semua</button></div><div id="dashboardNews"></div></section>
+            <section class="panel progress-panel"><div class="panel-heading"><h3>Produktivitas Belajar</h3><span class="soft-tag">Minggu ini</span></div><div class="progress-number">8<span>/12</span><small>tugas selesai</small></div><div class="progress-track"><i style="width:67%"></i></div><div class="progress-foot"><span>67% progres</span><b>Terus semangat!</b></div></section>
+            <section class="panel shortcut-panel"><div class="panel-heading"><h3>Akses Cepat</h3></div><button data-page="tasks"><span class="shortcut-icon">▤</span><span><b>Tambah tugas baru</b><small>Catat pekerjaan akademik</small></span><strong>→</strong></button><button data-page="calendar"><span class="shortcut-icon">▦</span><span><b>Kalender akademik</b><small>Lihat jadwal dan agenda</small></span><strong>→</strong></button><button data-page="profile"><span class="shortcut-icon">♙</span><span><b>Profil mahasiswa</b><small>Kelola data diri</small></span><strong>→</strong></button></section>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-assistant" class="page">
+        <div class="page-intro"><span class="eyebrow">CAMPUSFLOW INTELLIGENCE</span><h1>AI Assistant <span class="sparkle">✦</span></h1><p class="muted">Teman diskusi untuk membantu mengelola informasi akademikmu.</p></div>
+        <div class="chat-layout panel">
+          <div class="chat-head"><div class="assistant-avatar">✦</div><div><b>CampusFlow Assistant</b><small><i class="online-dot"></i> Siap membantu · Mode demo</small></div><span class="soft-tag">AI Prototype</span></div>
+          <div id="chatMessages" class="chat-messages"><div class="message assistant-message"><div class="message-avatar">✦</div><div class="bubble"><b>Halo, Dimas! 👋</b><p>Saya CampusFlow Assistant. Kamu bisa bertanya tentang deadline tugas, jadwal kuliah, atau meminta ringkasan pengumuman. Ada yang ingin kamu ketahui?</p><small>Asisten · sekarang</small></div></div></div>
+          <div class="suggestions"><button data-prompt="Apa deadline tugas terdekat saya?">Deadline terdekat</button><button data-prompt="Apa jadwal kuliah hari ini?">Jadwal hari ini</button><button data-prompt="Ringkas pengumuman terbaru">Ringkasan pengumuman</button></div>
+          <form id="chatForm" class="chat-input"><input id="chatInput" placeholder="Tulis pertanyaan akademikmu..." autocomplete="off"><button class="send-btn" type="submit">➤</button></form>
+          <p class="disclaimer">Jawaban merupakan simulasi prototype berdasarkan contoh data. Periksa kembali informasi melalui sumber resmi kampus.</p>
+        </div>
+      </section>
+
+      <section id="page-tasks" class="page">
+        <div class="page-intro page-title-row"><div><span class="eyebrow">ATUR PRIORITASMU</span><h1>Manajemen Tugas</h1><p class="muted">Catat dan pantau semua pekerjaan akademik dalam satu tempat.</p></div><button id="addTaskBtn" class="btn primary">＋ Tambah Tugas</button></div>
+        <div class="task-summary stats-grid compact-stats"><article class="stat-card"><span>Total tugas</span><strong id="allTaskCount">4</strong></article><article class="stat-card"><span>Belum dikerjakan</span><strong id="todoCount">2</strong></article><article class="stat-card"><span>Sedang dikerjakan</span><strong id="doingCount">1</strong></article><article class="stat-card"><span>Selesai</span><strong id="doneCount">1</strong></article></div>
+        <div class="panel tasks-panel"><div class="toolbar"><div class="filter-tabs"><button class="filter-tab selected" data-filter="all">Semua</button><button class="filter-tab" data-filter="todo">Belum</button><button class="filter-tab" data-filter="doing">Proses</button><button class="filter-tab" data-filter="done">Selesai</button></div><input id="taskSearch" class="search-input" placeholder="⌕ Cari tugas..."></div><div id="allTasks" class="task-list full-task-list"></div></div>
+      </section>
+
+      <section id="page-calendar" class="page">
+        <div class="page-intro"><span class="eyebrow">JANGAN LEWATKAN AGENDA</span><h1>Kalender Akademik</h1><p class="muted">Lihat jadwal kuliah, ujian, dan deadline tugasmu.</p></div>
+        <div class="calendar-layout">
+          <div class="panel calendar-panel"><div class="calendar-toolbar"><button id="prevMonth" class="icon-btn">‹</button><h2 id="monthLabel">Desember 2026</h2><button id="nextMonth" class="icon-btn">›</button><button id="todayMonth" class="text-button">Hari ini</button></div><div class="calendar-grid" id="calendarGrid"></div><div class="calendar-legend"><span><i class="legend-dot blue-dot"></i> Kuliah</span><span><i class="legend-dot orange-dot"></i> Deadline</span><span><i class="legend-dot purple-dot"></i> Ujian / Agenda</span></div></div>
+          <div class="panel agenda-panel"><div class="panel-heading"><h3>Agenda Terdekat</h3><span class="soft-tag">Desember</span></div><div id="agendaList"></div></div>
+        </div>
+      </section>
+
+      <section id="page-information" class="page">
+        <div class="page-intro"><span class="eyebrow">TETAP TERHUBUNG</span><h1>Pusat Informasi</h1><p class="muted">Kumpulan pengumuman dan informasi akademik dengan sumber yang jelas.</p></div>
+        <div class="info-filters"><button class="filter-tab selected" data-news-filter="Semua">Semua</button><button class="filter-tab" data-news-filter="Akademik">Akademik</button><button class="filter-tab" data-news-filter="Beasiswa">Beasiswa</button><button class="filter-tab" data-news-filter="Jadwal">Jadwal</button></div>
+        <div id="newsList" class="news-grid"></div>
+        <div class="source-note">ⓘ Informasi di atas adalah contoh untuk prototype. Selalu verifikasi pengumuman melalui tautan atau kanal resmi kampus.</div>
+      </section>
+
+      <section id="page-profile" class="page">
+        <div class="page-intro"><span class="eyebrow">AKUN MAHASISWA</span><h1>Profil Mahasiswa</h1><p class="muted">Kelola informasi diri dan preferensi akademikmu.</p></div>
+        <div class="profile-layout"><div class="panel profile-card"><div class="profile-cover"></div><div class="profile-avatar">DS</div><h2 id="profileNameHeading">Dimas Setiawan</h2><p class="muted">Mahasiswa Teknik Informatika</p><span class="soft-tag">Mahasiswa Aktif</span><div class="profile-details"><div><small>NIM</small><b id="profileNimText">1267050128</b></div><div><small>Program Studi</small><b>Teknik Informatika</b></div><div><small>Fakultas</small><b>Sains dan Teknologi</b></div><div><small>Universitas</small><b>UIN Sunan Gunung Djati Bandung</b></div><div><small>Semester</small><b>5 (Ganjil 2026/2027)</b></div></div></div>
+          <div class="panel edit-profile"><h3>Informasi Profil</h3><p class="muted">Perbarui data profil demo kamu.</p><form id="profileForm"><label>Nama lengkap</label><input id="profileName" required><label>NIM</label><input id="profileNim" required><label>Program studi</label><input value="Teknik Informatika" disabled><label>Mata kuliah yang diambil</label><div class="course-chips"><span>Algoritma & Pemrograman</span><span>Kecerdasan Buatan</span><span>Sistem Terdistribusi</span><span>Basis Data</span></div><button class="btn primary" type="submit">Simpan perubahan</button></form></div></div>
+      </section>
+
+      <footer class="footer">© 2026 CampusFlow AI <span>Prototype untuk pengelolaan informasi akademik mahasiswa</span></footer>
+    </main>
+  </div>
+
+  <div id="taskModal" class="modal hidden"><div class="modal-backdrop" data-close-modal></div><div class="modal-card"><div class="modal-heading"><div><span class="eyebrow">CATAT PEKERJAANMU</span><h2>Tambah Tugas</h2></div><button class="icon-btn" data-close-modal>×</button></div><form id="taskForm"><label>Nama tugas</label><input id="taskTitle" required placeholder="Contoh: Makalah Kecerdasan Buatan"><label>Mata kuliah</label><input id="taskCourse" required placeholder="Nama mata kuliah"><label>Deskripsi</label><textarea id="taskDescription" rows="3" placeholder="Detail tugas (opsional)"></textarea><div class="form-row"><div><label>Tanggal deadline</label><input id="taskDate" type="date" required></div><div><label>Status</label><select id="taskStatus"><option value="todo">Belum dikerjakan</option><option value="doing">Sedang dikerjakan</option><option value="done">Selesai</option></select></div></div><div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="submit" class="btn primary">Simpan Tugas</button></div></form></div></div>
+  <div id="toast" class="toast"></div>
+  <script src="script.js"></script>
+</body>
+</html>

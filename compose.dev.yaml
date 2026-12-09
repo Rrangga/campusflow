@@ -1,0 +1,18 @@
+# Dev lokal: docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+# Tanpa cloudflared; app di http://localhost:3000, db di localhost:5432 (untuk npm run dev / npm test di host)
+services:
+  db:
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - ./scripts/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    networks: [internal, edge]   # agar port bisa dipublish ke host saat dev
+
+  app:
+    environment:
+      DEV_ENDPOINTS: "true"
+      APP_ORIGIN: http://localhost:3000
+      COOKIE_SECURE: "false"
+    ports: ["127.0.0.1:3000:3000"]
+
+  cloudflared:
+    profiles: ["tunnel"]   # tidak jalan di dev kecuali --profile tunnel
