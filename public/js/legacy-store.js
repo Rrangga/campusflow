@@ -76,3 +76,18 @@ export const state = {
 export function saveTasks() {
   localStorage.setItem('cf_tasks', JSON.stringify(state.tasks));
 }
+
+// Helper format lama (hanya untuk halaman yang belum dipindah ke API).
+export const iso = (d) => {
+  const x = new Date(d);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+};
+export const fmt = (d) =>
+  new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+export function deadline(t) {
+  if (t.status === 'done') return ['Selesai', 'deadline-safe'];
+  const d = Math.ceil((new Date(t.date + 'T23:59:00') - new Date()) / 86400000);
+  if (d < 0) return [`Terlambat ${Math.abs(d)} hari`, 'deadline-late'];
+  if (d === 0) return ['Hari ini', 'deadline-today'];
+  return [`${d} hari lagi`, d <= 3 ? 'deadline-soon' : 'deadline-safe'];
+}

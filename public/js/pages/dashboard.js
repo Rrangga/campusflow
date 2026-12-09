@@ -1,20 +1,29 @@
-import { $ } from '../utils.js';
-import { news, state } from '../legacy-store.js';
-import { deadline, taskHTML } from '../tasks-ui.js';
-import { renderCounts } from './tasks.js';
-import { esc } from '../utils.js';
+import { get } from '../api.js';
+import { news } from '../legacy-store.js';
+import { state } from '../state.js';
+import { emptyHTML, errorHTML, taskHTML } from '../tasks-ui.js';
+import { $, deadlineInfo, esc, formatLongDate } from '../utils.js';
+import { refreshTaskCounts } from './tasks.js';
 
-export function renderDashboard() {
-  const active = state.tasks.filter((t) => t.status !== 'done');
-  $('#statTasks').textContent = active.length;
-  $('#taskNavCount').textContent = active.length;
-  const sorted = [...active].sort((a, b) => a.date.localeCompare(b.date));
-  $('#statDeadline').textContent = sorted[0] ? deadline(sorted[0])[0] : '—';
-  $('#dashboardTasks').innerHTML =
-    sorted
-      .slice(0, 3)
-      .map((t) => taskHTML(t))
-      .join('') || '<div class="empty-state">Belum ada tugas aktif. Tambahkan tugas pertamamu!</div>';
+const tz = () => state.user?.timezone || 'Asia/Jakarta';
+
+export async function renderDashboard() {
+  $('#todayDate').textContent = formatLongDate(new Date(), tz());
+  const s = await refreshTaskCounts();
+  if (s) {
+    $('#statTasks').textContent = String(s.todo + s.doing);
+    $('#statDeadline').textContent = s.nextDeadline ? deadlineInfo(s.nextDeadline, new Date(), tz())[0] : '—';
+  }
+  try {
+    const { tasks } = await get('/tasks?status=active');
+    $('#dashboardTasks').innerHTML =
+      tasks
+        .slice(0, 3)
+        .map((t) => taskHTML(t, { tz: tz() }))
+        .join('') || emptyHTML('Belum ada tugas aktif. Tambahkan tugas pertamamu!');
+  } catch (err) {
+    $('#dashboardTasks').innerHTML = errorHTML(err.message);
+  }
   $('#dashboardNews').innerHTML = news
     .slice(0, 3)
     .map(
@@ -22,12 +31,4 @@ export function renderDashboard() {
         `<div class="news-mini"><span class="news-category">${esc(n.category.toUpperCase())}</span><b>${esc(n.title)}</b><small>${esc(n.date)} · ${esc(n.source)}</small></div>`,
     )
     .join('');
-  $('#todayDate').textContent = new Date().toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-  $('#progressBar').style.width = '67%';
-  renderCounts();
 }

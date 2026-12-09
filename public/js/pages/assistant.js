@@ -1,6 +1,5 @@
-import { $, $$, esc, fmt } from '../utils.js';
-import { news, state } from '../legacy-store.js';
-import { deadline } from '../tasks-ui.js';
+import { $, $$, esc } from '../utils.js';
+import { deadline, fmt, news, state } from '../legacy-store.js';
 import { showPage } from '../router.js';
 
 function assistantReply(q) {

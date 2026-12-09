@@ -7,15 +7,14 @@ import { renderDashboard } from './pages/dashboard.js';
 import { initInformation, renderNews } from './pages/information.js';
 import { fillProfileForm, initProfile } from './pages/profile.js';
 import { initSettings, renderSettings } from './pages/settings.js';
-import { initTasks, renderTasks } from './pages/tasks.js';
+import { initTasks, refreshTaskCounts, renderTasks } from './pages/tasks.js';
 import { onPage, startRouter } from './router.js';
 import { state } from './state.js';
 import { renderUser } from './user-ui.js';
-import { $, toast } from './utils.js';
+import { $, on, toast } from './utils.js';
 
 function renderAll() {
-  renderDashboard();
-  renderTasks();
+  refreshTaskCounts();
   renderNews();
   renderCalendar();
 }
@@ -56,7 +55,8 @@ onPage('profile', fillProfileForm);
 onPage('settings', renderSettings);
 
 initModals();
-initTasks(renderAll);
+initTasks();
+on('tasks:changed', () => refreshTaskCounts());
 initCalendar();
 initInformation();
 initProfile();

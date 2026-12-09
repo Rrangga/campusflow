@@ -1,5 +1,5 @@
-import { $, esc, fmt, iso } from '../utils.js';
-import { state } from '../legacy-store.js';
+import { $, esc } from '../utils.js';
+import { fmt, iso, state } from '../legacy-store.js';
 
 let calendarDate = new Date(2026, 11, 1);
 
