@@ -152,10 +152,27 @@
       </section>
 
       <section id="page-calendar" class="page">
-        <div class="page-intro"><span class="eyebrow">JANGAN LEWATKAN AGENDA</span><h1>Kalender Akademik</h1><p class="muted">Lihat jadwal kuliah, ujian, dan deadline tugasmu.</p></div>
-        <div class="calendar-layout">
-          <div class="panel calendar-panel"><div class="calendar-toolbar"><button id="prevMonth" class="icon-btn">‹</button><h2 id="monthLabel">Desember 2026</h2><button id="nextMonth" class="icon-btn">›</button><button id="todayMonth" class="text-button">Hari ini</button></div><div class="calendar-grid" id="calendarGrid"></div><div class="calendar-legend"><span><i class="legend-dot blue-dot"></i> Kuliah</span><span><i class="legend-dot orange-dot"></i> Deadline</span><span><i class="legend-dot purple-dot"></i> Ujian / Agenda</span></div></div>
-          <div class="panel agenda-panel"><div class="panel-heading"><h3>Agenda Terdekat</h3><span class="soft-tag">Desember</span></div><div id="agendaList"></div></div>
+        <div class="page-intro page-title-row"><div><span class="eyebrow">JANGAN LEWATKAN AGENDA</span><h1>Jadwal &amp; Kalender</h1><p class="muted">Jadwal kuliah mingguan, ujian, agenda, dan deadline tugas dalam satu tempat.</p></div><div class="title-actions"><button type="button" id="addClassBtn" class="btn ghost">＋ Jadwal Kuliah</button><button type="button" id="addAgendaBtn" class="btn primary">＋ Agenda</button></div></div>
+        <div class="view-tabs" role="tablist" aria-label="Tampilan jadwal">
+          <button type="button" role="tab" id="calTabBtn-calendar" class="view-tab selected" data-cal-tab="calendar" aria-selected="true" aria-controls="calTab-calendar">Kalender</button>
+          <button type="button" role="tab" id="calTabBtn-schedule" class="view-tab" data-cal-tab="schedule" aria-selected="false" aria-controls="calTab-schedule">Jadwal Kuliah</button>
+          <button type="button" role="tab" id="calTabBtn-agenda" class="view-tab" data-cal-tab="agenda" aria-selected="false" aria-controls="calTab-agenda">Agenda</button>
+        </div>
+        <div id="calTab-calendar" role="tabpanel" aria-labelledby="calTabBtn-calendar">
+          <div class="calendar-layout">
+            <div class="panel calendar-panel"><div class="calendar-toolbar"><button type="button" id="prevMonth" class="icon-btn" aria-label="Bulan sebelumnya">‹</button><h2 id="monthLabel" aria-live="polite"></h2><button type="button" id="nextMonth" class="icon-btn" aria-label="Bulan berikutnya">›</button><button type="button" id="todayMonth" class="text-button">Hari ini</button></div><div class="calendar-grid" id="calendarGrid"></div><div class="calendar-legend"><span><i class="legend-dot blue-dot"></i> Kuliah</span><span><i class="legend-dot orange-dot"></i> Deadline</span><span><i class="legend-dot purple-dot"></i> Ujian</span><span><i class="legend-dot green-dot"></i> Presentasi / lainnya</span></div></div>
+            <div class="calendar-side">
+              <div class="panel day-panel"><div class="panel-heading"><h3 id="dayPanelTitle">Hari ini</h3><span class="soft-tag" id="dayPanelCount"></span></div><div id="dayEvents" aria-live="polite"></div></div>
+              <div class="panel agenda-panel"><div class="panel-heading"><h3>Agenda Terdekat</h3><span class="soft-tag">30 hari</span></div><div id="agendaList"></div></div>
+            </div>
+          </div>
+        </div>
+        <div id="calTab-schedule" role="tabpanel" aria-labelledby="calTabBtn-schedule" hidden>
+          <div class="week-grid" id="weekGrid"></div>
+        </div>
+        <div id="calTab-agenda" role="tabpanel" aria-labelledby="calTabBtn-agenda" hidden>
+          <div class="panel"><div class="panel-heading"><h3>Agenda mendatang</h3></div><div id="agendaUpcoming"></div></div>
+          <div class="panel past-agenda"><div class="panel-heading"><h3>Sudah lewat</h3></div><div id="agendaPast"></div></div>
         </div>
       </section>
 
@@ -228,6 +245,26 @@
       <div><label for="taskStatus">Status</label><select id="taskStatus" name="status"><option value="todo">Belum dikerjakan</option><option value="doing">Sedang dikerjakan</option><option value="done">Selesai</option></select><small class="field-error" data-error-for="status"></small></div></div>
       <div class="form-error" role="alert"></div>
       <div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="submit" class="btn primary"><span data-label>Simpan Tugas</span></button></div>
+    </form></div></div>
+  <div id="classModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="classModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card"><div class="modal-heading"><div><span class="eyebrow">JADWAL MINGGUAN</span><h2 id="classModalTitle">Tambah Jadwal Kuliah</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div>
+    <form id="classForm" novalidate><input type="hidden" name="id">
+      <label for="classCourse">Mata kuliah</label><input id="classCourse" name="course" required maxlength="80" placeholder="Contoh: Basis Data" list="courseSuggestions"><small class="field-error" data-error-for="course"></small>
+      <div class="form-row"><div><label for="classDay">Hari</label><select id="classDay" name="dayOfWeek"><option value="1">Senin</option><option value="2">Selasa</option><option value="3">Rabu</option><option value="4">Kamis</option><option value="5">Jumat</option><option value="6">Sabtu</option><option value="7">Minggu</option></select><small class="field-error" data-error-for="dayOfWeek"></small></div>
+      <div><label for="classColor">Warna</label><select id="classColor" name="color"><option value="#3fb8c9">Toska</option><option value="#4b83ff">Biru</option><option value="#8d75ed">Ungu</option><option value="#f2a04d">Oranye</option><option value="#39b98a">Hijau</option><option value="#e5607a">Merah muda</option><option value="#6b778c">Abu-abu</option></select><small class="field-error" data-error-for="color"></small></div></div>
+      <div class="form-row"><div><label for="classStart">Jam mulai</label><input id="classStart" name="startTime" type="time" required value="08:00"><small class="field-error" data-error-for="startTime"></small></div><div><label for="classEnd">Jam selesai</label><input id="classEnd" name="endTime" type="time" required value="09:40"><small class="field-error" data-error-for="endTime"></small></div></div>
+      <div class="form-row"><div><label for="classRoom">Ruang <span class="optional">(opsional)</span></label><input id="classRoom" name="room" maxlength="60" placeholder="Gedung A 204"><small class="field-error" data-error-for="room"></small></div><div><label for="className">Kelas <span class="optional">(opsional)</span></label><input id="className" name="className" maxlength="30" placeholder="IF-5A"><small class="field-error" data-error-for="className"></small></div></div>
+      <label for="classLecturer">Dosen <span class="optional">(opsional)</span></label><input id="classLecturer" name="lecturer" maxlength="100"><small class="field-error" data-error-for="lecturer"></small>
+      <div class="form-error" role="alert"></div>
+      <div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="submit" class="btn primary"><span data-label>Simpan Jadwal</span></button></div>
+    </form></div></div>
+  <div id="agendaModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="agendaModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card"><div class="modal-heading"><div><span class="eyebrow">AGENDA PRIBADI</span><h2 id="agendaModalTitle">Tambah Agenda</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div>
+    <form id="agendaForm" novalidate><input type="hidden" name="id">
+      <label for="agendaTitle">Judul</label><input id="agendaTitle" name="title" required maxlength="120" placeholder="Contoh: UAS Basis Data"><small class="field-error" data-error-for="title"></small>
+      <div class="form-row"><div><label for="agendaType">Jenis</label><select id="agendaType" name="type"><option value="exam">Ujian</option><option value="presentation">Presentasi</option><option value="other" selected>Lainnya</option></select><small class="field-error" data-error-for="type"></small></div><div><label for="agendaDate">Tanggal</label><input id="agendaDate" name="date" type="date" required><small class="field-error" data-error-for="date"></small></div></div>
+      <label for="agendaTime">Jam <span class="optional">(opsional)</span></label><input id="agendaTime" name="time" type="time"><small class="field-error" data-error-for="time"></small>
+      <label for="agendaNotes">Catatan <span class="optional">(opsional)</span></label><textarea id="agendaNotes" name="notes" rows="2" maxlength="500"></textarea><small class="field-error" data-error-for="notes"></small>
+      <div class="form-error" role="alert"></div>
+      <div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="submit" class="btn primary"><span data-label>Simpan Agenda</span></button></div>
     </form></div></div>
   <div id="confirmModal" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage"><div class="modal-backdrop" data-close-modal></div><div class="modal-card modal-small"><div class="modal-heading"><div><span class="eyebrow">KONFIRMASI</span><h2 id="confirmTitle">Yakin?</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div><p id="confirmMessage" class="muted"></p><div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="button" class="btn danger" id="confirmOk">Hapus</button></div></div></div>
   <div id="deleteModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card"><div class="modal-heading"><div><span class="eyebrow">KONFIRMASI</span><h2 id="deleteModalTitle">Hapus akun permanen?</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div><form id="deleteForm" novalidate><p class="muted">Semua datamu akan dihapus dan tidak bisa dikembalikan. Masukkan password untuk melanjutkan.</p><label for="deletePassword">Password</label><input id="deletePassword" name="password" type="password" autocomplete="current-password" required maxlength="128"><small class="field-error" data-error-for="password"></small><div class="form-error" role="alert"></div><div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="submit" class="btn danger"><span data-label>Hapus akun</span></button></div></form></div></div>

@@ -18,8 +18,13 @@ export function onPage(page, fn) {
 
 export function currentRoute() {
   const [rawPage, qs] = location.hash.slice(1).split('?');
+  const params = new URLSearchParams(qs || '');
+  if (rawPage === 'schedule') {
+    params.set('tab', 'schedule');
+    return { page: 'calendar', params };
+  }
   const page = rawPage in PAGES ? rawPage : 'dashboard';
-  return { page, params: new URLSearchParams(qs || '') };
+  return { page, params };
 }
 
 function render() {

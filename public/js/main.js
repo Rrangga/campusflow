@@ -2,7 +2,7 @@ import { get, onUnauthorized, post } from './api.js';
 import { initModals } from './modal.js';
 import { initAssistant } from './pages/assistant.js';
 import { initAuth, showAuthScreen } from './pages/auth.js';
-import { initCalendar, renderCalendar } from './pages/calendar.js';
+import { initCalendar, loadSchedule, renderCalendar } from './pages/calendar.js';
 import { initDashboard, renderDashboard } from './pages/dashboard.js';
 import { initInformation, renderNews } from './pages/information.js';
 import { fillProfileForm, initProfile } from './pages/profile.js';
@@ -15,8 +15,8 @@ import { $, on, toast } from './utils.js';
 
 function renderAll() {
   refreshTaskCounts();
+  loadSchedule();
   renderNews();
-  renderCalendar();
 }
 
 function showApp() {

@@ -483,3 +483,62 @@ body.dark .bottom-link.active{background:#1d3762;color:#8eb3ff}
 }
 @media(max-width:430px){.right-column{grid-template-columns:minmax(0,1fr)}
 }
+/* ===== Jadwal & Kalender ===== */
+.title-actions{display:flex;gap:8px;flex-wrap:wrap}
+.view-tabs{display:inline-flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:4px;margin-bottom:16px}
+.view-tab{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:8px;font-weight:700;font-size:11px}
+.view-tab.selected{background:#edf3ff;color:#2865e4}
+.calendar-side{display:grid;gap:13px;align-content:start;min-width:0}
+button.calendar-cell{display:block;width:100%;text-align:left;background:var(--card);font:inherit;color:var(--ink);cursor:pointer}
+.calendar-cell.selected{outline:2px solid #4d83f3;outline-offset:-2px}
+.calendar-cell .event-dot.class{background:color-mix(in srgb,var(--c,#3fb8c9) 18%,transparent);color:color-mix(in srgb,var(--c,#3fb8c9) 70%,#17233b)}
+.calendar-cell .event-dot.agenda{background:#e6f8f0;color:#25976a}
+.calendar-cell .event-dot.is-done{text-decoration:line-through;opacity:.7}
+.event-more{display:block;font-size:8px;color:var(--muted);margin-top:4px}
+.day-event{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);border-left:3px solid var(--c,#4b83ff);padding-left:9px;margin-top:4px}
+.day-event:first-child{border-top:0}
+.day-event.deadline{--c:#f2a04d;cursor:pointer}
+.day-event.exam{--c:#8a70ec}
+.day-event.agenda{--c:#39b98a}
+.day-event-time{font-size:10px;font-weight:800;min-width:62px;color:var(--muted)}
+.day-event-body{flex:1;min-width:0}
+.day-event-body b,.day-event-body small{display:block}
+.day-event-body b{font-size:11px}
+.day-event-body small{font-size:9px;color:var(--muted);margin-top:3px}
+.agenda-item.deadline .agenda-date{background:#fff1e5;color:#d67b36}
+.agenda-item.exam .agenda-date{background:#f1edff;color:#8068d7}
+.agenda-item.agenda .agenda-date{background:#e6f8f0;color:#25976a}
+.week-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.week-day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.week-day.is-today{border-color:#4d83f3}
+.week-day h3{font-size:12px;margin:0 0 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.week-none{font-size:10px;color:var(--muted);margin:0}
+.week-class{position:relative;border-left:3px solid var(--c,#3fb8c9);background:color-mix(in srgb,var(--c,#3fb8c9) 8%,transparent);border-radius:8px;padding:8px 8px 8px 10px;margin-bottom:8px}
+.week-class b,.week-class small,.week-class-time{display:block}
+.week-class b{font-size:11px;margin:3px 0;padding-right:44px;word-break:break-word}
+.week-class small{font-size:9px;color:var(--muted)}
+.week-class-time{font-size:9px;font-weight:800;color:var(--muted)}
+.week-class-actions{position:absolute;top:6px;right:6px;display:flex;gap:3px}
+.week-class-actions button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:6px;padding:2px 6px;font-size:10px}
+.week-empty{grid-column:1/-1;text-align:center;padding-bottom:24px}
+.agenda-row{align-items:center}
+.agenda-row-body{flex:1;min-width:0}
+.agenda-row-body p{font-size:10px;color:var(--muted);margin:5px 0 0}
+.type-badge{display:inline-block;font-size:8px;font-weight:800;padding:2px 6px;border-radius:5px;margin-right:4px;text-transform:uppercase;background:#e6f8f0;color:#25976a}
+.type-exam{background:#f1edff;color:#8068d7}
+.type-presentation{background:#eaf1ff;color:#3168e5}
+.past-agenda{margin-top:13px;opacity:.85}
+#calTab-agenda .panel{padding:16px}
+body.dark .view-tab.selected{background:#1d3762;color:#8eb3ff}
+body.dark button.calendar-cell{background:var(--card)}
+@media(max-width:1100px){.week-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:780px){.week-grid{grid-template-columns:minmax(0,1fr)}
+.week-day.is-empty{display:none}
+.view-tabs{display:flex}
+.view-tab{flex:1}
+.title-actions .btn{font-size:10px;padding:10px}
+.calendar-cell .event-dot{display:none}
+.calendar-cell .event-more{display:none}
+button.calendar-cell{min-height:46px;padding:5px;text-align:center}
+.calendar-cell:has(.event-dot)::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:#4b83ff;margin:4px auto 0}
+}
