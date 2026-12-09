@@ -7,7 +7,8 @@ import sharp from 'sharp';
 const dir = fileURLToPath(new URL('../public/icons/', import.meta.url));
 const svg = await readFile(`${dir}icon.svg`, 'utf8');
 
-const STAR = 'M256 92c12 104 60 152 164 164-104 12-152 60-164 164-12-104-60-152-164-164 104-12 152-60 164-164z';
+const STAR =
+  'M256 92c12 104 60 152 164 164-104 12-152 60-164 164-12-104-60-152-164-164 104-12 152-60 164-164z';
 const GRADIENT =
   '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2767ed"/><stop offset="1" stop-color="#73a2ff"/></linearGradient></defs>';
 

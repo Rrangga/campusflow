@@ -19,6 +19,10 @@
   ],
   "shortcuts": [
     { "name": "Tugas", "url": "/#tasks", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Jadwal & Kalender", "url": "/#calendar", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+    {
+      "name": "Jadwal & Kalender",
+      "url": "/#calendar",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
   ]
 }

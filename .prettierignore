@@ -8,3 +8,5 @@ public/fonts
 public/icons
 package-lock.json
 *.md
+# markup diturunkan dari legacy, dijaga apa adanya (whitespace antar elemen inline berpengaruh ke tampilan)
+public/index.html
