@@ -3606,3 +3606,338 @@ body.dark .status-chip.status-off {
     padding-top: 4px;
   }
 }
+
+/* --- ADM-09: Editor formulir --- */
+.survey-editor label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 16px 0 7px;
+}
+.survey-editor input:not([type='checkbox']),
+.survey-editor textarea,
+.survey-editor select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 11px 12px;
+  background: var(--card);
+  color: var(--ink);
+  min-width: 0;
+}
+.survey-editor textarea {
+  resize: vertical;
+}
+.survey-editor input:disabled,
+.survey-editor select:disabled {
+  background: var(--bg);
+  color: var(--muted);
+}
+.field-note {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.tag-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.survey-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.survey-stats b {
+  color: var(--ink);
+}
+.q-section-head h3 {
+  margin: 24px 0 10px;
+}
+.lock-note {
+  background: #fff6df;
+  color: #6f4f0c;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+.lock-note p {
+  margin: 0 0 10px;
+}
+body.dark .lock-note {
+  background: #ffb0201f;
+  color: #ffd98a;
+}
+.q-list {
+  display: grid;
+  gap: 12px;
+}
+.q-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px 14px;
+  background: var(--bg);
+  min-width: 0;
+}
+.q-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.q-tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.icon-btn.small-icon {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+  flex: none;
+}
+.icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.q-meta {
+  align-items: end;
+}
+.survey-editor label.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-height: 42px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.check-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue);
+  margin: 0;
+}
+.q-options {
+  margin-top: 12px;
+}
+.q-sub {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.opt-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.opt-row input {
+  flex: 1;
+}
+#svAddQuestion {
+  margin-top: 12px;
+}
+
+/* --- Formulir untuk mahasiswa / pratinjau --- */
+.preview-banner {
+  background: #f0ecff;
+  color: #5236b8;
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 12px 0 0;
+}
+body.dark .preview-banner {
+  background: rgba(141, 117, 237, 0.22);
+  color: #d4c9ff;
+}
+.survey-desc {
+  margin: 14px 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.consent-box {
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.consent-box p {
+  margin: 4px 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.survey-meta {
+  font-size: 12px;
+  margin: 12px 0 0;
+}
+.survey-intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+.survey-intro-actions .text-button {
+  font-size: 12px;
+  margin-left: auto;
+  padding: 10px 6px;
+}
+.modal-card label.consent-check,
+.modal-card label.survey-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  line-height: 1.4;
+}
+.modal-card label.consent-check {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.modal-card .consent-check input,
+.modal-card .survey-choice input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+}
+.survey-q {
+  border: 0;
+  padding: 0;
+  margin: 20px 0 0;
+  min-width: 0;
+}
+.survey-q legend,
+.modal-card label.survey-q-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 10px;
+  padding: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.survey-qno {
+  color: var(--blue);
+}
+.req {
+  color: #c43b4b;
+}
+.survey-hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin: -6px 0 8px;
+}
+.survey-choices {
+  display: grid;
+  gap: 6px;
+}
+.modal-card label.survey-choice {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-weight: 500;
+  min-height: 44px;
+  align-items: center;
+}
+.modal-card label.survey-choice:has(input:checked) {
+  border-color: var(--blue);
+  background: var(--soft);
+}
+.scale-row {
+  display: flex;
+  gap: 8px;
+}
+.modal-card label.scale-item {
+  flex: 1;
+  margin: 0;
+  position: relative;
+  cursor: pointer;
+}
+.scale-item input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.scale-item span {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 15px;
+}
+.scale-item input:checked + span {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+.scale-item input:focus-visible + span {
+  outline: 3px solid #2463eb66;
+  outline-offset: 2px;
+}
+.scale-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.scale-ends span:last-child {
+  text-align: right;
+}
+.survey-done {
+  text-align: center;
+  padding: 20px 0 6px;
+}
+.survey-done-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #e3f6ea;
+  color: #1d7340;
+  font-size: 26px;
+  font-weight: 800;
+}
+.survey-done h3 {
+  margin: 14px 0 6px;
+}
+.survey-done h3:focus {
+  outline: none;
+}
+@media (max-width: 520px) {
+  .survey-intro-actions .btn {
+    flex: 1;
+  }
+  .survey-intro-actions .text-button {
+    margin: 0 auto;
+    width: 100%;
+  }
+  .scale-row {
+    gap: 5px;
+  }
+}

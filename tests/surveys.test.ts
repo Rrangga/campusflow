@@ -459,3 +459,11 @@ describe('ADM-08 hasil: ringkasan, daftar jawaban, CSV', () => {
     expect(anon.body).not.toContain(student.user.nim);
   });
 });
+
+describe('ADM-09 frontend', () => {
+  it('teks persetujuan default di editor sama dengan server', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const src = await readFile(new URL('../public/js/survey-form.js', import.meta.url), 'utf8');
+    expect(src).toContain(DEFAULT_CONSENT_TEXT);
+  });
+});

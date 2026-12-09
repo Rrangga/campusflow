@@ -16,6 +16,7 @@ export function closeModal(modal) {
   if (!modal || modal.classList.contains('hidden')) return;
   modal.classList.add('hidden');
   if (lastFocus instanceof HTMLElement && lastFocus.isConnected) lastFocus.focus();
+  modal.dispatchEvent(new CustomEvent('modal:close'));
 }
 
 /** Tutup modal via [data-close-modal] / Esc, dan jebak fokus Tab di dalam modal. */
