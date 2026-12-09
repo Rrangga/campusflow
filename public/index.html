@@ -93,6 +93,7 @@
         <button class="nav-link" data-page="information"><span>▧</span> Informasi</button>
         <button class="nav-link" data-page="profile"><span>♙</span> Profil</button>
         <button class="nav-link" data-page="settings"><span>⚙</span> Pengaturan</button>
+        <button class="nav-link admin-only" data-page="admin" hidden><span>⛨</span> Admin</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="help-card"><div class="help-icon">✦</div><b>Butuh bantuan?</b><p>Tanyakan hal akademik kepada asisten.</p><button data-page="assistant">Mulai bertanya →</button></div>
@@ -256,6 +257,25 @@
         </div>
       </section>
 
+      <section id="page-admin" class="page">
+        <div class="page-intro"><span class="eyebrow">KHUSUS ADMIN</span><h1>Dashboard Admin</h1><p class="muted">Kirim penugasan ke mahasiswa, kelola formulir responden, dan atur pengguna. Tugas pribadi mahasiswa tidak dapat dilihat admin.</p></div>
+        <div class="view-tabs admin-tabs" role="tablist" aria-label="Menu admin">
+          <button type="button" role="tab" id="adminTabBtn-overview" class="view-tab selected" data-admin-tab="overview" aria-selected="true" aria-controls="adminTab-overview">Ringkasan</button>
+          <button type="button" role="tab" id="adminTabBtn-assignments" class="view-tab" data-admin-tab="assignments" aria-selected="false" aria-controls="adminTab-assignments">Penugasan</button>
+          <button type="button" role="tab" id="adminTabBtn-surveys" class="view-tab" data-admin-tab="surveys" aria-selected="false" aria-controls="adminTab-surveys">Formulir</button>
+          <button type="button" role="tab" id="adminTabBtn-users" class="view-tab" data-admin-tab="users" aria-selected="false" aria-controls="adminTab-users">Pengguna</button>
+        </div>
+        <div id="adminTab-overview" role="tabpanel" aria-labelledby="adminTabBtn-overview">
+          <div class="stats-grid" id="adminStats" aria-live="polite"></div>
+          <section class="panel admin-quick" aria-labelledby="adminQuickHeading"><div class="panel-heading"><h2 id="adminQuickHeading" class="h3">Akses cepat</h2></div>
+            <div class="admin-quick-actions"><button type="button" class="btn primary" data-admin-go="assignments" data-admin-action="new">＋ Buat penugasan</button><button type="button" class="btn ghost" data-admin-go="surveys">Kelola formulir responden</button><button type="button" class="btn ghost" data-admin-go="users">Kelola pengguna</button></div>
+          </section>
+        </div>
+        <div id="adminTab-assignments" role="tabpanel" aria-labelledby="adminTabBtn-assignments" hidden><div id="adminAssignments"></div></div>
+        <div id="adminTab-surveys" role="tabpanel" aria-labelledby="adminTabBtn-surveys" hidden><div id="adminSurveys"></div></div>
+        <div id="adminTab-users" role="tabpanel" aria-labelledby="adminTabBtn-users" hidden><div id="adminUsers"></div></div>
+      </section>
+
       <footer class="footer">© 2026 CampusFlow <span>Asisten pengelolaan tugas dan jadwal akademik mahasiswa</span></footer>
     </main>
     <nav class="bottom-nav" aria-label="Navigasi utama">
@@ -264,6 +284,7 @@
       <button type="button" class="bottom-link" data-page="calendar"><span aria-hidden="true">▦</span>Kalender</button>
       <button type="button" class="bottom-link" data-page="assistant"><span aria-hidden="true">✧</span>Asisten</button>
       <button type="button" class="bottom-link" data-page="profile"><span aria-hidden="true">♙</span>Profil</button>
+      <button type="button" class="bottom-link admin-only" data-page="admin" hidden><span aria-hidden="true">⛨</span>Admin</button>
     </nav>
   </div>
 

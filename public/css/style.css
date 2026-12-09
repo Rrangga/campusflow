@@ -3132,3 +3132,40 @@ body.dark .assigned-badge {
   background: rgba(141, 117, 237, 0.22);
   color: #d4c9ff;
 }
+.admin-only[hidden] {
+  display: none !important;
+}
+.admin-tabs {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.admin-tabs .view-tab {
+  white-space: nowrap;
+}
+.admin-quick {
+  margin-top: 16px;
+}
+.admin-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.stat-card .stat-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.admin-stat-title {
+  display: block;
+  font-size: 13px !important;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 780px) {
+  .bottom-nav {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}

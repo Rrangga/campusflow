@@ -22,5 +22,6 @@ export function renderUser(user) {
   const admin = user.role === 'admin';
   $('#sideRole').textContent = admin ? 'Admin' : 'Mahasiswa';
   $('#profileRoleTag').textContent = admin ? 'Admin' : 'Mahasiswa Aktif';
+  $$('.admin-only').forEach((el) => (el.hidden = !admin));
   $('#profileEmailText').textContent = dash(user.email);
 }

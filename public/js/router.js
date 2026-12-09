@@ -1,3 +1,4 @@
+import { state } from './state.js';
 import { $, $$ } from './utils.js';
 
 export const PAGES = {
@@ -8,6 +9,7 @@ export const PAGES = {
   information: 'Informasi',
   profile: 'Profil',
   settings: 'Pengaturan',
+  admin: 'Admin',
 };
 const hooks = {};
 let started = false;
@@ -28,7 +30,13 @@ export function currentRoute() {
 }
 
 function render() {
-  const { page, params } = currentRoute();
+  let { page, params } = currentRoute();
+  // Non-admin yang membuka #admin diarahkan ke Beranda (API admin juga menolak: 403).
+  if (page === 'admin' && state.user?.role !== 'admin') {
+    history.replaceState(null, '', '#dashboard');
+    page = 'dashboard';
+    params = new URLSearchParams();
+  }
   $$('.page').forEach((p) => p.classList.toggle('active-page', p.id === `page-${page}`));
   $$('.nav-link[data-page], .bottom-link[data-page]').forEach((n) => {
     const active = n.dataset.page === page;
