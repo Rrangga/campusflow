@@ -15,8 +15,10 @@ try {
 
 const { createApp } = await import('./app.js');
 const { createLogger } = await import('./lib/logger.js');
+const { initDb, closeDb } = await import('./db/client.js');
 
 const logger = createLogger(env.LOG_LEVEL);
+initDb(env.DATABASE_URL);
 const app = createApp({ env, logger });
 
 const server = app.listen(env.PORT, () => {
@@ -28,7 +30,9 @@ async function shutdown(signal: string) {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, 'shutting down');
-  server.close(() => process.exit(0));
+  server.close(() => {
+    void closeDb().finally(() => process.exit(0));
+  });
   setTimeout(() => process.exit(0), 10_000).unref();
 }
 process.on('SIGTERM', () => void shutdown('SIGTERM'));

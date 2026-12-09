@@ -9,6 +9,7 @@ import type { Logger } from 'pino';
 import type { Env } from './config/env.js';
 import { logger as defaultLogger } from './lib/logger.js';
 import { apiNotFound, errorHandler } from './middleware/error.js';
+import { healthRouter, metaRouter } from './modules/system/routes.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 /** Folder `public/` di root repo (berlaku untuk src/ via tsx maupun dist/ setelah build). */
@@ -61,6 +62,7 @@ export function createApp({ env, logger = defaultLogger }: AppOptions): Express 
     next();
   });
   app.use(compression());
+  app.use(healthRouter(env));
   app.use(
     pinoHttp({
       logger,
@@ -77,6 +79,7 @@ export function createApp({ env, logger = defaultLogger }: AppOptions): Express 
 
   // --- API ---
   const api = express.Router();
+  api.use(metaRouter(env));
   app.use('/api', api);
   app.use('/api', apiNotFound);
 
