@@ -1,0 +1,35 @@
+import { EnvError, getEnv, loadDotEnv } from './config/env.js';
+
+loadDotEnv();
+
+let env;
+try {
+  env = getEnv();
+} catch (err) {
+  if (err instanceof EnvError) {
+    console.error(`[campusflow] ${err.message}\nLihat .env.example untuk daftar variabel.`);
+    process.exit(1);
+  }
+  throw err;
+}
+
+const { createApp } = await import('./app.js');
+const { createLogger } = await import('./lib/logger.js');
+
+const logger = createLogger(env.LOG_LEVEL);
+const app = createApp({ env, logger });
+
+const server = app.listen(env.PORT, () => {
+  logger.info({ port: env.PORT, origin: env.APP_ORIGIN }, `listening on ${env.PORT}`);
+});
+
+let shuttingDown = false;
+async function shutdown(signal: string) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info({ signal }, 'shutting down');
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 10_000).unref();
+}
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));

@@ -1,0 +1,105 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import compression from 'compression';
+import cookieParser from 'cookie-parser';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import { pinoHttp } from 'pino-http';
+import type { Logger } from 'pino';
+import type { Env } from './config/env.js';
+import { logger as defaultLogger } from './lib/logger.js';
+import { apiNotFound, errorHandler } from './middleware/error.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+/** Folder `public/` di root repo (berlaku untuk src/ via tsx maupun dist/ setelah build). */
+export const PUBLIC_DIR = path.resolve(here, '..', 'public');
+
+export interface AppOptions {
+  env: Env;
+  logger?: Logger;
+}
+
+export const CSP_DIRECTIVES = {
+  defaultSrc: ["'self'"],
+  scriptSrc: ["'self'"],
+  styleSrc: ["'self'"],
+  imgSrc: ["'self'", 'data:'],
+  fontSrc: ["'self'"],
+  connectSrc: ["'self'"],
+  workerSrc: ["'self'"],
+  manifestSrc: ["'self'"],
+  frameAncestors: ["'none'"],
+  baseUri: ["'self'"],
+  formAction: ["'self'"],
+  objectSrc: ["'none'"],
+  scriptSrcAttr: ["'none'"],
+  upgradeInsecureRequests: null,
+};
+
+export function createApp({ env, logger = defaultLogger }: AppOptions): Express {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.set('env', env.NODE_ENV);
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          ...CSP_DIRECTIVES,
+          upgradeInsecureRequests: env.COOKIE_SECURE ? [] : null,
+        },
+      },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      strictTransportSecurity: env.COOKIE_SECURE ? { maxAge: 15552000, includeSubDomains: false } : false,
+      crossOriginEmbedderPolicy: false,
+    }),
+  );
+  app.use((_req, res, next) => {
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    next();
+  });
+  app.use(compression());
+  app.use(
+    pinoHttp({
+      logger,
+      autoLogging: { ignore: (req) => req.url === '/healthz' },
+      customLogLevel: (_req, res, err) =>
+        err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
+      serializers: {
+        req: (req: { method: string; url: string; id: unknown }) => ({ id: req.id, method: req.method, url: req.url }),
+      },
+    }),
+  );
+  app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
+
+  // --- API ---
+  const api = express.Router();
+  app.use('/api', api);
+  app.use('/api', apiNotFound);
+
+  // --- Frontend statis ---
+  app.use(
+    express.static(PUBLIC_DIR, {
+      index: false,
+      setHeaders(res, filePath) {
+        if (/[\\/](fonts|icons)[\\/]/.test(filePath)) {
+          res.setHeader('Cache-Control', 'public, max-age=2592000');
+        } else {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    }),
+  );
+  // Fallback SPA: semua GET non-API → index.html
+  app.get(/^(?!\/api\/).*/, (req, res, next) => {
+    if (!req.accepts('html')) return next();
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
+  });
+
+  app.use(errorHandler);
+  return app;
+}
