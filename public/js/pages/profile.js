@@ -9,7 +9,14 @@ import {
 } from '../forms.js';
 import { state } from '../state.js';
 import { renderUser } from '../user-ui.js';
-import { $, toast } from '../utils.js';
+import { $, esc, on, toast } from '../utils.js';
+
+/** Chip mata kuliah = daftar unik `course` dari jadwal kuliah (state.courses). */
+export function renderCourseChips(courses = state.courses || []) {
+  $('#courseChips').innerHTML = courses.length
+    ? courses.map((c) => `<span>${esc(c)}</span>`).join('')
+    : '<span class="chip-empty">Belum ada — tambahkan jadwal kuliah di halaman Jadwal &amp; Kalender.</span>';
+}
 
 /** Isi form profil dari data user saat ini. */
 export function fillProfileForm() {
@@ -28,6 +35,7 @@ export function fillProfileForm() {
 export function initProfile() {
   const form = $('#profileForm');
   fillSemesterOptions($('#profileSemester'));
+  on('courses:changed', renderCourseChips);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     clearErrors(form);
