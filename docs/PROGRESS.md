@@ -29,8 +29,8 @@ Status per task dari `docs/SPRINT_PLAN.md`. `[x]` = selesai dan acceptance crite
 
 - [x] **S1-01** Modul password (argon2id) + session service (create/validate/rotate/delete, sliding expiry)
 - [x] **S1-02** POST /api/auth/register sesuai API.md + validasi (NIM digit 6–20, email valid lowercase, password 8–128 bukan …
-- [ ] **S1-03** POST /api/auth/login (email atau NIM), dummy verify untuk user tidak ada, logout, me
-- [ ] **S1-04** Middleware requireAuth, originCheck, rate limiter (ARCHITECTURE §8)
+- [x] **S1-03** POST /api/auth/login (email atau NIM), dummy verify untuk user tidak ada, logout, me
+- [x] **S1-04** Middleware requireAuth, originCheck, rate limiter (ARCHITECTURE §8)
 - [ ] **S1-05** PATCH /api/me, PATCH /api/me/settings, POST /api/me/password (logout sesi lain), DELETE /api/me
 - [ ] **S1-06** Frontend auth: panel login legacy jadi tab **Masuk/Daftar**, validasi sisi klien + tampilkan fields dari serve…
 - [ ] **S1-07** Frontend profil: form profil ke API (nama, NIM, prodi, fakultas, universitas, semester); kartu profil menampil…
