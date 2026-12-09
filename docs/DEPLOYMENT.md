@@ -62,6 +62,8 @@ Salin folder `backups/` ke luar VPS secara berkala (mis. `rclone` ke cloud stora
 | Masuk DB | `docker compose exec db psql -U $POSTGRES_USER $POSTGRES_DB` |
 | Tutup pendaftaran | set `REGISTRATION_OPEN=false` di `.env` → `docker compose up -d` |
 | Restart | `docker compose restart app` |
+| Smoke test produksi | dari mana saja: `BASE_URL=https://campusflow.<domain> ./scripts/smoke.sh` (lewati uji job bila `DEV_ENDPOINTS=false`; membuat lalu menghapus 1 akun uji, jadi memakai 1 dari 5 kuota registrasi/jam per IP) |
+| Smoke test di VPS tanpa tunnel | app tidak mem-publish port; jalankan dari namespace jaringan app: `docker run --rm --network container:campusflow-app-1 -v "$PWD/scripts:/s:ro" debian:stable-slim sh -c 'apt-get -qq update && apt-get -qq install -y curl python3 >/dev/null && bash /s/smoke.sh'` |
 
 ## 7. Catatan penting
 - **Jangan ganti VAPID key** setelah ada user: semua subscription lama menjadi tidak valid dan user harus mengaktifkan notifikasi ulang.

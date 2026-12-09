@@ -33,7 +33,7 @@ json_field() { # json_field KEY.PATH → nilai dari $BODY (butuh jq atau python3
 o=json.load(open(sys.argv[1]))
 for k in sys.argv[2].split("."):
     o=(o[int(k)] if isinstance(o,list) else o.get(k)) if o is not None else None
-print("" if o is None else o)' "$BODY" "$1"
+print("" if o is None else json.dumps(o) if isinstance(o, bool) else o)' "$BODY" "$1"
   fi
 }
 
