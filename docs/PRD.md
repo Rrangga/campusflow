@@ -10,8 +10,8 @@ Prototype statis di `legacy/` adalah acuan desain visual dan alur. Produk final 
 
 ## 2. Pengguna
 
-- **Mahasiswa** (satu-satunya peran). Mendaftar sendiri, hanya melihat datanya sendiri.
-- Tidak ada peran admin/dosen pada rilis ini.
+- **Mahasiswa** (`student`, default). Mendaftar sendiri dan hanya melihat datanya sendiri.
+- **Admin** (`admin`, ditambahkan di Sprint Admin). Tidak bisa mendaftar langsung sebagai admin; ditetapkan lewat env `ADMIN_EMAILS` atau CLI `user:role`. Admin tetap bisa memakai aplikasi seperti mahasiswa, ditambah menu **Admin**: penugasan, formulir responden, dan pengelolaan pengguna. Admin **tidak** bisa membaca tugas pribadi mahasiswa; yang terlihat hanya tugas turunan penugasannya dan jawaban formulir.
 
 ## 3. Ruang lingkup rilis (MVP + fitur yang diminta)
 
@@ -73,6 +73,19 @@ Prototype statis di `legacy/` adalah acuan desain visual dan alur. Produk final 
 - Statistik nyata: tugas aktif, deadline terdekat, jumlah kelas hari ini, notifikasi belum dibaca.
 - Produktivitas: tugas selesai 7 hari terakhir dibanding tugas yang deadline-nya dalam 7 hari terakhir + selesai.
 - Salam sesuai jam (pagi/siang/sore/malam) dan tanggal hari ini.
+
+### 3.9 Admin: penugasan & formulir responden (Sprint Admin)
+Detail lengkap ada di `docs/SPRINT_ADMIN.md`.
+
+| ID | Kebutuhan |
+|---|---|
+| AD01 | Peran `student`/`admin`; `ADMIN_EMAILS` + CLI; akun bisa dinonaktifkan (sesi dihapus, login ditolak) |
+| AD02 | Penugasan ke semua / kelas / prodi / mahasiswa terpilih → salinan tugas per mahasiswa berlabel "Dari Admin · {nama}"; mahasiswa hanya mengubah status; mahasiswa baru yang cocok ikut menerima; notifikasi "Tugas baru dari Admin" |
+| AD03 | Rekap per penugasan (belum/proses/selesai, % selesai, daftar penerima) + ekspor CSV |
+| AD04 | Formulir internal: 5 tipe pertanyaan, wajib/opsional, urutan, teks persetujuan, satu formulir aktif, pertanyaan terkunci setelah ada jawaban (duplikat untuk versi baru) |
+| AD05 | Popup setelah 60 detik pemakaian aktif (tab tersembunyi tidak dihitung); Isi sekarang / Nanti saja (24 jam) / Jangan tampilkan lagi; akses ulang dari Profil |
+| AD06 | Hasil: tampil/mengisi/menolak/tingkat respons/rata-rata lama mengisi, ringkasan per pertanyaan, tabel responden (cari, paginasi, detail, hapus), ekspor CSV biasa & anonim (BOM, cegah CSV injection) |
+| AD07 | Pengelolaan pengguna: cari, filter kelas/prodi/peran, jadikan/cabut admin, nonaktifkan/aktifkan; minimal satu admin aktif |
 
 ## 4. Kebutuhan nonfungsional
 - **Responsif**: HP (≥360px) dan laptop. Di HP ada **bottom navigation** (legacy menyembunyikan sidebar tanpa pengganti; ini harus diperbaiki).

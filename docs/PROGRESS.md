@@ -201,7 +201,39 @@ Rincian di `docs/DEPLOYMENT.md`.
 - [x] **ADM-09** Pembuat formulir + pratinjau
 - [x] **ADM-10** Popup formulir mahasiswa (`survey-prompt.js`) + akses ulang dari Profil
 - [x] **ADM-11** Hasil responden (statistik, ringkasan, tabel, detail, hapus, ekspor CSV biasa/anonim)
-- [ ] **ADM-12** Seed demo admin + smoke + dokumen
+- [x] **ADM-12** Seed demo admin + smoke + dokumen
+
+### Ringkasan Sprint Admin (2026-12-10)
+
+**Yang jadi**
+- Peran `student`/`admin` lewat `ADMIN_EMAILS` (diterapkan saat start & saat email itu mendaftar) atau `npm run user:role -- <email> admin|student`. Ada `requireAdmin` di server untuk seluruh `/api/admin/*`, akun bisa dinonaktifkan (sesi dihapus, login 403 `ACCOUNT_DISABLED`), dan field **Kelas** di daftar & profil.
+- **Penugasan:** target semua / kelas / prodi / mahasiswa terpilih, dengan pratinjau jumlah penerima, fan-out dalam satu transaksi, notifikasi "Tugas baru dari Admin" (in-app + push setelah commit), dan mahasiswa baru yang cocok ikut menerima. Tugas berlabel "Dari Admin · {nama}" dan read-only kecuali status. Tersedia rekap progres + ekspor CSV, edit konten (status mahasiswa tetap), dan hapus.
+- **Dashboard Admin** `#admin`: tab Ringkasan, Penugasan, Formulir, Pengguna; menu hanya untuk admin, dan non-admin dialihkan ke Beranda.
+- **Pengguna:** cari, filter kelas/prodi/peran, jadikan/cabut admin, nonaktifkan/aktifkan dengan konfirmasi, dengan aturan diri sendiri & admin terakhir.
+- **Formulir responden internal:** builder untuk 5 tipe pertanyaan dengan urutan, wajib/opsional, opsi, dan label skala, plus pratinjau yang sama persis dengan tampilan mahasiswa. Hanya satu formulir aktif. Pertanyaan terkunci setelah ada jawaban (judul dll. tetap bisa diubah); untuk versi baru ada Duplikat.
+- **Popup mahasiswa** setelah 60 detik pemakaian aktif (tab tersembunyi tidak dihitung, hitungan bertahan saat reload) dengan pilihan Isi sekarang / Nanti saja (24 jam) / Jangan tampilkan lagi. Bisa diisi ulang dari Profil → "Formulir responden".
+- **Hasil responden:** kartu statistik (tampil, mengisi, menolak, tingkat respons, rata-rata lama mengisi), ringkasan per pertanyaan (bar CSS, rata-rata skala, daftar teks), tabel jawaban (cari, paginasi, detail, hapus), serta ekspor CSV biasa & anonim (BOM, RFC 4180, cegah CSV injection).
+- **Seed demo:** `admin@campusflow.local` / NIM `1200000000`, akun demo mahasiswa di kelas IF-5A, 1 penugasan contoh ke IF-5A, dan 1 formulir contoh nonaktif dengan 5 pertanyaan §8.
+- `scripts/smoke.sh` kini juga menguji alur admin bila `SMOKE_ADMIN_EMAIL`/`SMOKE_ADMIN_PASSWORD` diisi. Mahasiswa smoke memakai kelas unik dan formulir uji berjeda 3600 detik, lalu formulir yang sebelumnya aktif dipulihkan, sehingga aman dijalankan di produksi.
+- Dokumen diperbarui: README, PRD (§2, §3.9), API, TESTING (TA01–TA12 + hasil), DECISIONS (ADR-022 s.d. ADR-024).
+
+**Verifikasi**
+- `npm test`: 202/202 lulus (19 file). Lint, typecheck, dan `prettier --check .` bersih.
+- `docker compose -p campusflow-dev -f compose.yaml -f compose.dev.yaml up -d --build`: app healthy. `node dist/db/seed-demo.js` di container berhasil dan idempoten. `scripts/smoke.sh` sebagai admin demo: exit 0 (86 cek).
+- Playwright (desktop 1366px + HP 375px): ADM-02 16, ADM-04 20, ADM-05 37, ADM-06 75, ADM-07 52, ADM-09 75, ADM-10 35, ADM-11 22 cek, semuanya lulus, tanpa error konsol dan tanpa scroll horizontal di 375px.
+
+**Belum / ditunda**
+- Ekspor XLSX (opsional di §1) tidak dibuat; hanya CSV.
+- TA10 "terbuka benar di Excel" belum dicoba di Microsoft Excel. BOM UTF-8 dan quoting RFC 4180 sudah diverifikasi otomatis.
+- TA06 diuji otomatis dengan jeda 10 detik (minimum) agar cepat. Jeda 60 detik memakai logika yang sama, tapi belum dicoba manual di HP.
+- Produksi (`campusflow` di VPS ini) **belum** diperbarui ke versi Sprint Admin. Deploy dilakukan pemilik: isi `ADMIN_EMAILS` di `.env`, lalu `docker compose up -d --build` (migrasi `0001` berjalan otomatis dan sudah diuji pada salinan data lama).
+- `DEMO_PASSWORD` di `.env` produksi saat ini 6 karakter, sedangkan seed demo butuh minimal 8. Ganti dulu sebelum menjalankan seed.
+
+**Cara mencoba**
+1. `npm run db:seed:demo` (atau `docker compose exec app node dist/db/seed-demo.js`).
+2. Masuk sebagai `admin@campusflow.local` → menu **Admin** → Penugasan: lihat contoh IF-5A. Formulir: aktifkan "Survei Pengelolaan Waktu Belajar Mahasiswa".
+3. Masuk sebagai `demo@campusflow.local` → tugas "Dari Admin" ada di daftar. Setelah ±60 detik pemakaian aktif, popup formulir muncul.
+4. Kembali ke admin → Formulir → **Hasil**: lihat ringkasan dan ekspor CSV.
 
 ### Rencana ADM-00 (pemetaan dokumen → repo)
 - **Lingkungan:** folder repo ini sekarang juga deployment produksi (`campusflow` + tunnel). Pengembangan & test memakai stack terpisah `docker compose -p campusflow-dev -f compose.yaml -f compose.dev.yaml` (volume sendiri, port 127.0.0.1:3000/5432) dengan image `campusflow-app:dev` agar image produksi `campusflow-app:latest` tidak tertimpa. Produksi tidak disentuh; deploy dilakukan pemilik.

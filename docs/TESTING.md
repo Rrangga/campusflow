@@ -81,3 +81,39 @@ Cara uji: **V** = vitest (`tests/*.test.ts`), **A** = `scripts/scenarios.mjs` / 
 
 Uji usability dengan responden bukan pekerjaan Claude Code dan belum dilakukan.
 
+## Skenario uji Sprint Admin (TA01–TA12)
+
+| ID | Skenario | Hasil yang diharapkan |
+|---|---|---|
+| TA01 | Admin kirim tugas ke kelas IF-5A | Semua mahasiswa IF-5A menerima + notifikasi; kelas lain tidak |
+| TA02 | Mahasiswa baru kelas IF-5A mendaftar setelahnya | Tugas ikut muncul |
+| TA03 | Mahasiswa edit/hapus tugas dari admin | Ditolak; ubah status bisa |
+| TA04 | Rekap penugasan | Jumlah selesai sesuai; CSV terunduh |
+| TA05 | Mahasiswa akses `#admin` / `/api/admin/*` | Menu tidak ada; API 403 |
+| TA06 | Popup setelah 60 detik pemakaian aktif | Muncul tepat setelah jeda; tidak dihitung saat tab tersembunyi |
+| TA07 | Isi formulir | Persetujuan wajib; jawaban tersimpan; popup tidak muncul lagi |
+| TA08 | Nanti saja / Jangan tampilkan lagi | Sesuai aturan 24 jam / permanen |
+| TA09 | Hasil responden | Ringkasan per pertanyaan cocok dengan jawaban yang masuk |
+| TA10 | Ekspor CSV biasa & anonim | Terbuka benar di Excel; versi anonim tanpa identitas |
+| TA11 | Ubah pertanyaan setelah ada jawaban | Ditolak; Duplikat membuat versi baru yang bisa diedit |
+| TA12 | Hapus akun mahasiswa | Jawaban formulir dan tugasnya ikut terhapus |
+
+### Hasil Sprint Admin (2026-12-10)
+Diuji terhadap stack dev terpisah (`docker compose -p campusflow-dev -f compose.yaml -f compose.dev.yaml`, image produksi). Cara uji sama seperti di atas (**V** vitest, **A** smoke/API, **UI** Playwright desktop 1366px + HP 375px, **M** manual).
+
+| ID | Cara uji | Hasil | Catatan |
+|---|---|---|---|
+| TA01 | V, A, UI | Lulus | `assignments.test.ts`: hanya mahasiswa aktif IF-5A (admin & akun nonaktif tidak), 1 notifikasi `assignment_new` per tugas. UI: pratinjau "Akan dikirim ke 1 mahasiswa", mahasiswa kelas lain tidak menerima |
+| TA02 | V | Lulus | Registrasi / ubah kelas setelah penugasan → tugas ikut ditambahkan (deadline belum lewat), tanpa duplikat |
+| TA03 | V, A, UI | Lulus | PATCH konten & DELETE → 403 `ASSIGNED_TASK_READONLY`; PATCH status 200; tombol edit/hapus tersembunyi, label "Dari Admin · {nama}" |
+| TA04 | V, A, UI | Lulus | Mahasiswa menandai selesai → kartu 0/1 menjadi rekap 1/1 (100%); CSV `text/csv` berisi penerima |
+| TA05 | V, A, UI | Lulus | Menu Admin tidak tampil; `#admin` → Beranda; semua `/api/admin/*` (termasuk path tak dikenal) → 403 |
+| TA06 | UI | Lulus | Diuji dengan jeda 10 detik (minimum) agar cepat; logika sama untuk 60 detik. Popup belum muncul di detik ke-6, muncul setelah jeda; tab tersembunyi tidak menambah hitungan; hitungan bertahan setelah reload |
+| TA07 | V, UI | Lulus | Tanpa centang persetujuan → ditolak; wajib kosong → pesan per pertanyaan; terkirim → "Terima kasih", tautan Profil hilang, popup tidak muncul lagi; durasi mengisi tercatat |
+| TA08 | V, UI | Lulus | Snooze: tidak eligible 23 jam kemudian, eligible lagi setelah 24 jam (waktu di-mock); dismiss permanen tapi tetap bisa diisi dari Profil; Esc/× = Nanti saja |
+| TA09 | V, UI | Lulus | 3 jawaban yang diketahui → persentase, rata-rata skala 3, distribusi, dan daftar teks cocok; hapus jawaban → statistik dihitung ulang |
+| TA10 | V, A, UI | Lulus otomatis; **Excel manual belum** | BOM UTF-8, header §5, pilihan ganda `; `, `=1+1` → `'=1+1`, anonim `R001…` tanpa nama/NIM/email, nama file `formulir-{slug}-{YYYYMMDD}.csv`. Membuka file di Microsoft Excel belum dicoba (tidak ada Excel di lingkungan uji) |
+| TA11 | V, UI | Lulus | PATCH pertanyaan → 409 `SURVEY_LOCKED`, judul tetap bisa diubah; editor menampilkan pesan kunci + tombol Duplikat; salinan bisa diedit |
+| TA12 | V | Lulus | `DELETE /api/me` → jawaban formulir dan tugas penugasan milik mahasiswa itu ikut terhapus (cascade) |
+
+Ringkasan otomatis Sprint Admin: `npm test` **202/202 lulus** (19 file); lint, typecheck, prettier bersih; `scripts/smoke.sh` dengan `SMOKE_ADMIN_*` lulus; Playwright 8 skrip baru (ADM-02, 04, 05, 06, 07, 09, 10, 11) semua lulus.

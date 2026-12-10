@@ -467,3 +467,23 @@ describe('ADM-09 frontend', () => {
     expect(src).toContain(DEFAULT_CONSENT_TEXT);
   });
 });
+
+describe('TA12 hapus akun mahasiswa', () => {
+  it('jawaban formulir dan tugas dari admin ikut terhapus', async () => {
+    const s = await activeSurvey();
+    expect((await answer(student.agent, s.id)).status).toBe(201);
+    const asg = await admin.agent.post('/api/admin/assignments').send({
+      title: 'Tugas kelas',
+      course: 'Uji',
+      dueAt: new Date(Date.now() + 48 * HOUR).toISOString(),
+      target: { type: 'class_group', value: 'IF-5A' },
+    });
+    expect(asg.body.recipients).toBe(1);
+    expect((await student.agent.delete('/api/me').send({ password: student.input.password })).status).toBe(
+      204,
+    );
+    expect((await admin.agent.get(`/api/admin/surveys/${s.id}/responses`)).body.total).toBe(0);
+    const detail = await admin.agent.get(`/api/admin/assignments/${asg.body.assignment.id}`);
+    expect(detail.body.recipients).toEqual([]);
+  });
+});

@@ -6,9 +6,11 @@ set -euo pipefail
 
 BASE_URL="${BASE_URL:-http://localhost:3000}"
 BASE_URL="${BASE_URL%/}"
-JAR="$(mktemp)"
+USER_JAR="$(mktemp)"
+ADMIN_JAR="$(mktemp)"
+JAR="$USER_JAR"
 BODY="$(mktemp)"
-trap 'rm -f "$JAR" "$BODY"' EXIT
+trap 'rm -f "$USER_JAR" "$ADMIN_JAR" "$BODY"' EXIT
 
 pass() { printf '  \033[32m✔\033[0m %s\n' "$1"; }
 fail() { printf '  \033[31m✘ %s\033[0m\n' "$1" >&2; [ -s "$BODY" ] && { cat "$BODY" >&2; echo >&2; }; exit 1; }
@@ -50,7 +52,8 @@ SUFFIX="$(date +%s)$RANDOM"
 NIM="9${SUFFIX: -11}"
 EMAIL="smoke-${SUFFIX}@example.com"
 PASS="smoke-pass-${SUFFIX}"
-expect 201 POST /api/auth/register "{\"name\":\"Smoke Test\",\"nim\":\"$NIM\",\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" "register"
+CLASS="SMOKE-${SUFFIX: -8}"
+expect 201 POST /api/auth/register "{\"name\":\"Smoke Test\",\"nim\":\"$NIM\",\"email\":\"$EMAIL\",\"password\":\"$PASS\",\"classGroup\":\"$CLASS\"}" "register"
 expect 200 GET /api/auth/me "" "me setelah register"
 [ "$(json_field user.email)" = "$EMAIL" ] && pass "me = user baru" || fail "me tidak cocok"
 expect 204 POST /api/auth/logout "" "logout"
@@ -138,6 +141,73 @@ else
   pass "dev endpoint nonaktif ($code) — lewati uji job (DEV_ENDPOINTS=false)"
 fi
 expect 204 DELETE "/api/tasks/$REMIND_TASK" "" "hapus tugas pengingat"
+
+# --- Admin: penugasan & formulir (Sprint Admin) ---
+# Butuh akun admin: SMOKE_ADMIN_EMAIL + SMOKE_ADMIN_PASSWORD (mis. akun demo admin@campusflow.local / DEMO_PASSWORD).
+expect 403 GET /api/admin/stats "" "mahasiswa → API admin 403"
+if [ -n "${SMOKE_ADMIN_EMAIL:-}" ] && [ -n "${SMOKE_ADMIN_PASSWORD:-}" ]; then
+  as_admin() { JAR="$ADMIN_JAR"; }
+  as_user() { JAR="$USER_JAR"; }
+  as_admin
+  expect 200 POST /api/auth/login "{\"identifier\":\"$SMOKE_ADMIN_EMAIL\",\"password\":\"$SMOKE_ADMIN_PASSWORD\"}" "login admin"
+  [ "$(json_field user.role)" = "admin" ] && pass "peran admin" || fail "akun SMOKE_ADMIN_EMAIL bukan admin"
+  expect 200 GET /api/admin/stats "" "statistik admin"
+  PREV_SURVEY="$(json_field activeSurvey.id)"
+
+  ASG_DUE="$(date -u -d '+3 days' +%Y-%m-%dT10:00:00Z)"
+  TARGET="{\"type\":\"class_group\",\"value\":\"$CLASS\"}"
+  expect 200 POST /api/admin/assignments/preview "{\"target\":$TARGET}" "pratinjau penerima"
+  [ "$(json_field recipients)" = "1" ] && pass "pratinjau: 1 penerima (kelas $CLASS)" || fail "pratinjau penerima salah"
+  expect 201 POST /api/admin/assignments "{\"title\":\"Smoke Penugasan\",\"course\":\"Smoke\",\"dueAt\":\"$ASG_DUE\",\"target\":$TARGET}" "admin buat penugasan"
+  ASG_ID="$(json_field assignment.id)"
+
+  as_user
+  expect 200 GET /api/tasks "" "mahasiswa: daftar tugas"
+  ASG_TASK=""
+  if command -v jq >/dev/null; then
+    ASG_TASK="$(jq -r --arg id "$ASG_ID" '.tasks[] | select(.assignment.id==$id) | .id' "$BODY")"
+  else
+    ASG_TASK="$(python3 -c 'import json,sys
+d=json.load(open(sys.argv[1]))
+print(next((t["id"] for t in d["tasks"] if (t.get("assignment") or {}).get("id")==sys.argv[2]), ""))' "$BODY" "$ASG_ID")"
+  fi
+  [ -n "$ASG_TASK" ] && pass "mahasiswa melihat tugas dari admin" || fail "tugas dari admin tidak ada"
+  expect 403 PATCH "/api/tasks/$ASG_TASK" '{"title":"Diubah"}' "tugas admin tidak bisa diedit"
+  expect 200 PATCH "/api/tasks/$ASG_TASK" '{"status":"done"}' "mahasiswa menyelesaikan tugas admin"
+
+  as_admin
+  expect 200 GET "/api/admin/assignments/$ASG_ID" "" "rekap penugasan"
+  [ "$(json_field assignment.progress.done)" = "1" ] && pass "rekap: 1 selesai" || fail "rekap tidak berubah"
+  code="$(curl -sS -o "$BODY" -w '%{http_code};%header{content-type}' -b "$ADMIN_JAR" "$BASE_URL/api/admin/assignments/$ASG_ID/export.csv")"
+  [ "${code%%;*}" = "200" ] && [[ "$code" == *text/csv* ]] && grep -q 'Smoke Test' "$BODY" && pass "ekspor CSV rekap" || fail "ekspor CSV rekap: $code"
+
+  # Formulir: jeda 3600 detik agar popup tidak sempat muncul ke mahasiswa sungguhan saat smoke di produksi
+  expect 201 POST /api/admin/surveys '{"title":"Smoke Formulir","delaySeconds":3600,"questions":[{"id":"q1","type":"single","label":"Pilih satu","required":true,"options":["A","B"]},{"id":"q2","type":"short_text","label":"Komentar","required":false}]}' "admin buat formulir"
+  SURVEY_ID="$(json_field survey.id)"
+  expect 200 POST "/api/admin/surveys/$SURVEY_ID/activate" "" "aktifkan formulir"
+  as_user
+  expect 200 GET /api/survey/active "" "mahasiswa: formulir aktif"
+  [ "$(json_field survey.id)" = "$SURVEY_ID" ] && [ "$(json_field prompt.eligible)" = "true" ] && pass "formulir aktif & eligible" || fail "formulir aktif salah"
+  expect 400 POST "/api/survey/$SURVEY_ID/responses" '{"consent":true,"answers":{"q1":"Z"}}' "opsi tidak dikenal ditolak"
+  expect 201 POST "/api/survey/$SURVEY_ID/responses" '{"consent":true,"answers":{"q1":"B","q2":"=1+1"},"durationSeconds":12}' "mahasiswa kirim jawaban"
+  expect 409 POST "/api/survey/$SURVEY_ID/responses" '{"consent":true,"answers":{"q1":"A"}}' "kirim kedua kali ditolak"
+  as_admin
+  expect 200 GET "/api/admin/surveys/$SURVEY_ID/summary" "" "ringkasan formulir"
+  [ "$(json_field completed)" = "1" ] && [ "$(json_field questions.0.counts.B)" = "1" ] && pass "ringkasan: 1 jawaban, opsi B" || fail "ringkasan salah"
+  curl -sS -o "$BODY" -b "$ADMIN_JAR" "$BASE_URL/api/admin/surveys/$SURVEY_ID/export.csv?anonymous=true"
+  head -c 3 "$BODY" | od -An -tx1 | grep -q 'ef bb bf' && grep -q '"R001"' "$BODY" && grep -q "\"'=1+1\"" "$BODY" && ! grep -q 'Smoke Test' "$BODY" \
+    && pass "ekspor CSV anonim (BOM, R001, cegah injection)" || fail "ekspor CSV anonim salah"
+
+  expect 204 DELETE "/api/admin/surveys/$SURVEY_ID?confirm=true" "" "hapus formulir smoke"
+  if [ -n "$PREV_SURVEY" ]; then
+    expect 200 POST "/api/admin/surveys/$PREV_SURVEY/activate" "" "pulihkan formulir aktif sebelumnya"
+  fi
+  expect 204 DELETE "/api/admin/assignments/$ASG_ID" "" "hapus penugasan smoke"
+  expect 204 POST /api/auth/logout "" "logout admin"
+  as_user
+else
+  pass "SMOKE_ADMIN_EMAIL/SMOKE_ADMIN_PASSWORD kosong — lewati uji admin"
+fi
 
 # --- Bersih-bersih: hapus akun smoke ---
 expect 204 DELETE /api/me "{\"password\":\"$PASS\"}" "hapus akun smoke"
