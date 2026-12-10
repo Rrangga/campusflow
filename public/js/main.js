@@ -2,6 +2,7 @@ import { get, onUnauthorized, post } from './api.js';
 import { initModals } from './modal.js';
 import { initAssignments } from './pages/admin/assignments.js';
 import { initAdmin, renderAdmin } from './pages/admin/index.js';
+import { initSurveyResults } from './pages/admin/survey-results.js';
 import { initSurveys } from './pages/admin/surveys.js';
 import { initUsers } from './pages/admin/users.js';
 import { initAssistant } from './pages/assistant.js';
@@ -81,6 +82,7 @@ initAdmin();
 initAssignments();
 initUsers();
 initSurveys();
+initSurveyResults();
 initSurveyModal();
 initSurveyPrompt();
 initAuth((user, isNew) => {

@@ -3,7 +3,7 @@ import { errorHTML, loadingHTML } from '../../tasks-ui.js';
 import { $, esc } from '../../utils.js';
 
 /** Kartu statistik; `valueHtml` dan `note` harus sudah di-escape oleh pemanggil. */
-const card = (label, valueHtml, note = '', icon = '▤', color = 'blue') =>
+export const card = (label, valueHtml, note = '', icon = '▤', color = 'blue') =>
   `<article class="stat-card"><div class="stat-top"><span>${esc(label)}</span><span class="stat-icon ${color}" aria-hidden="true">${icon}</span></div><strong>${valueHtml}</strong>${note ? `<small class="stat-note">${note}</small>` : ''}</article>`;
 
 /** Tab Ringkasan: angka dari GET /api/admin/stats. */
