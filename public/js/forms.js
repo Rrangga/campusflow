@@ -74,8 +74,15 @@ export function fieldValue(form, name) {
   return el && 'value' in el ? String(el.value).trim() : '';
 }
 
-/** Tombol mata [data-reveal] di dalam .control: tampilkan/sembunyikan password. */
+/** Tombol mata [data-reveal] (tampilkan password) + hapus tanda galat saat field diubah. */
 export function initPasswordToggles() {
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.getAttribute?.('aria-invalid') !== 'true') return;
+    el.removeAttribute('aria-invalid');
+    const slot = el.form?.querySelector(`[data-error-for="${CSS.escape(el.name)}"]`);
+    if (slot) slot.textContent = '';
+  });
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-reveal]');
     const input = btn?.parentElement.querySelector('input');

@@ -54,7 +54,10 @@ export function openMenu(anchor, items) {
       buttons[(i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n].focus();
     } else if (e.key === 'Tab') closeMenu();
   };
-  const onScroll = () => closeMenu();
+  // Tutup saat halaman bergulir, tapi abaikan event scroll tanpa perpindahan (mis. akibat fokus).
+  const onScroll = () => {
+    if (Math.abs(anchor.getBoundingClientRect().top - r.top) > 2) closeMenu();
+  };
   document.addEventListener('click', onClick, true);
   document.addEventListener('keydown', onKey, true);
   addEventListener('scroll', onScroll, { passive: true, capture: true });

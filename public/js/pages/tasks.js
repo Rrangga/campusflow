@@ -134,7 +134,7 @@ function renderCourseChips() {
   const courses = [...new Set([...(state.courses || []), ...[...known.values()].map((t) => t.course)])]
     .sort((a, b) => a.localeCompare(b, 'id'))
     .slice(0, 8);
-  $('#courseChips').innerHTML = courses
+  $('#taskCourseChips').innerHTML = courses
     .map(
       (c) =>
         `<button type="button" class="chip round" data-course="${esc(c)}" aria-pressed="${c.toLowerCase() === current}">${esc(c)}</button>`,
@@ -327,7 +327,7 @@ export function initTasks() {
   $('#taskForm').addEventListener('input', (e) => {
     if (e.target.name === 'course') renderCourseChips();
   });
-  $('#courseChips').addEventListener('click', (e) => {
+  $('#taskCourseChips').addEventListener('click', (e) => {
     const chip = e.target.closest('[data-course]');
     if (!chip) return;
     $('#taskCourse').value = chip.dataset.course;

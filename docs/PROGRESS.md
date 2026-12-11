@@ -256,7 +256,7 @@ Rincian di `docs/DEPLOYMENT.md`.
 - [x] **RD-04** `layout.css`: sidebar, topbar, bottom bar, FAB, grid
 - [x] **RD-05** Masuk/Daftar
 - [x] **RD-06** Beranda
-- [ ] **RD-07** Tugas
+- [x] **RD-07** Tugas
 - [ ] **RD-08** Kalender + Jadwal
 - [ ] **RD-09** Pengingat + Profil & Pengaturan
 - [ ] **RD-10** Asisten/Informasi, popup formulir, Admin
