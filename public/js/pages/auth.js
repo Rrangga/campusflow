@@ -15,15 +15,12 @@ let onAuthenticated = () => {};
 
 export function selectAuthTab(tab) {
   const isLogin = tab !== 'register';
-  $$('.auth-tab').forEach((b) => {
-    const selected = b.dataset.authTab === (isLogin ? 'login' : 'register');
-    b.classList.toggle('selected', selected);
-    b.setAttribute('aria-selected', String(selected));
-  });
-  $('#loginForm').classList.toggle('hidden', !isLogin);
-  $('#registerForm').classList.toggle('hidden', isLogin);
-  const form = isLogin ? $('#loginForm') : $('#registerForm');
-  form.querySelector('input')?.focus();
+  $$('[role=tab][data-auth-tab]').forEach((b) =>
+    b.setAttribute('aria-selected', String(b.dataset.authTab === (isLogin ? 'login' : 'register'))),
+  );
+  $('#loginForm').hidden = !isLogin;
+  $('#registerForm').hidden = isLogin;
+  (isLogin ? $('#loginForm') : $('#registerForm')).querySelector('input')?.focus();
 }
 
 export function showAuthScreen(tab = 'login') {
@@ -33,9 +30,9 @@ export function showAuthScreen(tab = 'login') {
   $('#registerForm').reset();
   clearErrors($('#loginForm'));
   clearErrors($('#registerForm'));
-  const closed = state.meta && !state.meta.registrationOpen;
-  $('#registrationClosed').classList.toggle('hidden', !closed);
-  $('#registerForm button[type=submit]').disabled = Boolean(closed);
+  const closed = Boolean(state.meta && !state.meta.registrationOpen);
+  $('#registrationClosed').hidden = !closed;
+  $('#registerForm button[type=submit]').disabled = closed;
   selectAuthTab(tab);
 }
 

@@ -1,0 +1,18 @@
+/* Aturan khusus halaman (sekecil mungkin). */
+/* Masuk / Daftar */
+.auth{display:flex;min-height:100vh}
+.auth-art{display:none}
+.auth-main{flex:1;display:flex;justify-content:center;align-items:flex-start;padding:var(--s8) var(--s4) var(--s12)}
+.auth-card{display:flex;flex-direction:column;gap:var(--s6);width:100%;max-width:400px}
+.auth-card form{display:flex;flex-direction:column;gap:var(--s4)}
+.auth-card h1{margin-bottom:var(--s1)}
+@media (min-width:834px){
+.auth-art{position:relative;display:flex;flex-direction:column;justify-content:space-between;flex:0 0 45%;padding:var(--s12);overflow:hidden;background:var(--btn);color:var(--on-btn)}
+.auth-art .wordmark,.auth-art .wordmark .i{color:var(--on-btn)}
+.auth-art .display{max-width:13ch}
+.auth-sub{margin-top:var(--s3);font-size:17px;opacity:.85;max-width:32ch}
+.orbit{position:absolute;right:-30%;bottom:-8%;width:120%;fill:none;stroke:var(--on-btn);stroke-width:1.5;opacity:.12;pointer-events:none}
+.auth-main{align-items:center;padding:var(--s8)}
+.auth-card{padding:var(--s8);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
+.auth-mark{display:none}
+}

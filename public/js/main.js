@@ -1,4 +1,5 @@
 import { get, onUnauthorized, post } from './api.js';
+import { initPasswordToggles } from './forms.js';
 import { initModals } from './ui/overlay.js';
 import { initAssignments } from './pages/admin/assignments.js';
 import { initAdmin, renderAdmin } from './pages/admin/index.js';
@@ -55,6 +56,7 @@ onPage('settings', renderSettings);
 onPage('admin', renderAdmin);
 
 initModals();
+initPasswordToggles();
 initDashboard();
 initNotifications();
 initTasks();

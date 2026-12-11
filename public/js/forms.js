@@ -1,4 +1,5 @@
 import { ApiError } from './api.js';
+import { icon } from './ui/icon.js';
 import { toast } from './utils.js';
 
 let errorSeq = 0;
@@ -71,4 +72,18 @@ export function fillSemesterOptions(select) {
 export function fieldValue(form, name) {
   const el = form.elements.namedItem(name);
   return el && 'value' in el ? String(el.value).trim() : '';
+}
+
+/** Tombol mata [data-reveal] di dalam .control: tampilkan/sembunyikan password. */
+export function initPasswordToggles() {
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-reveal]');
+    const input = btn?.parentElement.querySelector('input');
+    if (!input) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', String(show));
+    btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+    btn.innerHTML = icon(show ? 'eye-off' : 'eye');
+  });
 }

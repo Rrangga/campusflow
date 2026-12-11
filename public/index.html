@@ -25,66 +25,41 @@
   <script type="module" src="/js/main.js"></script>
 </head>
 <body>
-  <div id="loginScreen" class="login-screen hidden">
-    <div class="login-art">
-      <div class="brand brand-light"><span class="brand-mark">✦</span><span>Campus<b>Flow</b></span></div>
-      <div class="login-message">
-        <span class="eyebrow">YOUR ACADEMIC COMPANION</span>
-        <h1>Semua urusan akademik,<br><em>lebih terarah.</em></h1>
-        <p>Satu tempat untuk mengelola tugas, jadwal, deadline, dan informasi kampus.</p>
-        <div class="login-orbit"><span>✧</span><div class="orbit-card">✦ &nbsp; Smart Deadline</div><div class="orbit-card second">◷ &nbsp; Kalender Akademik</div><div class="orbit-card third">⌁ &nbsp; Pengingat Deadline</div></div>
-      </div>
-      <div class="login-foot">CampusFlow · Asisten akademik mahasiswa</div>
-    </div>
-    <div class="login-panel">
-      <div class="login-box">
-        <div class="brand brand-dark"><span class="brand-mark" aria-hidden="true">✦</span><span>Campus<b>Flow</b></span></div>
-        <div class="auth-tabs" role="tablist" aria-label="Masuk atau daftar">
-          <button type="button" role="tab" id="tabLogin" class="auth-tab selected" data-auth-tab="login" aria-selected="true" aria-controls="loginForm">Masuk</button>
-          <button type="button" role="tab" id="tabRegister" class="auth-tab" data-auth-tab="register" aria-selected="false" aria-controls="registerForm">Daftar</button>
+  <div id="loginScreen" class="auth hidden">
+    <section class="auth-art">
+      <span class="wordmark"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#star4"/></svg>CampusFlow</span>
+      <div><p class="display">Tugas kuliah, rapi di satu tempat.</p><p class="auth-sub">Catat, urutkan, dan dapat pengingat sebelum deadline.</p></div>
+      <svg class="orbit" viewBox="0 0 640 420" aria-hidden="true"><ellipse cx="320" cy="210" rx="300" ry="130" transform="rotate(-18 320 210)"/></svg>
+    </section>
+    <main class="auth-main">
+      <div class="auth-card">
+        <span class="wordmark auth-mark"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#star4"/></svg>CampusFlow</span>
+        <div class="seg" role="tablist" aria-label="Masuk atau daftar">
+          <button type="button" role="tab" id="tabLogin" data-auth-tab="login" aria-selected="true" aria-controls="loginForm">Masuk</button>
+          <button type="button" role="tab" id="tabRegister" data-auth-tab="register" aria-selected="false" aria-controls="registerForm">Daftar</button>
         </div>
-        <form id="loginForm" class="auth-form" role="tabpanel" aria-labelledby="tabLogin" novalidate>
-          <span class="eyebrow">SELAMAT DATANG KEMBALI</span>
-          <h2>Masuk ke akunmu</h2>
-          <p class="muted">Masuk dengan email atau NIM yang sudah terdaftar.</p>
-          <label for="loginIdentifier">Email atau NIM</label>
-          <input id="loginIdentifier" name="identifier" autocomplete="username" required maxlength="254" placeholder="nama@kampus.ac.id atau NIM">
-          <small class="field-error" data-error-for="identifier"></small>
-          <label for="loginPassword">Password</label>
-          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="Password">
-          <small class="field-error" data-error-for="password"></small>
+        <form id="loginForm" role="tabpanel" aria-labelledby="tabLogin" novalidate>
+          <div><h1>Masuk ke akunmu</h1><p class="text-2">Pakai email atau NIM yang sudah terdaftar.</p></div>
+          <div class="field"><label for="loginIdentifier">Email atau NIM</label><input id="loginIdentifier" name="identifier" autocomplete="username" required maxlength="254" placeholder="nama@kampus.ac.id"><small class="field-error" data-error-for="identifier"></small></div>
+          <div class="field"><label for="loginPassword">Password</label><div class="control trail"><input id="loginPassword" name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="Password kamu"><button type="button" class="icon-btn" data-reveal aria-label="Tampilkan password" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#eye"/></svg></button></div><small class="field-error" data-error-for="password"></small></div>
           <div class="form-error" role="alert"></div>
-          <button class="btn primary full" type="submit"><span data-label>Masuk ke CampusFlow</span> <span aria-hidden="true">→</span></button>
-          <p class="login-note">Belum punya akun? <button type="button" class="link-button" data-auth-tab="register">Daftar sekarang</button></p>
+          <button class="btn primary full" type="submit"><span data-label>Masuk</span></button>
+          <p class="small text-2">Belum punya akun? <button type="button" class="link" data-auth-tab="register">Daftar sekarang</button></p>
         </form>
-        <form id="registerForm" class="auth-form hidden" role="tabpanel" aria-labelledby="tabRegister" novalidate>
-          <span class="eyebrow">BUAT AKUN MAHASISWA</span>
-          <h2>Daftar CampusFlow</h2>
-          <p class="muted">Gratis. Datamu hanya bisa dilihat olehmu sendiri.</p>
-          <p class="form-note hidden" id="registrationClosed" role="status">Pendaftaran akun baru sedang ditutup oleh pengelola.</p>
-          <label for="regName">Nama lengkap</label>
-          <input id="regName" name="name" autocomplete="name" required maxlength="100" placeholder="Nama lengkap">
-          <small class="field-error" data-error-for="name"></small>
-          <div class="form-row">
-            <div><label for="regNim">NIM</label><input id="regNim" name="nim" inputmode="numeric" pattern="[0-9]{6,20}" required maxlength="20" placeholder="Contoh: 1217050001"><small class="field-error" data-error-for="nim"></small></div>
-            <div><label for="regSemester">Semester <span class="optional">(opsional)</span></label><select id="regSemester" name="semester"><option value="">—</option></select><small class="field-error" data-error-for="semester"></small></div>
-          </div>
-          <label for="regEmail">Email</label>
-          <input id="regEmail" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="nama@kampus.ac.id">
-          <small class="field-error" data-error-for="email"></small>
-          <label for="regPassword">Password</label>
-          <input id="regPassword" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="Minimal 8 karakter">
-          <small class="field-error" data-error-for="password"></small>
-          <div class="form-row">
-            <div><label for="regStudyProgram">Program studi <span class="optional">(opsional)</span></label><input id="regStudyProgram" name="studyProgram" maxlength="100" placeholder="Contoh: Teknik Informatika"><small class="field-error" data-error-for="studyProgram"></small></div>
-            <div><label for="regClassGroup">Kelas <span class="optional">(opsional)</span></label><input id="regClassGroup" name="classGroup" maxlength="30" autocomplete="off" placeholder="Contoh: IF-5A"><small class="field-error" data-error-for="classGroup"></small></div>
-          </div>
+        <form id="registerForm" role="tabpanel" aria-labelledby="tabRegister" novalidate hidden>
+          <div><h1>Buat akun mahasiswa</h1><p class="text-2">Gratis. Datamu hanya bisa dilihat olehmu sendiri.</p></div>
+          <p class="alert note small" id="registrationClosed" role="status" hidden>Pendaftaran akun baru sedang ditutup oleh pengelola.</p>
+          <div class="field"><label for="regName">Nama lengkap</label><input id="regName" name="name" autocomplete="name" required maxlength="100" placeholder="Nama lengkap"><small class="field-error" data-error-for="name"></small></div>
+          <div class="form-row"><div class="field"><label for="regNim">NIM</label><input id="regNim" name="nim" inputmode="numeric" required maxlength="20" placeholder="1217050001"><small class="field-error" data-error-for="nim"></small></div><div class="field"><label for="regSemester">Semester <span class="opt">(opsional)</span></label><select id="regSemester" name="semester"><option value="">Pilih</option></select><small class="field-error" data-error-for="semester"></small></div></div>
+          <div class="field"><label for="regEmail">Email</label><input id="regEmail" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="nama@kampus.ac.id"><small class="field-error" data-error-for="email"></small></div>
+          <div class="field"><label for="regPassword">Password</label><div class="control trail"><input id="regPassword" name="password" type="password" autocomplete="new-password" required maxlength="128" minlength="8" placeholder="Minimal 8 karakter"><button type="button" class="icon-btn" data-reveal aria-label="Tampilkan password" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#eye"/></svg></button></div><small class="field-error" data-error-for="password"></small></div>
+          <div class="form-row"><div class="field"><label for="regStudyProgram">Program studi <span class="opt">(opsional)</span></label><input id="regStudyProgram" name="studyProgram" maxlength="100" placeholder="Teknik Informatika"><small class="field-error" data-error-for="studyProgram"></small></div><div class="field"><label for="regClassGroup">Kelas <span class="opt">(opsional)</span></label><input id="regClassGroup" name="classGroup" maxlength="30" autocomplete="off" placeholder="IF-5A"><small class="field-error" data-error-for="classGroup"></small></div></div>
           <div class="form-error" role="alert"></div>
-          <button class="btn primary full" type="submit"><span data-label>Buat akun</span> <span aria-hidden="true">→</span></button>
-          <p class="login-note">Sudah punya akun? <button type="button" class="link-button" data-auth-tab="login">Masuk</button></p>
+          <button class="btn primary full" type="submit"><span data-label>Buat akun</span></button>
+          <p class="small text-2">Sudah punya akun? <button type="button" class="link" data-auth-tab="login">Masuk</button></p>
         </form>
       </div>
-    </div>
+    </main>
   </div>
 
   <div id="app" class="app hidden">
