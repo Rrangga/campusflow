@@ -1,0 +1,52 @@
+/* Shell: HP (< 834) topbar + bottom bar + FAB; desktop (≥ 834) sidebar + topbar. */
+.app{min-height:100vh}
+.sidebar{display:none}
+.main{min-width:0}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:var(--s2);height:56px;padding:0 var(--s2) 0 var(--s4);background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-search,.top-me{display:none}
+.content{max-width:calc(var(--content) + 2 * var(--s4));margin:0 auto;padding:var(--s5) var(--s4) calc(96px + env(safe-area-inset-bottom))}
+.page{display:none}
+.page.active-page{display:block}
+.page-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s5)}
+.page-head p{color:var(--text-2)}
+.page-actions{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.section{margin-top:var(--s8)}
+.cols{display:grid;gap:var(--s8) var(--s6);align-items:start}
+.cols>*{min-width:0}
+.wordmark{display:flex;align-items:center;gap:var(--s2);font:700 18px var(--font-head);color:var(--text);text-decoration:none}
+.wordmark .i{color:var(--accent);width:18px;height:18px}
+.bottom-nav{position:fixed;inset:auto 0 0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s1);padding:6px var(--s2) calc(6px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+.bottom-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border-radius:var(--r);font-size:12px;color:var(--text-2);text-decoration:none}
+.bottom-item[aria-current=page]{background:var(--selected);color:var(--text);font-weight:600}
+.fab{position:fixed;z-index:25;right:var(--s4);bottom:calc(80px + env(safe-area-inset-bottom));display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--btn);color:var(--on-btn);box-shadow:var(--shadow-overlay)}
+.fab:hover{background:var(--btn-hover)}
+.fab .i{width:24px;height:24px}
+.side-nav{display:flex;flex-direction:column;gap:2px}
+.nav-item{display:flex;align-items:center;gap:var(--s3);height:var(--tap);padding:0 var(--s3);border-radius:var(--r);color:var(--text-2);font-weight:500;text-decoration:none}
+.nav-item:hover{background:var(--rose);color:var(--text)}
+.nav-item[aria-current=page]{background:var(--selected);color:var(--text);font-weight:600}
+.nav-item .count{margin-left:auto;font-size:12px;color:var(--meta);font-variant-numeric:tabular-nums}
+.side-label{margin:var(--s6) var(--s3) var(--s2);font-size:12px;font-weight:600;color:var(--meta)}
+.side-user{display:flex;align-items:center;gap:var(--s1);margin-top:auto;padding-top:var(--s4);border-top:1px solid var(--line)}
+.side-me{color:var(--text);text-decoration:none;display:flex;align-items:center;gap:var(--s3);flex:1;min-width:0;padding:var(--s2);border-radius:var(--r);text-align:left}
+.side-me:hover{background:var(--rose)}
+.side-me b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-me small{display:block;font-size:12px;color:var(--meta)}
+.notif-wrap{position:relative}
+.notif-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:40;width:360px;max-height:70vh;overflow:auto;padding:var(--s2);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-overlay)}
+.notif-panel .sec-head{padding:var(--s2) var(--s2) 0}
+body.has-modal{overflow:hidden}
+@media (min-width:600px){.content{padding-left:var(--s6);padding-right:var(--s6)}}
+@media (min-width:834px){
+.app{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr)}
+.sidebar{position:sticky;top:0;display:flex;flex-direction:column;height:100vh;padding:var(--s5) var(--s3);border-right:1px solid var(--line);overflow-y:auto}
+.sidebar .wordmark{padding:0 var(--s3) var(--s6)}
+.bottom-nav,.fab{display:none}
+.topbar{height:64px;gap:var(--s3);padding:0 var(--s6)}
+.top-search{display:block;width:min(320px,32vw)}
+.top-me{display:inline-grid}
+.content{padding:var(--s6) var(--s6) var(--s12)}
+.cols.main-side{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+}
+@media (min-width:1440px){.topbar{padding:0 var(--s8)}.content{padding:var(--s8) var(--s8) var(--s12)}}

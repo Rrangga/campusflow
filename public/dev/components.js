@@ -75,6 +75,19 @@ $('#inputs').innerHTML =
     }).join(''),
   ).join('');
 
+const NAV = [
+  ['house', 'Beranda'],
+  ['list', 'Tugas'],
+  ['calendar', 'Kalender'],
+  ['clock', 'Jadwal'],
+  ['bell', 'Pengingat'],
+  ['user', 'Profil'],
+];
+const bottom = NAV.filter((x) => x[1] !== 'Pengingat');
+$('#nav').innerHTML =
+  `<nav class="side-nav">${NAV.map(([i, l], n) => `<a href="#" class="nav-item"${n === 1 ? ' aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>` +
+  `<nav class="bottom-nav dev-bottom">${bottom.map(([i, l], n) => `<a href="#" class="bottom-item"${n === 0 ? ' aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
+
 const now = Date.now();
 const H = 3_600_000;
 const D = 24 * H;

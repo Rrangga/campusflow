@@ -13,11 +13,11 @@ import { initInformation, renderInformation } from './pages/information.js';
 import { initNotifications } from './pages/notifications.js';
 import { fillProfileForm, initProfile } from './pages/profile.js';
 import { initSettings, renderSettings } from './pages/settings.js';
-import { initTasks, refreshTaskCounts, renderTasks } from './pages/tasks.js';
+import { initTasks, openTaskModal, refreshTaskCounts, renderTasks } from './pages/tasks.js';
 import { syncSubscription } from './push.js';
 import { initSurveyModal } from './survey-form.js';
 import { initSurveyPrompt } from './survey-prompt.js';
-import { onPage, startRouter } from './router.js';
+import { navigate, onPage, startRouter } from './router.js';
 import { state } from './state.js';
 import { renderUser } from './user-ui.js';
 import { $, emit, on, toast } from './utils.js';
@@ -44,19 +44,6 @@ function signedOut(message) {
   showAuthScreen('login');
   if (message) toast(message);
 }
-
-// --- Tema (preferensi lokal) ---
-function applyTheme(dark) {
-  document.body.classList.toggle('dark', dark);
-  $('#themeToggle').textContent = dark ? '☀' : '☾';
-  $('#themeToggle').setAttribute('aria-label', dark ? 'Gunakan tema terang' : 'Gunakan tema gelap');
-}
-$('#themeToggle').addEventListener('click', () => {
-  const dark = !document.body.classList.contains('dark');
-  localStorage.setItem('cf_dark', String(dark));
-  applyTheme(dark);
-});
-applyTheme(localStorage.getItem('cf_dark') === 'true');
 
 // --- Halaman ---
 onPage('dashboard', renderDashboard);
@@ -104,7 +91,13 @@ async function logout() {
   signedOut('Kamu telah keluar.');
 }
 $('#logoutBtn').addEventListener('click', logout);
-$('#settingsLogoutBtn').addEventListener('click', logout);
+$('#settingsLogoutBtn')?.addEventListener('click', logout);
+$('#fab').addEventListener('click', () => openTaskModal());
+$('#topSearch').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const q = $('#topSearchInput').value.trim();
+  navigate('tasks', q ? { q } : undefined);
+});
 
 // --- Service worker (PWA + push) ---
 if ('serviceWorker' in navigator) {

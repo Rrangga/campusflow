@@ -8,9 +8,9 @@ export function renderUser(user) {
   const first = user.name.split(/\s+/)[0] || user.name;
   $$('[data-user-initials]').forEach((el) => (el.textContent = initials(user.name)));
   $$('[data-user-first]').forEach((el) => (el.textContent = first));
-  $('#welcomeName').textContent = first;
+  const welcome = $('#welcomeName');
+  if (welcome) welcome.textContent = first;
   $('#sideName').textContent = user.name;
-  $('#topName').textContent = first;
   $('#profileNameHeading').textContent = user.name;
   $('#profileSubtitle').textContent = user.studyProgram ? `Mahasiswa ${user.studyProgram}` : 'Mahasiswa';
   $('#profileNimText').textContent = dash(user.nim);

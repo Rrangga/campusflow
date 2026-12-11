@@ -19,7 +19,9 @@
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages.css">
   <script type="module" src="/js/main.js"></script>
 </head>
 <body>
@@ -86,37 +88,21 @@
   </div>
 
   <div id="app" class="app hidden">
-    <aside class="sidebar">
-      <a class="brand brand-dark" href="#" data-page="dashboard"><span class="brand-mark">✦</span><span>Campus<b>Flow</b></span></a>
-      <div class="workspace-label">MENU UTAMA</div>
-      <nav class="side-nav">
-        <button class="nav-link active" data-page="dashboard"><span>⌂</span> Beranda</button>
-        <button class="nav-link" data-page="assistant"><span>✧</span> Asisten</button>
-        <button class="nav-link" data-page="tasks"><span>▤</span> Tugas <span class="nav-count" id="taskNavCount"></span></button>
-        <button class="nav-link" data-page="calendar"><span>▦</span> Jadwal & Kalender</button>
-        <button class="nav-link" data-page="information"><span>▧</span> Informasi</button>
-        <button class="nav-link" data-page="profile"><span>♙</span> Profil</button>
-        <button class="nav-link" data-page="settings"><span>⚙</span> Pengaturan</button>
-        <button class="nav-link admin-only" data-page="admin" hidden><span>⛨</span> Admin</button>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="help-card"><div class="help-icon">✦</div><b>Butuh bantuan?</b><p>Tanyakan hal akademik kepada asisten.</p><button data-page="assistant">Mulai bertanya →</button></div>
-        <div class="mini-user"><div class="avatar" data-user-initials aria-hidden="true"></div><div><b id="sideName"></b><small id="sideRole">Mahasiswa</small></div><button id="logoutBtn" type="button" title="Keluar" aria-label="Keluar">↗</button></div>
-      </div>
+    <aside class="sidebar" aria-label="Navigasi samping">
+      <a class="wordmark" href="#dashboard" data-page="dashboard"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#star4"/></svg>CampusFlow</a>
+      <nav class="side-nav" aria-label="Menu utama"><a class="nav-item" href="#dashboard" data-page="dashboard"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#house"/></svg><span>Beranda</span></a><a class="nav-item" href="#tasks" data-page="tasks"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#list"/></svg><span>Tugas</span><span class="count" id="taskNavCount"></span></a><a class="nav-item" href="#calendar" data-page="calendar"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#calendar"/></svg><span>Kalender</span></a><a class="nav-item" href="#schedule" data-page="schedule"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#clock"/></svg><span>Jadwal</span></a><a class="nav-item" href="#notifications" data-page="notifications"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#bell"/></svg><span>Pengingat</span></a></nav>
+      <div class="admin-only" hidden><p class="side-label" id="adminNavLabel">Admin</p><nav class="side-nav" aria-labelledby="adminNavLabel"><a class="nav-item" href="#admin?tab=overview" data-admin-link="overview"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#shield"/></svg><span>Ringkasan</span></a><a class="nav-item" href="#admin?tab=assignments" data-admin-link="assignments"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#list"/></svg><span>Penugasan</span></a><a class="nav-item" href="#admin?tab=surveys" data-admin-link="surveys"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#pencil"/></svg><span>Formulir</span></a><a class="nav-item" href="#admin?tab=users" data-admin-link="users"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#user"/></svg><span>Pengguna</span></a></nav></div>
+      <div class="side-user"><a class="side-me" href="#profile" data-page="profile"><span class="avatar" data-user-initials aria-hidden="true"></span><span class="grow"><b id="sideName"></b><small id="sideRole">Mahasiswa</small></span></a><button id="logoutBtn" type="button" class="icon-btn" aria-label="Keluar"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#log-out"/></svg></button></div>
     </aside>
-
-    <main class="main">
+    <div class="main">
       <header class="topbar">
-        <div class="mobile-brand brand brand-dark"><span class="brand-mark">✦</span><span>Campus<b>Flow</b></span></div>
-        <div class="breadcrumb"><span>Workspace</span><b>/</b><strong id="pageTitle">Beranda</strong></div>
-        <div class="top-actions">
-          <button class="icon-btn theme-toggle" id="themeToggle" title="Ganti tema">☾</button>
-          <div class="notif-wrap"><button type="button" id="notifBtn" class="icon-btn notification-btn" aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false" aria-controls="notifPanel" title="Notifikasi"><span aria-hidden="true">♧</span><span id="notifBadge" class="notif-badge" hidden></span></button>
-          <div id="notifPanel" class="notif-panel" role="region" aria-labelledby="notifPanelTitle" hidden><div class="notif-head"><h2 id="notifPanelTitle">Notifikasi</h2><button type="button" id="notifReadAll" class="text-button">Tandai semua dibaca</button></div><div id="notifList" class="notif-list" aria-live="polite"></div><div class="notif-foot"><button type="button" class="text-button" data-page="settings" data-notif-close>Atur pengingat →</button></div></div></div>
-          <button type="button" class="top-user" data-page="profile" aria-label="Buka profil"><div class="avatar small-avatar" data-user-initials aria-hidden="true"></div><span id="topName"></span><span class="chevron" aria-hidden="true">⌄</span></button>
-        </div>
+        <h1 id="pageTitle">Beranda</h1>
+        <form class="top-search control lead" id="topSearch" role="search"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#search"/></svg><label for="topSearchInput" class="sr-only">Cari tugas</label><input id="topSearchInput" type="search" placeholder="Cari tugas" autocomplete="off" maxlength="100"></form>
+        <div class="notif-wrap"><button type="button" id="notifBtn" class="icon-btn" aria-label="Pengingat" aria-haspopup="true" aria-expanded="false" aria-controls="notifPanel"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#bell"/></svg><span id="notifBadge" class="badge" hidden></span></button>
+          <div id="notifPanel" class="notif-panel" role="region" aria-labelledby="notifPanelTitle" hidden><div class="sec-head"><h2 id="notifPanelTitle">Pengingat</h2><button type="button" id="notifReadAll" class="btn ghost sm">Tandai semua dibaca</button></div><div id="notifList" class="stack-sm" aria-live="polite"></div></div></div>
+        <a class="top-me" href="#profile" data-page="profile" aria-label="Buka profil"><span class="avatar" data-user-initials aria-hidden="true"></span></a>
       </header>
-
+      <main class="content" id="content">
       <section id="page-dashboard" class="page active-page">
         <div class="welcome-row">
           <div><span class="eyebrow">SELAMAT DATANG DI CAMPUSFLOW</span><h1><span id="greeting">Selamat datang</span>, <span id="welcomeName"></span>! <span class="wave" aria-hidden="true">✦</span></h1><p class="muted">Ini ringkasan aktivitas akademikmu hari ini.</p></div>
@@ -280,16 +266,11 @@
         <div id="adminTab-users" role="tabpanel" aria-labelledby="adminTabBtn-users" hidden><div id="adminUsers"></div></div>
       </section>
 
-      <footer class="footer">© 2026 CampusFlow <span>Asisten pengelolaan tugas dan jadwal akademik mahasiswa</span></footer>
-    </main>
-    <nav class="bottom-nav" aria-label="Navigasi utama">
-      <button type="button" class="bottom-link" data-page="dashboard"><span aria-hidden="true">⌂</span>Beranda</button>
-      <button type="button" class="bottom-link" data-page="tasks"><span aria-hidden="true">▤</span>Tugas</button>
-      <button type="button" class="bottom-link" data-page="calendar"><span aria-hidden="true">▦</span>Kalender</button>
-      <button type="button" class="bottom-link" data-page="assistant"><span aria-hidden="true">✧</span>Asisten</button>
-      <button type="button" class="bottom-link" data-page="profile"><span aria-hidden="true">♙</span>Profil</button>
-      <button type="button" class="bottom-link admin-only" data-page="admin" hidden><span aria-hidden="true">⛨</span>Admin</button>
-    </nav>
+      <section id="page-notifications" class="page"><div id="notifPage"></div></section>
+      </main>
+    </div>
+    <nav class="bottom-nav" aria-label="Navigasi utama"><a class="bottom-item" href="#dashboard" data-page="dashboard"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#house"/></svg><span>Beranda</span></a><a class="bottom-item" href="#tasks" data-page="tasks"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#list"/></svg><span>Tugas</span></a><a class="bottom-item" href="#calendar" data-page="calendar"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#calendar"/></svg><span>Kalender</span></a><a class="bottom-item" href="#schedule" data-page="schedule"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#clock"/></svg><span>Jadwal</span></a><a class="bottom-item" href="#profile" data-page="profile"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#user"/></svg><span>Profil</span></a></nav>
+    <button type="button" class="fab" id="fab" aria-label="Tambah tugas" hidden><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#plus"/></svg></button>
   </div>
 
   <div id="taskModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card"><div class="modal-heading"><div><span class="eyebrow">CATAT PEKERJAANMU</span><h2 id="taskModalTitle">Tambah Tugas</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div>

@@ -25,3 +25,5 @@
 input.sim-hover,textarea.sim-hover,select.sim-hover{border-color:var(--line-strong)}
 input.sim-active,textarea.sim-active,select.sim-active{background:var(--surface-2)}
 input.sim-focus,textarea.sim-focus,select.sim-focus{border-color:var(--accent)}
+.dev-nav{display:grid;grid-template-columns:260px minmax(0,420px);gap:var(--s8);align-items:start}
+.dev-bottom{position:static;border:1px solid var(--line);border-radius:var(--r-lg)}
