@@ -26,10 +26,13 @@ const CLASS_TAG = {
   done: ['Selesai', 't-done'],
 };
 
-export function schedRow(c) {
+/** Baris jadwal; `editable` → tombol yang membuka form kelas (halaman Jadwal). */
+export function schedRow(c, editable = false) {
   const tag = CLASS_TAG[c.state];
   const meta = [c.room, c.className, c.lecturer].filter(Boolean).join(' · ');
-  return `<div class="sched${c.state === 'ongoing' ? ' is-now' : ''}" data-color="${esc(c.color)}"><span class="sched-time">${esc(formatClock(c.startTime))}<small>${esc(formatClock(c.endTime))}</small></span><span class="sched-bar"></span><span><span class="sched-name">${esc(c.course)}</span>${meta ? `<span class="sched-meta">${esc(meta)}</span>` : ''}</span>${tag ? `<span class="pill ${tag[1]}">${tag[0]}</span>` : '<span></span>'}</div>`;
+  const el = editable ? 'button' : 'div';
+  const attrs = editable ? ` type="button" data-edit-class="${esc(c.id)}"` : '';
+  return `<${el}${attrs} class="sched${c.state === 'ongoing' ? ' is-now' : ''}" data-color="${esc(c.color)}"><span class="sched-time">${esc(formatClock(c.startTime))}<small>${esc(formatClock(c.endTime))}</small></span><span class="sched-bar"></span><span><span class="sched-name">${esc(c.course)}</span>${meta ? `<span class="sched-meta">${esc(meta)}</span>` : ''}</span>${tag ? `<span class="pill ${tag[1]}">${tag[0]}</span>` : '<span></span>'}</${el}>`;
 }
 
 /** Warna kelas lewat CSSOM (CSP melarang style inline). */

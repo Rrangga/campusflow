@@ -24,10 +24,6 @@ export function onPage(page, fn) {
 export function currentRoute() {
   const [rawPage, qs] = location.hash.slice(1).split('?');
   const params = new URLSearchParams(qs || '');
-  if (rawPage === 'schedule' && !$('#page-schedule')) {
-    params.set('tab', 'schedule');
-    return { page: 'calendar', params };
-  }
   return { page: rawPage in PAGES ? rawPage : 'dashboard', params };
 }
 

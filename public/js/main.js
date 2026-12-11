@@ -8,7 +8,8 @@ import { initSurveys } from './pages/admin/surveys.js';
 import { initUsers } from './pages/admin/users.js';
 import { initAssistant } from './pages/assistant.js';
 import { initAuth, showAuthScreen } from './pages/auth.js';
-import { initCalendar, loadSchedule, renderCalendar } from './pages/calendar.js';
+import { initCalendar, renderCalendar } from './pages/calendar.js';
+import { initSchedule, loadSchedule, renderSchedule } from './pages/schedule.js';
 import { initDashboard, renderDashboard, renderTodayClasses } from './pages/dashboard.js';
 import { initInformation, renderInformation } from './pages/information.js';
 import { initNotifications } from './pages/notifications.js';
@@ -25,7 +26,7 @@ import { $, emit, on, toast } from './utils.js';
 
 function renderAll() {
   refreshTaskCounts();
-  loadSchedule();
+  loadSchedule().catch(() => {});
 }
 
 function showApp() {
@@ -50,6 +51,7 @@ function signedOut(message) {
 onPage('dashboard', renderDashboard);
 onPage('tasks', renderTasks);
 onPage('calendar', renderCalendar);
+onPage('schedule', renderSchedule);
 onPage('information', renderInformation);
 onPage('profile', fillProfileForm);
 onPage('settings', renderSettings);
@@ -63,6 +65,7 @@ initTasks();
 on('tasks:changed', () => refreshTaskCounts());
 on('schedule:changed', () => renderTodayClasses());
 initCalendar();
+initSchedule();
 initInformation();
 initProfile();
 initAssistant();
