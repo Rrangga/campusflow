@@ -246,3 +246,41 @@ Rincian di `docs/DEPLOYMENT.md`.
 - **CSV:** `csv-stringify` (dependency baru, dicatat di DECISIONS), BOM + anti CSV-injection di helper bersama `src/lib/csv.ts`.
 - **Frontend:** halaman `#admin` (`public/js/pages/admin/*.js`, section `#page-admin` di `index.html`), menu Admin di sidebar & bottom-nav ber-`hidden` kecuali `role=admin`; router mengalihkan non-admin dari `#admin` ke Beranda; `public/js/survey-prompt.js` (popup) + modal formulir; field Kelas di daftar & profil; label "Dari Admin" di `tasks-ui.js`. Semua render data user lewat `esc()`/`textContent`, tanpa inline style/script (CSP).
 - **Test:** `tests/admin.test.ts`, `tests/assignments.test.ts`, `tests/surveys.test.ts`; `resetDb` ditambah tabel baru.
+
+## Sprint Redesign — Rekonstruksi UI/UX (`docs/REDESIGN.md`)
+
+- [x] **RD-00** Audit frontend + rencana pemetaan
+- [ ] **RD-01** Font self-host, `tokens.css`, `base.css`, `theme-init.js`
+- [ ] **RD-02** `sprite.svg` + `icon()`; ganti simbol unicode/emoji
+- [ ] **RD-03** `components.css` + `public/js/ui/*` + `public/dev/components.html`
+- [ ] **RD-04** `layout.css`: sidebar, topbar, bottom bar, FAB, grid
+- [ ] **RD-05** Masuk/Daftar
+- [ ] **RD-06** Beranda
+- [ ] **RD-07** Tugas
+- [ ] **RD-08** Kalender + Jadwal
+- [ ] **RD-09** Pengingat + Profil & Pengaturan
+- [ ] **RD-10** Asisten/Informasi, popup formulir, Admin
+- [ ] **RD-11** Bersih-bersih, budget, Lighthouse, CSP, kontras
+- [ ] **RD-12** QA visual (screenshot 390/1440, terang/gelap)
+
+### Rencana RD-00 (audit → pemetaan)
+
+**Audit frontend lama (2026-12-11)**
+- CSS: satu file `public/css/style.css` 70,7 KB (+ `offline.css` 1,5 KB). Gaya lama memakai gradient, glow, kartu stat berwarna, banner chatbot, dan bayangan di kartu biasa, semuanya dilarang §1.3.
+- Font: DM Sans 400–800 + Plus Jakarta Sans 600–800, total 8 file / 108 KB. Diganti Inter variable (48 KB) + Plus Jakarta Sans 600/700 (24 KB), total 72 KB.
+- Ikon: simbol unicode/emoji tersebar di `index.html` dan JS (✦ ▤ ◷ ♙ ☾ ⌂ ▦ ♧ ⛨ ↗ ✎ × ↻ ⇩ ➤ 👋 🎉 dll.). Diganti satu sprite Lucide.
+- `index.html` 48,8 KB: semua halaman dan modal statis. Struktur halaman berbasis `section.page` + hash router (`router.js`), sudah baik dan dipertahankan.
+- JS: 33 modul ES. Pola yang dipertahankan: `api.js`, `forms.js` (error per field), `router.js`, `state.js`, `utils.js` (waktu/tz, `esc`, bus event), `push.js`, `survey-form.js`/`survey-prompt.js`, modul per halaman di `pages/` dan `pages/admin/`.
+- Tidak ada inline script/style; lebar dinamis di-set lewat `el.style` dari JS (aman untuk CSP).
+
+**Pemetaan**
+- **CSS** → `tokens.css` (§2 persis), `base.css`, `components.css`, `layout.css`, `pages.css`. `style.css` dihapus di akhir migrasi (RD-11). Target total ≤ 35 KB.
+- **Tema** → `public/js/theme-init.js` (skrip klasik sinkron di `<head>`, `cf_theme` = `light|dark|system`). Toggle lama `cf_dark` dimigrasi sekali.
+- **Komponen JS** → `public/js/ui/`: `icon.js` (`icon(name)`), `overlay.js` (pengganti `modal.js`: modal/drawer/sheet, focus trap, Esc), `confirm.js`, `task-row.js` (pengganti `tasks-ui.js`: `taskRow()`, `pill()`, `deadline` info), `feedback.js` (empty/skeleton/error), `menu.js` (dropdown ellipsis). `toast()` tetap di `utils.js` (dipakai di banyak modul).
+- **Navigasi** (§5.1): sidebar Beranda, Tugas, Kalender, Jadwal, Pengingat (+ grup Admin); bottom bar Beranda, Tugas, Kalender, Jadwal, Profil. Rute: `#dashboard`, `#tasks`, `#calendar`, `#schedule` (kini halaman sendiri, bukan tab), `#notifications` (halaman penuh di HP; dropdown dari lonceng di desktop), `#profile` (gabungan Profil & Pengaturan; `#settings` dialihkan ke sini), `#assistant`, `#information` (dibuka dari Profil → Lainnya), `#admin`.
+- **Agenda** (dulu tab sendiri di Kalender) → panel hari terpilih + daftar agenda mendatang di halaman Kalender, dengan aksi ubah/hapus lewat menu.
+- **Beranda** → salam + tanggal, Fokus hari ini (dari `/tasks/summary.focus`), kartu stat + ring (`summary`), Jadwal hari ini (`/schedule/today`), Deadline minggu ini (`/tasks?status=active`, dikelompokkan per hari), banner pengingat. Panel pengumuman, akses cepat, dan banner asisten dihapus.
+- **Tugas** → filter segmented Aktif/Terlambat/Selesai/Semua (memakai `status=active|overdue|done|all` yang sudah ada di API), grup Terlambat/Hari ini/Besok/Minggu ini/Nanti, urutan di sisi klien, form di drawer/sheet, detail di drawer/sheet.
+- **Dev** → `public/dev/components.html` dilayani hanya bila `DEV_ENDPOINTS=true` (penjaga kecil di `app.ts` + test).
+- **API** tidak diubah.
+- **Lingkungan uji**: DB dari stack dev terpisah (`-p campusflow-dev`), server di host (`tsx`) dengan `DEV_ENDPOINTS=true`. Playwright & Lighthouse dijalankan dari image Docker `mcr.microsoft.com/playwright` (`--network host`), bukan dependency proyek.
