@@ -16,3 +16,18 @@
 .auth-card{padding:var(--s8);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
 .auth-mark{display:none}
 }
+/* Beranda */
+.dash{display:flex;flex-direction:column;gap:var(--s8)}
+.dash-col{display:contents}
+#dFocus{order:1}#dStats{order:2}#dSched{order:3}#dWeek{order:4}#dashboardBanners{order:5}
+.dash .stats{display:grid;grid-template-columns:1fr 1fr}
+.dash .stat:nth-child(odd){padding-left:0;border-left:0}
+.progress{display:flex;align-items:center;gap:var(--s4);margin-top:var(--s5);padding-top:var(--s5);border-top:1px solid var(--line)}
+.progress p{margin-bottom:var(--s2);font-size:13px;color:var(--text-2)}
+#todayClasses{padding:var(--s2)}
+#todayClasses>.empty{padding:var(--s3)}
+@media (min-width:834px){.dash{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--s8);align-items:start}.dash-col{display:flex;flex-direction:column;gap:var(--s8)}}
+/* Tugas */
+.tasks-tools{display:grid;grid-template-columns:1fr;gap:var(--s3);margin-bottom:var(--s3)}
+#taskFilters{margin-bottom:var(--s2)}
+@media (min-width:600px){.tasks-tools{grid-template-columns:1fr 220px auto}}

@@ -1,181 +1,151 @@
-import { ApiError, get } from '../api.js';
-import { navigate } from '../router.js';
+import { get } from '../api.js';
 import { state } from '../state.js';
-import { emptyHTML, errorHTML } from '../ui/feedback.js';
+import { actionBtn, emptyHTML, errorHTML, loadingHTML } from '../ui/feedback.js';
 import { taskRow } from '../ui/task-row.js';
-import { $, deadlineInfo, esc, formatClock, formatLongDate, greeting, on } from '../utils.js';
+import {
+  $,
+  addDays,
+  dateKey,
+  esc,
+  formatClock,
+  formatLongDate,
+  greeting,
+  on,
+  shortDateKey,
+} from '../utils.js';
 import { initBanners, renderBanners } from './banners.js';
-import { renderDashboardNews } from './information.js';
-import { openTaskModal, refreshTaskCounts } from './tasks.js';
+import { handleTaskAction, openTaskModal, refreshTaskCounts, rememberTasks } from './tasks.js';
 
 const tz = () => state.user?.timezone || 'Asia/Jakarta';
+const ADD = actionBtn('Tambah tugas', 'data-add-task');
 
-const CLASS_STATE = {
-  done: ['Selesai', 'class-done'],
-  ongoing: ['Berlangsung', 'ongoing'],
-  next: ['Berikutnya', 'next'],
-  later: ['Nanti', 'later'],
+/** Tag state kelas hari ini (REDESIGN §4.7). */
+const CLASS_TAG = {
+  ongoing: ['Berlangsung', 't-safe'],
+  next: ['Berikutnya', 't-info'],
+  done: ['Selesai', 't-done'],
 };
+
+export function schedRow(c) {
+  const tag = CLASS_TAG[c.state];
+  const meta = [c.room, c.className, c.lecturer].filter(Boolean).join(' · ');
+  return `<div class="sched${c.state === 'ongoing' ? ' is-now' : ''}" data-color="${esc(c.color)}"><span class="sched-time">${esc(formatClock(c.startTime))}<small>${esc(formatClock(c.endTime))}</small></span><span class="sched-bar"></span><span><span class="sched-name">${esc(c.course)}</span>${meta ? `<span class="sched-meta">${esc(meta)}</span>` : ''}</span>${tag ? `<span class="pill ${tag[1]}">${tag[0]}</span>` : '<span></span>'}</div>`;
+}
+
+/** Warna kelas lewat CSSOM (CSP melarang style inline). */
+export function applyColors(root) {
+  root.querySelectorAll('[data-color]').forEach((el) => el.style.setProperty('--c', el.dataset.color));
+}
 
 function renderHeader() {
   const now = new Date();
-  $('#greeting').textContent = greeting(now, tz());
+  const first = state.user?.name?.split(/\s+/)[0] ?? '';
+  $('#greeting').textContent = first ? `${greeting(now, tz())}, ${first}` : greeting(now, tz());
   $('#todayDate').textContent = formatLongDate(now, tz());
-  const sem = state.user?.semester;
-  $('#semesterChip').textContent = sem ? `Semester ${sem}` : 'Mahasiswa';
 }
 
-function renderStats(s) {
+function renderStats(s, dueToday) {
   const active = s.todo + s.doing;
-  $('#statTasks').textContent = String(active);
-  $('#statTasksSub').textContent = s.overdue
-    ? `${s.overdue} terlambat`
-    : active
-      ? 'Tugas belum selesai'
-      : 'Belum ada tugas aktif';
-  if (s.nextDeadline) {
-    $('#statDeadline').textContent = deadlineInfo(s.nextDeadline, new Date(), tz())[0];
-    $('#statDeadlineSub').textContent = s.nextDeadline.course;
-  } else {
-    $('#statDeadline').textContent = '—';
-    $('#statDeadlineSub').textContent = 'Tidak ada deadline mendatang';
-  }
-}
-
-function renderFocus(s) {
-  const box = $('#focusList');
-  if (!s.focus.length) {
-    box.innerHTML = emptyHTML('Belum ada tugas aktif. Tambahkan tugas untuk melihat prioritasmu hari ini.');
-    return;
-  }
-  box.innerHTML = s.focus
-    .map(
-      (f, i) => `<button type="button" class="focus-item" data-focus-task="${esc(f.task.id)}">
-        <span class="focus-rank" aria-hidden="true">${i + 1}</span>
-        <span class="focus-copy"><b>${esc(f.task.title)}</b><small>${esc(f.reasons.join(' · '))}</small></span>
-        <span class="focus-score" title="Skor urgensi" aria-label="Skor urgensi ${f.score}">${f.score}</span>
-      </button>`,
-    )
-    .join('');
-}
-
-function renderProgress(s) {
   const { completed, total } = s.weekly;
   const pct = total ? Math.round((completed / total) * 100) : 0;
-  $('#progressDone').textContent = String(completed);
-  $('#progressTotal').textContent = `/${total}`;
-  $('#progressBar').style.width = `${pct}%`;
-  $('#progressTrack').setAttribute('aria-valuenow', String(pct));
-  $('#progressPct').textContent = total ? `${pct}% progres` : 'Belum ada tugas dalam 7 hari terakhir';
-  $('#progressMsg').textContent = !total
-    ? ''
-    : pct >= 80
-      ? 'Luar biasa!'
-      : pct >= 50
-        ? 'Terus semangat!'
-        : completed
-          ? 'Ayo selesaikan satu lagi!'
-          : 'Mulai dari tugas terdekat.';
+  const stat = (n, label, cls = '') =>
+    `<div class="stat"><b class="${cls}">${n}</b><span>${label}</span></div>`;
+  $('#statsBody').innerHTML =
+    `<div class="stats">${stat(active, 'Tugas aktif')}${stat(dueToday, 'Jatuh tempo hari ini', 'v-accent')}${stat(s.overdue, 'Terlambat', s.overdue ? 'v-late' : '')}${stat(completed, 'Selesai minggu ini', 'v-safe')}</div>
+<div class="progress"><div class="ring" role="img" aria-label="${pct}% tugas 7 hari terakhir selesai"><svg viewBox="0 0 72 72"><circle class="track" cx="36" cy="36" r="30"/><circle class="val" cx="36" cy="36" r="30" pathLength="100" stroke-dasharray="${pct} 100"/></svg><b>${pct}%</b></div><div class="grow"><p>${total ? `${completed} dari ${total} selesai` : 'Belum ada tugas dalam 7 hari terakhir'}</p><div class="bar"><i></i></div></div></div>`;
+  $('#statsBody .bar i').style.width = `${pct}%`;
 }
 
-async function renderTaskList() {
+function renderFocus(s, hasTasks) {
+  const box = $('#focusList');
+  if (!hasTasks) {
+    box.innerHTML = `<div class="card">${emptyHTML('Belum ada tugas', 'Catat satu dulu, sisanya biar CampusFlow yang ingat.', ADD)}</div>`;
+    return;
+  }
+  box.innerHTML = s.focus.length
+    ? s.focus.map((f) => taskRow(f.task, { tz: tz(), why: f.reasons.join(' · ') })).join('')
+    : `<div class="card">${emptyHTML('Semua beres', 'Tidak ada tugas aktif. Nikmati waktumu, atau catat tugas baru.', ADD)}</div>`;
+}
+
+/** Deadline 7 hari ke depan, dikelompokkan per hari. */
+function renderWeek(tasks) {
+  const today = dateKey(new Date(), tz());
+  const end = addDays(today, 6);
+  const groups = new Map();
+  for (const t of tasks) {
+    const key = dateKey(t.dueAt, tz());
+    if (key < today || key > end) continue;
+    groups.set(key, [...(groups.get(key) ?? []), t]);
+  }
+  const label = (k) => (k === today ? 'Hari ini' : k === addDays(today, 1) ? 'Besok' : shortDateKey(k));
+  $('#weekList').innerHTML = groups.size
+    ? [...groups]
+        .map(
+          ([k, list]) =>
+            `<h3 class="group-label">${esc(label(k))}</h3>${list.map((t) => taskRow(t, { tz: tz() })).join('')}`,
+        )
+        .join('')
+    : '<p class="muted small">Tidak ada deadline dalam 7 hari ke depan.</p>';
+}
+
+async function renderTasksBlock() {
   try {
-    const { tasks } = await get('/tasks?status=active');
-    $('#dashboardTasks').innerHTML =
-      tasks
-        .slice(0, 3)
-        .map((t) => taskRow(t, { tz: tz() }))
-        .join('') ||
-      emptyHTML('Belum ada tugas aktif. Klik "Tambah tugas baru" di Akses Cepat untuk mulai mencatat.');
+    const [s, { tasks }] = await Promise.all([
+      refreshTaskCounts({ throwOnError: true }),
+      get('/tasks?status=active'),
+    ]);
+    rememberTasks(tasks);
+    const today = dateKey(new Date(), tz());
+    const dueToday = tasks.filter((t) => dateKey(t.dueAt, tz()) === today).length;
+    const hasTasks = s.total > 0;
+    $('#dStats').hidden = !hasTasks;
+    $('#dWeek').hidden = !hasTasks;
+    renderFocus(s, hasTasks);
+    if (!hasTasks) return;
+    renderStats(s, dueToday);
+    renderWeek(tasks);
   } catch (err) {
-    $('#dashboardTasks').innerHTML = errorHTML(err.message);
+    $('#dStats').hidden = true;
+    $('#dWeek').hidden = true;
+    $('#focusList').innerHTML = errorHTML(err.message, 'Tugas belum bisa dimuat');
   }
 }
 
-/** Jadwal kuliah hari ini (API jadwal tersedia sejak Sprint 3). */
+/** Jadwal kuliah hari ini. */
 export async function renderTodayClasses() {
-  const list = $('#todayClasses');
+  const box = $('#todayClasses');
   try {
-    const { date, classes } = await get('/schedule/today');
-    state.todayClasses = classes;
-    const next = classes.find((c) => c.state === 'next' || c.state === 'ongoing');
-    $('#statClasses').textContent = String(classes.length);
-    $('#statClassesSub').textContent = classes.length
-      ? next
-        ? `${next.state === 'ongoing' ? 'Berlangsung' : 'Selanjutnya'} pukul ${formatClock(next.startTime)}`
-        : 'Semua kelas hari ini selesai'
-      : 'Tidak ada kelas';
-    $('#todayClassesInfo').textContent =
-      `${formatLongDate(`${date}T12:00:00Z`, 'UTC')} · ${classes.length} kelas terjadwal`;
-    list.innerHTML = classes.length
-      ? classes
-          .map((c) => {
-            const [label, cls] = CLASS_STATE[c.state] ?? CLASS_STATE.later;
-            const sub = [c.className, c.room].filter(Boolean).join(' · ');
-            return `<article class="class-card"><div class="class-time">${esc(formatClock(c.startTime))}<small>${esc(formatClock(c.endTime))}</small></div><div class="class-color" data-color="${esc(c.color)}"></div><div class="class-info"><b>${esc(c.course)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${c.lecturer ? `<small>${esc(c.lecturer)}</small>` : ''}</div><span class="class-status ${cls}">${label}</span></article>`;
-          })
-          .join('')
-      : emptyHTML('Tidak ada kelas hari ini. Atur jadwal kuliah mingguanmu di halaman Jadwal & Kalender.');
-    list.querySelectorAll('[data-color]').forEach((el) => el.style.setProperty('--c', el.dataset.color));
+    const { classes } = await get('/schedule/today');
+    box.innerHTML = classes.length
+      ? classes.map(schedRow).join('')
+      : emptyHTML(
+          'Tidak ada kelas hari ini',
+          'Atur jadwal mingguanmu agar muncul di sini.',
+          '<a class="btn secondary" href="#schedule">Atur jadwal</a>',
+        );
+    applyColors(box);
   } catch (err) {
-    $('#statClasses').textContent = '—';
-    $('#statClassesSub').textContent = 'Jadwal belum tersedia';
-    $('#todayClassesInfo').textContent = '';
-    list.innerHTML =
-      err instanceof ApiError && err.status === 404
-        ? emptyHTML('Jadwal kuliah belum diatur.')
-        : errorHTML(err.message || 'Gagal memuat jadwal.');
-  }
-}
-
-/** Kartu "Notifikasi belum dibaca" (angka dari lonceng / API). */
-function showUnread(n) {
-  $('#statUnread').textContent = String(n);
-  $('#statUnreadSub').textContent = n ? 'Buka lonceng untuk melihat' : 'Semua sudah dibaca';
-}
-
-async function renderUnread() {
-  try {
-    const { unreadCount } = await get('/notifications?limit=1');
-    showUnread(unreadCount);
-  } catch {
-    $('#statUnread').textContent = '—';
-    $('#statUnreadSub').textContent = 'Pengingat deadline';
+    box.innerHTML = errorHTML(err.message, 'Jadwal belum bisa dimuat');
   }
 }
 
 export async function renderDashboard() {
   renderHeader();
-  renderDashboardNews();
+  for (const id of ['#focusList', '#statsBody', '#todayClasses']) $(id).innerHTML = loadingHTML();
+  $('#weekList').innerHTML = '';
   renderBanners();
-  const [s] = await Promise.all([
-    refreshTaskCounts(),
-    renderTaskList(),
-    renderTodayClasses(),
-    renderUnread(),
-  ]);
-  if (s) {
-    renderStats(s);
-    renderFocus(s);
-    renderProgress(s);
-  } else {
-    $('#focusList').innerHTML = errorHTML('Gagal memuat ringkasan tugas.');
-  }
+  await Promise.all([renderTasksBlock(), renderTodayClasses()]);
 }
 
 export function initDashboard() {
   initBanners();
-  on('notifications:unread', showUnread);
-  $('#quickAddTask').addEventListener('click', () => {
-    navigate('tasks');
-    openTaskModal();
+  const page = $('#page-dashboard');
+  page.addEventListener('click', (e) => {
+    if (e.target.closest('[data-add-task]')) return openTaskModal();
+    if (e.target.closest('[data-retry]')) return renderDashboard();
+    handleTaskAction(e);
   });
-  $('#focusList').addEventListener('click', (e) => {
-    const item = e.target.closest('[data-focus-task]');
-    if (item) navigate('tasks', { focus: item.dataset.focusTask });
-    if (e.target.closest('[data-retry]')) renderDashboard();
-  });
-  $('#dashboardTasks').addEventListener('click', (e) => {
-    if (e.target.closest('[data-retry]')) renderDashboard();
+  on('tasks:changed', () => {
+    if (page.classList.contains('active-page')) renderTasksBlock();
   });
 }

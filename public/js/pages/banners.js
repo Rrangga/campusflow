@@ -10,12 +10,13 @@ let installEvent = null;
 
 const dismissed = (key) => localStorage.getItem(key) === '1';
 
-function banner({ id, icon, title, text, primary, onPrimary, dismissKey }) {
+function banner({ id, title, text, primary, onPrimary, dismissKey }) {
   const el = document.createElement('section');
-  el.className = 'cta-banner';
+  el.className = 'alert note';
   el.id = id;
   el.setAttribute('aria-label', title);
-  el.innerHTML = `<span class="cta-icon" aria-hidden="true">${icon}</span><div class="cta-copy"><b></b><p></p></div><div class="cta-actions"><button type="button" class="btn primary" data-cta-primary></button><button type="button" class="text-button" data-cta-dismiss>Nanti saja</button></div>`;
+  el.innerHTML =
+    '<div><b></b><p></p></div><div class="row"><button type="button" class="btn primary" data-cta-primary></button><button type="button" class="btn ghost" data-cta-dismiss>Nanti</button></div>';
   el.querySelector('b').textContent = title;
   el.querySelector('p').textContent = text;
   el.querySelector('[data-cta-primary]').textContent = primary;
@@ -45,8 +46,7 @@ export async function renderBanners() {
     box.append(
       banner({
         id: 'pushBanner',
-        icon: '♧',
-        title: 'Aktifkan pengingat deadline',
+        title: 'Aktifkan pengingat deadline di perangkat ini',
         text:
           push === 'ios'
             ? 'Di iPhone/iPad, tambahkan CampusFlow ke Layar Utama dulu agar pengingat bisa dikirim.'
@@ -54,7 +54,7 @@ export async function renderBanners() {
         primary: push === 'ios' ? 'Lihat caranya' : 'Aktifkan',
         dismissKey: PUSH_KEY,
         onPrimary: async (el) => {
-          if (push === 'ios') return navigate('settings');
+          if (push === 'ios') return navigate('profile');
           const btn = el.querySelector('[data-cta-primary]');
           btn.disabled = true;
           try {
@@ -73,7 +73,6 @@ export async function renderBanners() {
     box.append(
       banner({
         id: 'installBanner',
-        icon: '✦',
         title: 'Pasang CampusFlow',
         text: 'Buka lebih cepat dari layar utama atau desktop, seperti aplikasi biasa.',
         primary: 'Pasang',

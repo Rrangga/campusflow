@@ -255,7 +255,7 @@ Rincian di `docs/DEPLOYMENT.md`.
 - [x] **RD-03** `components.css` + `public/js/ui/*` + `public/dev/components.html`
 - [x] **RD-04** `layout.css`: sidebar, topbar, bottom bar, FAB, grid
 - [x] **RD-05** Masuk/Daftar
-- [ ] **RD-06** Beranda
+- [x] **RD-06** Beranda
 - [ ] **RD-07** Tugas
 - [ ] **RD-08** Kalender + Jadwal
 - [ ] **RD-09** Pengingat + Profil & Pengaturan

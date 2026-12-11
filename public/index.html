@@ -78,35 +78,17 @@
         <a class="top-me" href="#profile" data-page="profile" aria-label="Buka profil"><span class="avatar" data-user-initials aria-hidden="true"></span></a>
       </header>
       <main class="content" id="content">
-      <section id="page-dashboard" class="page active-page">
-        <div class="welcome-row">
-          <div><span class="eyebrow">SELAMAT DATANG DI CAMPUSFLOW</span><h1><span id="greeting">Selamat datang</span>, <span id="welcomeName"></span>! <span class="wave" aria-hidden="true">✦</span></h1><p class="muted">Ini ringkasan aktivitas akademikmu hari ini.</p></div>
-          <div class="date-chip"><span aria-hidden="true">◷</span><div><b id="todayDate"></b><small id="semesterChip"></small></div></div>
-        </div>
-        <div class="stats-grid">
-          <article class="stat-card"><div class="stat-top"><span>Total tugas aktif</span><span class="stat-icon blue" aria-hidden="true">▤</span></div><strong id="statTasks">–</strong><small id="statTasksSub"><i class="dot blue-dot"></i> Tugas belum selesai</small></article>
-          <article class="stat-card"><div class="stat-top"><span>Deadline terdekat</span><span class="stat-icon orange" aria-hidden="true">◷</span></div><strong id="statDeadline">–</strong><small id="statDeadlineSub"></small></article>
-          <article class="stat-card"><div class="stat-top"><span>Jadwal hari ini</span><span class="stat-icon teal" aria-hidden="true">▦</span></div><strong id="statClasses">–</strong><small id="statClassesSub"></small></article>
-          <article class="stat-card"><div class="stat-top"><span>Notifikasi belum dibaca</span><span class="stat-icon purple" aria-hidden="true">♧</span></div><strong id="statUnread">–</strong><small id="statUnreadSub">Pengingat deadline</small></article>
-        </div>
-
-        <div id="dashboardBanners"></div>
-
-        <div class="dashboard-grid">
-          <div class="main-column">
-            <section class="ai-banner">
-              <div class="ai-glow" aria-hidden="true">✦</div><div class="ai-banner-copy"><span class="eyebrow">ASISTEN BERBASIS ATURAN</span><h2>Halo! Ada yang bisa dibantu?</h2><p>Tanyakan deadline, tugas minggu ini, atau jadwal kuliahmu.</p><div class="quick-prompts"><button type="button" data-prompt="Apa deadline tugas terdekat saya?">Deadline terdekat</button><button type="button" data-prompt="Tugas apa saja minggu ini?">Tugas minggu ini</button><button type="button" data-prompt="Apa jadwal kuliah hari ini?">Jadwal hari ini</button></div></div><button type="button" class="ai-open" data-page="assistant">Buka Asisten ↗</button>
-            </section>
-            <div class="section-heading"><div><h2>Smart Deadline &amp; Tugas</h2><p class="muted">Tugas aktif dengan deadline terdekat.</p></div><button type="button" class="text-button" data-page="tasks">Lihat semua →</button></div>
-            <div id="dashboardTasks" class="task-list"></div>
-            <div class="section-heading schedule-heading"><div><h2>Jadwal Kuliah Hari Ini</h2><p class="muted" id="todayClassesInfo"></p></div><button type="button" class="text-button" data-page="calendar">Lihat jadwal →</button></div>
-            <div class="class-list" id="todayClasses"></div>
+      <section id="page-dashboard" class="page">
+        <div class="page-head"><div><p class="display" id="greeting">Selamat datang</p><p id="todayDate"></p></div><button type="button" class="btn primary desk-only" data-add-task><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#plus"/></svg><span>Tambah tugas</span></button></div>
+        <div class="dash">
+          <div class="dash-col">
+            <section id="dFocus" aria-labelledby="focusHeading"><div class="sec-head"><h2 id="focusHeading"><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#star4"/></svg>Fokus hari ini</h2><a class="btn ghost sm" href="#tasks">Lihat semua</a></div><div id="focusList"></div></section>
+            <section id="dWeek" aria-labelledby="weekHeading"><div class="sec-head"><h2 id="weekHeading">Deadline minggu ini</h2></div><div id="weekList"></div></section>
+            <div id="dashboardBanners" class="stack"></div>
           </div>
-          <div class="right-column">
-            <section class="panel focus-panel" aria-labelledby="focusHeading"><div class="panel-heading"><h3 id="focusHeading">Fokus Hari Ini</h3><span class="soft-tag">Skor urgensi</span></div><div id="focusList"></div></section>
-            <section class="panel progress-panel" aria-labelledby="progressHeading"><div class="panel-heading"><h3 id="progressHeading">Produktivitas Belajar</h3><span class="soft-tag">7 hari terakhir</span></div><div id="progressBody"><div class="progress-number"><b id="progressDone">–</b><span id="progressTotal"></span><small>tugas selesai</small></div><div class="progress-track" role="progressbar" aria-labelledby="progressHeading" aria-valuemin="0" aria-valuemax="100" id="progressTrack"><i id="progressBar"></i></div><div class="progress-foot"><span id="progressPct"></span><b id="progressMsg"></b></div></div></section>
-            <section class="panel announcement-panel"><div class="panel-heading"><h3>Pengumuman Terbaru</h3><button type="button" class="text-button" data-page="information">Lihat semua</button></div><div id="dashboardNews"></div></section>
-            <section class="panel shortcut-panel"><div class="panel-heading"><h3>Akses Cepat</h3></div><button type="button" id="quickAddTask"><span class="shortcut-icon" aria-hidden="true">▤</span><span><b>Tambah tugas baru</b><small>Catat pekerjaan akademik</small></span><strong aria-hidden="true">→</strong></button><button type="button" data-page="calendar"><span class="shortcut-icon" aria-hidden="true">▦</span><span><b>Jadwal &amp; kalender</b><small>Kelas, ujian, dan deadline</small></span><strong aria-hidden="true">→</strong></button><button type="button" data-page="profile"><span class="shortcut-icon" aria-hidden="true">♙</span><span><b>Profil mahasiswa</b><small>Kelola data diri</small></span><strong aria-hidden="true">→</strong></button></section>
+          <div class="dash-col">
+            <section id="dStats" class="card" aria-labelledby="statsHeading"><h2 id="statsHeading" class="sr-only">Ringkasan tugas</h2><div id="statsBody"></div></section>
+            <section id="dSched" aria-labelledby="schedHeading"><div class="sec-head"><h2 id="schedHeading">Jadwal hari ini</h2><a class="btn ghost sm" href="#schedule">Lihat jadwal</a></div><div id="todayClasses" class="card flush"></div></section>
           </div>
         </div>
       </section>
@@ -123,9 +105,13 @@
       </section>
 
       <section id="page-tasks" class="page">
-        <div class="page-intro page-title-row"><div><span class="eyebrow">ATUR PRIORITASMU</span><h1>Manajemen Tugas</h1><p class="muted">Catat dan pantau semua pekerjaan akademik dalam satu tempat.</p></div><button id="addTaskBtn" type="button" class="btn primary">＋ Tambah Tugas</button></div>
-        <div class="task-summary stats-grid compact-stats"><article class="stat-card"><span>Total tugas</span><strong id="allTaskCount">–</strong></article><article class="stat-card"><span>Belum dikerjakan</span><strong id="todoCount">–</strong></article><article class="stat-card"><span>Sedang dikerjakan</span><strong id="doingCount">–</strong></article><article class="stat-card"><span>Selesai</span><strong id="doneCount">–</strong></article></div>
-        <div class="panel tasks-panel"><div class="toolbar"><div class="filter-tabs" role="group" aria-label="Filter status tugas"><button type="button" class="filter-tab selected" data-filter="all" aria-pressed="true">Semua</button><button type="button" class="filter-tab" data-filter="todo" aria-pressed="false">Belum</button><button type="button" class="filter-tab" data-filter="doing" aria-pressed="false">Proses</button><button type="button" class="filter-tab" data-filter="done" aria-pressed="false">Selesai</button><button type="button" class="filter-tab" data-filter="overdue" aria-pressed="false">Terlambat <span class="tab-count" id="overdueCount"></span></button></div><label class="visually-hidden" for="taskSearch">Cari tugas</label><input id="taskSearch" type="search" class="search-input" placeholder="⌕ Cari judul atau mata kuliah..." autocomplete="off" maxlength="100"></div><div id="allTasks" class="task-list full-task-list" aria-live="polite"></div></div>
+        <div class="tasks-tools">
+          <div class="control lead"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#search"/></svg><label for="taskSearch" class="sr-only">Cari tugas</label><input id="taskSearch" type="search" placeholder="Cari judul atau mata kuliah" autocomplete="off" maxlength="100"></div>
+          <label for="taskSort" class="sr-only">Urutkan</label><select id="taskSort"><option value="due">Urut: tenggat terdekat</option><option value="priority">Urut: prioritas</option><option value="course">Urut: mata kuliah</option></select>
+          <button type="button" class="btn primary desk-only" data-add-task><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#plus"/></svg><span>Tambah tugas</span></button>
+        </div>
+        <div class="seg" role="group" aria-label="Filter tugas" id="taskFilters"><button type="button" data-filter="active" aria-pressed="true">Aktif <span class="count" id="cnt-active"></span></button><button type="button" data-filter="overdue" aria-pressed="false">Terlambat <span class="count" id="cnt-overdue"></span></button><button type="button" data-filter="done" aria-pressed="false">Selesai <span class="count" id="cnt-done"></span></button><button type="button" data-filter="all" aria-pressed="false">Semua <span class="count" id="cnt-all"></span></button></div>
+        <div id="allTasks" aria-live="polite"></div>
       </section>
 
       <section id="page-calendar" class="page">
@@ -248,19 +234,22 @@
     <button type="button" class="fab" id="fab" aria-label="Tambah tugas" hidden><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#plus"/></svg></button>
   </div>
 
-  <div id="taskModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card"><div class="modal-heading"><div><span class="eyebrow">CATAT PEKERJAANMU</span><h2 id="taskModalTitle">Tambah Tugas</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div>
+  <div id="taskModal" class="modal drawer hidden" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card">
+    <div class="modal-head"><h2 id="taskModalTitle">Tambah tugas</h2><button type="button" class="icon-btn" data-close-modal aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#x"/></svg></button></div>
     <form id="taskForm" novalidate>
       <input type="hidden" name="id">
-      <label for="taskTitle">Nama tugas</label><input id="taskTitle" name="title" required maxlength="120" placeholder="Contoh: Makalah Kecerdasan Buatan"><small class="field-error" data-error-for="title"></small>
-      <label for="taskCourse">Mata kuliah</label><input id="taskCourse" name="course" required maxlength="80" placeholder="Nama mata kuliah" list="courseSuggestions"><datalist id="courseSuggestions"></datalist><small class="field-error" data-error-for="course"></small>
-      <label for="taskDescription">Deskripsi <span class="optional">(opsional)</span></label><textarea id="taskDescription" name="description" rows="3" maxlength="1000" placeholder="Detail tugas"></textarea><small class="field-error" data-error-for="description"></small>
-      <div class="form-row"><div><label for="taskDate">Tanggal deadline</label><input id="taskDate" name="date" type="date" required></div><div><label for="taskTime">Jam deadline</label><input id="taskTime" name="time" type="time" required value="23:59"></div></div>
-      <small class="field-error" data-error-for="dueAt"></small>
-      <div class="form-row"><div><label for="taskPriority">Prioritas</label><select id="taskPriority" name="priority"><option value="low">Rendah</option><option value="medium" selected>Sedang</option><option value="high">Tinggi</option></select><small class="field-error" data-error-for="priority"></small></div>
-      <div><label for="taskStatus">Status</label><select id="taskStatus" name="status"><option value="todo">Belum dikerjakan</option><option value="doing">Sedang dikerjakan</option><option value="done">Selesai</option></select><small class="field-error" data-error-for="status"></small></div></div>
+      <div class="field"><label for="taskTitle">Nama tugas</label><input id="taskTitle" name="title" required maxlength="120" placeholder="Misalnya, laporan praktikum"><small class="field-error" data-error-for="title"></small></div>
+      <div class="field"><label for="taskCourse">Mata kuliah</label><input id="taskCourse" name="course" required maxlength="80" placeholder="Nama mata kuliah" autocomplete="off"> <div class="choices" id="courseChips" aria-label="Saran mata kuliah"></div><small class="field-error" data-error-for="course"></small></div>
+      <div class="form-row"><div class="field"><label for="taskDate">Tanggal tenggat</label><div class="control trail"><input id="taskDate" name="date" type="date" required><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#calendar"/></svg></div><small class="field-error" data-error-for="dueAt"></small></div><div class="field"><label for="taskTime">Pukul</label><div class="control trail"><input id="taskTime" name="time" type="time" required value="23:59"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#clock"/></svg></div><small class="field-error" data-error-for="time"></small></div></div>
+      <fieldset class="field"><legend class="label">Prioritas</legend><div class="seg"><label><input type="radio" name="priority" value="low">Rendah</label><label><input type="radio" name="priority" value="medium" checked>Sedang</label><label><input type="radio" name="priority" value="high">Tinggi</label></div><small class="field-error" data-error-for="priority"></small></fieldset>
+      <div class="field"><label for="taskStatus">Status</label><select id="taskStatus" name="status"><option value="todo">Belum dikerjakan</option><option value="doing">Sedang dikerjakan</option><option value="done">Selesai</option></select><small class="field-error" data-error-for="status"></small></div>
+      <div class="field"><label for="taskDescription">Catatan <span class="opt">(opsional)</span></label><textarea id="taskDescription" name="description" rows="4" maxlength="1000" placeholder="Tambahkan catatan"></textarea><small class="field-error" data-error-for="description"></small></div>
       <div class="form-error" role="alert"></div>
-      <div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="submit" class="btn primary"><span data-label>Simpan Tugas</span></button></div>
+      <div class="modal-foot"><button type="button" class="btn secondary" data-close-modal>Batal</button><button type="submit" class="btn primary"><span data-label>Simpan tugas</span></button></div>
     </form></div></div>
+  <div id="taskDetail" class="modal drawer hidden" role="dialog" aria-modal="true" aria-labelledby="taskDetailTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card">
+    <div class="modal-head"><h2 id="taskDetailTitle">Detail tugas</h2><button type="button" class="icon-btn" data-close-modal aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#x"/></svg></button></div>
+    <div class="modal-body" id="taskDetailBody"></div></div></div>
   <div id="classModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="classModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card"><div class="modal-heading"><div><span class="eyebrow">JADWAL MINGGUAN</span><h2 id="classModalTitle">Tambah Jadwal Kuliah</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div>
     <form id="classForm" novalidate><input type="hidden" name="id">
       <label for="classCourse">Mata kuliah</label><input id="classCourse" name="course" required maxlength="80" placeholder="Contoh: Basis Data" list="courseSuggestions"><small class="field-error" data-error-for="course"></small>
