@@ -12,6 +12,7 @@ import {
   thisDeviceId,
 } from '../push.js';
 import { state } from '../state.js';
+import { emptyHTML, errorHTML } from '../ui/feedback.js';
 import { $, $$, emit, esc, formatDateTime, toast } from '../utils.js';
 
 let onAccountDeleted = () => {};
@@ -20,6 +21,12 @@ export function initSettings({ accountDeleted }) {
   onAccountDeleted = accountDeleted;
   initNotifSettings();
   initCalendarFeed();
+  $('#themeSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-theme-set]');
+    if (!b) return;
+    window.cfTheme.set(b.dataset.themeSet);
+    renderTheme();
+  });
 
   const pwForm = $('#passwordForm');
   pwForm.addEventListener('submit', async (e) => {
@@ -97,8 +104,17 @@ function deviceName(ua) {
   return os ? `${browser} di ${os}` : browser;
 }
 
+const PUSH_PILL = {
+  on: ['Aktif', 't-safe'],
+  off: ['Nonaktif', 't-done'],
+  warn: ['Perlu tindakan', 't-today'],
+};
+
 function setPushStatus(kind, text, sub = '') {
-  $('#pushDot').className = `push-dot ${kind}`;
+  const pill = $('#pushPill');
+  pill.hidden = false;
+  pill.className = `pill ${PUSH_PILL[kind][1]}`;
+  pill.textContent = PUSH_PILL[kind][0];
   $('#pushStatus').textContent = text;
   $('#pushStatusSub').textContent = sub;
 }
@@ -107,6 +123,7 @@ async function renderPushState() {
   ['#pushEnable', '#pushDisable', '#pushTest', '#pushIosGuide', '#pushDeniedGuide'].forEach(
     (sel) => ($(sel).hidden = true),
   );
+  $('.set-actions').hidden = true;
   const support = pushSupport();
   if (support === 'ios-install') {
     setPushStatus(
@@ -139,9 +156,11 @@ async function renderPushState() {
     setPushStatus('on', 'Aktif di perangkat ini', 'Pengingat deadline akan muncul sebagai notifikasi.');
     $('#pushDisable').hidden = false;
     $('#pushTest').hidden = false;
+    $('.set-actions').hidden = false;
   } else {
     setPushStatus('off', 'Belum aktif di perangkat ini', 'Aktifkan agar tidak ketinggalan deadline.');
     $('#pushEnable').hidden = false;
+    $('.set-actions').hidden = false;
   }
   emit('push:changed', !!sub);
 }
@@ -159,18 +178,21 @@ async function renderDevices() {
   try {
     const { subscriptions } = await get('/push/subscriptions');
     if (!subscriptions.length) {
-      box.innerHTML = '<p class="muted push-none">Belum ada perangkat yang menerima notifikasi.</p>';
+      box.innerHTML = emptyHTML(
+        'Belum ada perangkat',
+        'Aktifkan pengingat di perangkat ini untuk mulai menerima notifikasi.',
+      );
       return;
     }
     const mine = thisDeviceId();
     box.innerHTML = subscriptions
       .map(
         (d) =>
-          `<div class="push-device-row"><div><b>${esc(deviceName(d.userAgent))}</b>${d.id === mine ? ' <span class="soft-tag">Perangkat ini</span>' : ''}<small>Didaftarkan ${esc(formatDateTime(d.createdAt))}${d.lastSuccessAt ? ` · terakhir terkirim ${esc(formatDateTime(d.lastSuccessAt))}` : ''}</small></div><button type="button" class="text-button danger" data-remove-device="${esc(d.id)}" aria-label="${esc(`Hapus ${deviceName(d.userAgent)}`)}">Hapus</button></div>`,
+          `<div class="set-row"><span><b>${esc(deviceName(d.userAgent))}${d.id === mine ? ' <span class="pill t-accent">Perangkat ini</span>' : ''}</b><small>Didaftarkan ${esc(formatDateTime(d.createdAt))}${d.lastSuccessAt ? ` · terakhir terkirim ${esc(formatDateTime(d.lastSuccessAt))}` : ''}</small></span><button type="button" class="btn ghost sm" data-remove-device="${esc(d.id)}" aria-label="${esc(`Hapus ${deviceName(d.userAgent)}`)}">Hapus</button></div>`,
       )
       .join('');
   } catch (err) {
-    box.innerHTML = `<p class="muted">${esc(err.message || 'Gagal memuat perangkat.')}</p>`;
+    box.innerHTML = errorHTML(err.message || 'Gagal memuat perangkat.');
   }
 }
 
@@ -312,9 +334,15 @@ function initCalendarFeed() {
   });
 }
 
-/** Dipanggil setiap halaman Pengaturan dibuka. */
+function renderTheme() {
+  const cur = window.cfTheme.get();
+  $$('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === cur)));
+}
+
+/** Dipanggil setiap halaman Profil dibuka (bagian pengaturan). */
 export function renderSettings() {
   clearErrors($('#passwordForm'));
+  renderTheme();
   refreshNotifSection();
   renderFeed();
 }

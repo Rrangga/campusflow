@@ -1,7 +1,5 @@
 import { $, $$, initials } from './utils.js';
 
-const dash = (v) => (v === null || v === undefined || v === '' ? '—' : String(v));
-
 /** Tampilkan data user di seluruh UI (selalu lewat textContent). */
 export function renderUser(user) {
   if (!user) return;
@@ -11,17 +9,12 @@ export function renderUser(user) {
   const welcome = $('#welcomeName');
   if (welcome) welcome.textContent = first;
   $('#sideName').textContent = user.name;
-  $('#profileNameHeading').textContent = user.name;
-  $('#profileSubtitle').textContent = user.studyProgram ? `Mahasiswa ${user.studyProgram}` : 'Mahasiswa';
-  $('#profileNimText').textContent = dash(user.nim);
-  $('#profileStudyText').textContent = dash(user.studyProgram);
-  $('#profileFacultyText').textContent = dash(user.faculty);
-  $('#profileUniversityText').textContent = dash(user.university);
-  $('#profileSemesterText').textContent = user.semester ? `Semester ${user.semester}` : '—';
-  $('#profileClassText').textContent = dash(user.classGroup);
+  $('#profileName').textContent = user.name;
+  $('#profileSub').textContent = [user.email, user.nim && `NIM ${user.nim}`, user.classGroup]
+    .filter(Boolean)
+    .join(' · ');
   const admin = user.role === 'admin';
   $('#sideRole').textContent = admin ? 'Admin' : 'Mahasiswa';
-  $('#profileRoleTag').textContent = admin ? 'Admin' : 'Mahasiswa Aktif';
+  $('#profileRole').textContent = admin ? 'Admin' : 'Mahasiswa';
   $$('.admin-only').forEach((el) => (el.hidden = !admin));
-  $('#profileEmailText').textContent = dash(user.email);
 }

@@ -1,6 +1,7 @@
 import { get, post } from '../api.js';
 import { state } from '../state.js';
 import { emptyHTML, errorHTML, loadingHTML } from '../ui/feedback.js';
+import { navigate } from '../router.js';
 import { $, emit, esc, on, toast } from '../utils.js';
 
 const POLL_MS = 60_000;
@@ -16,14 +17,13 @@ function ago(iso) {
   return `${Math.floor(s / 86400)} hari lalu`;
 }
 
-const KIND_ICON = { reminder_24h: '◷', reminder_3h: '⏰', daily_digest: '☀', test: '✦' };
-
 function setUnread(n) {
   const badge = $('#notifBadge');
   badge.hidden = n === 0;
   badge.textContent = n > 99 ? '99+' : String(n);
   $('#notifBtn').setAttribute('aria-label', n ? `Notifikasi, ${n} belum dibaca` : 'Notifikasi');
   $('#notifReadAll').disabled = n === 0;
+  $('#notifPageReadAll').disabled = n === 0;
   emit('notifications:unread', n);
 }
 
@@ -38,34 +38,40 @@ export async function refreshUnread() {
   }
 }
 
+const LISTS = ['#notifList', '#notifPageList'];
+
 function render() {
-  const list = $('#notifList');
-  if (!items.length) {
-    list.innerHTML = emptyHTML('Belum ada notifikasi. Pengingat deadline akan muncul di sini.');
-    return;
-  }
-  list.innerHTML = items
-    .map(
-      (n) =>
-        `<button type="button" class="notif-item${n.readAt ? '' : ' unread'}" data-notif="${esc(n.id)}"><span class="notif-icon" aria-hidden="true">${KIND_ICON[n.kind] ?? '•'}</span><span class="notif-text"><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}<small class="notif-time">${esc(ago(n.createdAt))}${n.readAt ? '' : ' <span class="visually-hidden">(belum dibaca)</span>'}</small></span></button>`,
-    )
-    .join('');
+  const html = items.length
+    ? items
+        .map(
+          (n) =>
+            `<button type="button" class="notif${n.readAt ? '' : ' unread'}" data-notif="${esc(n.id)}"><span><b>${esc(n.title)}</b>${n.body ? `<span>${esc(n.body)}</span>` : ''}<small>${esc(ago(n.createdAt))}${n.readAt ? '' : ' <span class="sr-only">(belum dibaca)</span>'}</small></span></button>`,
+        )
+        .join('')
+    : emptyHTML('Belum ada pengingat', 'Pengingat deadline akan muncul di sini.');
+  LISTS.forEach((sel) => ($(sel).innerHTML = html));
 }
 
 async function loadList() {
-  const list = $('#notifList');
-  if (!items.length) list.innerHTML = loadingHTML('Memuat notifikasi…');
+  if (!items.length) LISTS.forEach((sel) => ($(sel).innerHTML = loadingHTML('Memuat notifikasi…')));
   try {
     const res = await get('/notifications?limit=20');
     items = res.items;
     setUnread(res.unreadCount);
     render();
   } catch (err) {
-    list.innerHTML = errorHTML(err.message || 'Gagal memuat notifikasi.');
+    LISTS.forEach((sel) => ($(sel).innerHTML = errorHTML(err.message || 'Gagal memuat notifikasi.')));
   }
 }
 
 const isOpen = () => !$('#notifPanel').hidden;
+const isMobile = () => !matchMedia('(min-width: 834px)').matches;
+
+/** Halaman Pengingat (mobile: tujuan lonceng; desktop: dari sidebar). */
+export function renderNotifPage() {
+  closePanel();
+  loadList();
+}
 
 function openPanel() {
   $('#notifPanel').hidden = false;
@@ -117,10 +123,11 @@ function stopPolling() {
 export function initNotifications() {
   $('#notifBtn').addEventListener('click', (e) => {
     e.stopPropagation();
-    if (isOpen()) closePanel();
+    if (isMobile()) navigate('notifications');
+    else if (isOpen()) closePanel();
     else openPanel();
   });
-  $('#notifReadAll').addEventListener('click', async () => {
+  const readAll = async () => {
     try {
       await post('/notifications/read-all');
       const now = new Date().toISOString();
@@ -130,8 +137,11 @@ export function initNotifications() {
     } catch (err) {
       toast(err.message || 'Gagal menandai notifikasi.');
     }
-  });
-  $('#notifList').addEventListener('click', (e) => {
+  };
+  $('#notifReadAll').addEventListener('click', readAll);
+  $('#notifPageReadAll').addEventListener('click', readAll);
+  const onPick = (e) => {
+    if (e.target.closest('[data-retry]')) return loadList();
     const btn = e.target.closest('[data-notif]');
     if (!btn) return;
     const n = items.find((x) => x.id === btn.dataset.notif);
@@ -139,7 +149,8 @@ export function initNotifications() {
     markRead(n.id);
     closePanel();
     openTarget(n.url);
-  });
+  };
+  LISTS.forEach((sel) => $(sel).addEventListener('click', onPick));
   $('#notifPanel').addEventListener('click', (e) => {
     if (e.target.closest('[data-notif-close]')) closePanel();
   });

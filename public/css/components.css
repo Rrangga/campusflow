@@ -62,10 +62,10 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 .choice input:checked{border-color:var(--accent);background:var(--accent)}
 .choice input[type=checkbox]:checked{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/12px no-repeat}
 .choice input:focus-visible{outline:0}
-.choice input.switch{width:28px;height:16px;border-radius:var(--r-pill);background:var(--line);border:0;position:relative}
-.choice input.switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--meta-strong);transition:transform var(--dur) var(--ease)}
-.choice input.switch:checked{background:var(--rose)}
-.choice input.switch:checked::after{transform:translateX(12px);background:var(--accent)}
+input.switch{appearance:none;cursor:pointer;width:28px;height:16px;border-radius:var(--r-pill);background:var(--line);border:0;position:relative}
+input.switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--meta-strong);transition:transform var(--dur) var(--ease)}
+input.switch:checked{background:var(--rose)}
+input.switch:checked::after{transform:translateX(12px);background:var(--accent)}
 .choices{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .seg{display:flex;padding:3px;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow-x:auto;scrollbar-width:none}
 .seg>*{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 var(--s3);border-radius:6px;font-size:14px;font-weight:600;color:var(--text-2);white-space:nowrap;cursor:pointer}
@@ -219,7 +219,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 .modal-card{max-width:520px;max-height:88vh;padding:var(--s6);border-radius:var(--r-lg)}
 .modal-card::before{display:none}
 .modal-card.wide{max-width:560px}
-.modal-card.small{max-width:440px}
+.modal-card.narrow{max-width:440px}
 .modal-foot .btn{flex:0 0 auto}
 .modal.drawer{justify-content:flex-end;padding:0}
 .modal.drawer .modal-card{max-width:440px;height:100%;max-height:none;border-radius:0}

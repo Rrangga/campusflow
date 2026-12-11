@@ -8,7 +8,6 @@ export const PAGES = {
   schedule: 'Jadwal',
   notifications: 'Pengingat',
   profile: 'Profil',
-  settings: 'Pengaturan',
   assistant: 'Asisten',
   information: 'Informasi',
   admin: 'Admin',
@@ -24,6 +23,7 @@ export function onPage(page, fn) {
 export function currentRoute() {
   const [rawPage, qs] = location.hash.slice(1).split('?');
   const params = new URLSearchParams(qs || '');
+  if (rawPage === 'settings') return { page: 'profile', params }; // halaman lama digabung ke Profil
   return { page: rawPage in PAGES ? rawPage : 'dashboard', params };
 }
 

@@ -137,64 +137,52 @@
       </section>
 
       <section id="page-profile" class="page">
-        <div class="page-intro"><span class="eyebrow">AKUN MAHASISWA</span><h1>Profil Mahasiswa</h1><p class="muted">Kelola informasi diri dan preferensi akademikmu.</p></div>
-        <div class="profile-layout"><div class="panel profile-card"><div class="profile-cover"></div><div class="profile-avatar" data-user-initials aria-hidden="true"></div><h2 id="profileNameHeading"></h2><p class="muted" id="profileSubtitle">Mahasiswa</p><span class="soft-tag" id="profileRoleTag">Mahasiswa Aktif</span><div class="profile-details"><div><small>NIM</small><b id="profileNimText">—</b></div><div><small>Program Studi</small><b id="profileStudyText">—</b></div><div><small>Fakultas</small><b id="profileFacultyText">—</b></div><div><small>Universitas</small><b id="profileUniversityText">—</b></div><div><small>Semester</small><b id="profileSemesterText">—</b></div><div><small>Kelas</small><b id="profileClassText">—</b></div><div><small>Email</small><b id="profileEmailText">—</b></div></div></div>
-          <div class="panel edit-profile"><h3>Informasi Profil</h3><p class="muted">Perbarui data profilmu. Kolom bertanda opsional boleh dikosongkan.</p>
-            <form id="profileForm" novalidate>
-              <label for="profileName">Nama lengkap</label><input id="profileName" name="name" required maxlength="100" autocomplete="name"><small class="field-error" data-error-for="name"></small>
-              <div class="form-row"><div><label for="profileNim">NIM</label><input id="profileNim" name="nim" required inputmode="numeric" maxlength="20"><small class="field-error" data-error-for="nim"></small></div>
-              <div><label for="profileSemester">Semester <span class="optional">(opsional)</span></label><select id="profileSemester" name="semester"><option value="">—</option></select><small class="field-error" data-error-for="semester"></small></div></div>
-              <div class="form-row"><div><label for="profileStudy">Program studi <span class="optional">(opsional)</span></label><input id="profileStudy" name="studyProgram" maxlength="100"><small class="field-error" data-error-for="studyProgram"></small></div>
-              <div><label for="profileClassGroup">Kelas <span class="optional">(opsional)</span></label><input id="profileClassGroup" name="classGroup" maxlength="30" autocomplete="off" placeholder="Contoh: IF-5A"><small class="field-error" data-error-for="classGroup"></small></div></div>
-              <label for="profileFaculty">Fakultas <span class="optional">(opsional)</span></label><input id="profileFaculty" name="faculty" maxlength="100"><small class="field-error" data-error-for="faculty"></small>
-              <label for="profileUniversity">Universitas <span class="optional">(opsional)</span></label><input id="profileUniversity" name="university" maxlength="150"><small class="field-error" data-error-for="university"></small>
-              <span class="label-text">Mata kuliah yang diambil</span><div class="course-chips" id="courseChips"><span class="chip-empty">Belum ada — tambahkan jadwal kuliah di halaman Jadwal &amp; Kalender.</span></div>
-              <div class="form-error" role="alert"></div>
-              <button class="btn primary" type="submit"><span data-label>Simpan perubahan</span></button>
-            </form>
-            <div class="profile-links"><button type="button" class="text-button" data-page="settings">Pengaturan akun →</button><button type="button" class="text-button" data-page="information">Pusat informasi →</button></div>
-          </div></div>
-      </section>
+        <div class="settings stack">
+          <div class="card prof-head"><span class="avatar lg" data-user-initials aria-hidden="true"></span><div class="grow"><h2 id="profileName"></h2><p class="small text-2" id="profileSub"></p></div><span class="pill t-accent" id="profileRole">Mahasiswa</span></div>
 
-      <section id="page-settings" class="page">
-        <div class="page-intro"><span class="eyebrow">AKUN &amp; PRIVASI</span><h1>Pengaturan</h1><p class="muted">Atur pengingat deadline, keamanan akun, dan data pribadimu.</p></div>
-        <div class="settings-grid">
-          <section class="panel edit-profile notif-settings" id="notifSettings" aria-labelledby="notifHeading"><h2 id="notifHeading" class="h3">Notifikasi</h2><p class="muted">Pengingat deadline dikirim ke perangkat ini lewat Web Push, H-1 dan 3 jam sebelum deadline.</p>
-            <div class="push-device">
-              <div class="push-status"><span class="push-dot" id="pushDot" aria-hidden="true"></span><div><b id="pushStatus">Memeriksa dukungan notifikasi…</b><small id="pushStatusSub"></small></div></div>
-              <div class="push-actions"><button type="button" id="pushEnable" class="btn primary" hidden>Aktifkan di perangkat ini</button><button type="button" id="pushDisable" class="btn ghost" hidden>Matikan di perangkat ini</button><button type="button" id="pushTest" class="btn ghost" hidden>Kirim notifikasi uji</button></div>
-              <div class="push-guide" id="pushIosGuide" hidden><b>Pasang CampusFlow di iPhone/iPad dulu</b><ol><li>Buka situs ini di <b>Safari</b>.</li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambah ke Layar Utama</b>, lalu buka CampusFlow dari ikon di layar utama.</li><li>Kembali ke Pengaturan → Notifikasi dan ketuk <b>Aktifkan</b>.</li></ol><small>Web Push di iOS butuh iOS 16.4 atau lebih baru dan hanya bekerja dari aplikasi yang sudah ditambahkan ke Layar Utama.</small></div>
-              <div class="push-guide" id="pushDeniedGuide" hidden><b>Izin notifikasi diblokir</b><p>Buka pengaturan situs di browser (ikon gembok/info di sebelah alamat) → <b>Notifikasi</b> → <b>Izinkan</b>, lalu muat ulang halaman ini.</p></div>
-            </div>
-            <fieldset class="notif-prefs"><legend>Kirim pengingat</legend>
-              <label class="switch-row"><input type="checkbox" id="pref24h" data-pref="notify24h"><span><b>H-1 (24 jam sebelum)</b><small>"Deadline besok: …"</small></span></label>
-              <label class="switch-row"><input type="checkbox" id="pref3h" data-pref="notify3h"><span><b>3 jam sebelum</b><small>"3 jam lagi: …"</small></span></label>
-              <label class="switch-row"><input type="checkbox" id="prefDigest" data-pref="notifyDailyDigest"><span><b>Ringkasan pagi (07.00 WIB)</b><small>Tugas yang deadline hari ini dan besok</small></span></label>
-            </fieldset>
-            <h3 class="devices-heading">Perangkat terdaftar</h3><div id="pushDevices" class="push-devices"></div>
-          </section>
-          <section class="panel edit-profile cal-settings" aria-labelledby="calHeading"><h2 id="calHeading" class="h3">Kalender (.ics)</h2><p class="muted">Bawa deadline tugas yang belum selesai dan agendamu (6 bulan ke depan) ke Google Calendar, Apple Calendar, atau Outlook.</p>
-            <a class="btn ghost" id="icsDownload" href="/api/calendar/export.ics" download="campusflow.ics">⇩ Unduh file .ics</a>
-            <h3 class="devices-heading">URL feed pribadi</h3>
-            <p class="muted small-note" id="feedStatus">Feed belum aktif.</p>
-            <div class="feed-url" id="feedUrlBox" hidden><label for="feedUrl" class="visually-hidden">URL feed kalender</label><input id="feedUrl" readonly><button type="button" class="btn ghost" id="feedCopy">Salin</button></div>
-            <p class="muted small-note" id="feedHint" hidden>Simpan URL ini sekarang — demi keamanan URL hanya ditampilkan sekali. Siapa pun yang memegang URL ini bisa melihat deadline &amp; agendamu.</p>
-            <div class="push-actions"><button type="button" class="btn primary" id="feedCreate">Buat URL feed</button><button type="button" class="btn ghost" id="feedDisable" hidden>Nonaktifkan feed</button></div>
-          </section>
-          <section class="panel edit-profile" aria-labelledby="pwHeading"><h2 id="pwHeading" class="h3">Ganti password</h2><p class="muted">Setelah diganti, semua perangkat lain akan keluar otomatis.</p>
-            <form id="passwordForm" novalidate>
-              <label for="currentPassword">Password saat ini</label><input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required maxlength="128"><small class="field-error" data-error-for="currentPassword"></small>
-              <label for="newPassword">Password baru</label><input id="newPassword" name="newPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="Minimal 8 karakter"><small class="field-error" data-error-for="newPassword"></small>
+          <section aria-labelledby="hData"><h2 class="group-label" id="hData">Data diri</h2>
+            <form id="profileForm" class="card stack" novalidate>
+              <div class="field"><label for="profileNameInput">Nama lengkap</label><input id="profileNameInput" name="name" required maxlength="100" autocomplete="name"><small class="field-error" data-error-for="name"></small></div>
+              <div class="form-row"><div class="field"><label for="profileNim">NIM</label><input id="profileNim" name="nim" required inputmode="numeric" maxlength="20"><small class="field-error" data-error-for="nim"></small></div><div class="field"><label for="profileSemester">Semester <span class="opt">(opsional)</span></label><select id="profileSemester" name="semester"><option value="">Pilih semester</option></select><small class="field-error" data-error-for="semester"></small></div></div>
+              <div class="form-row"><div class="field"><label for="profileStudy">Program studi <span class="opt">(opsional)</span></label><input id="profileStudy" name="studyProgram" maxlength="100"><small class="field-error" data-error-for="studyProgram"></small></div><div class="field"><label for="profileClassGroup">Kelas <span class="opt">(opsional)</span></label><input id="profileClassGroup" name="classGroup" maxlength="30" autocomplete="off" placeholder="IF-5A"><small class="field-error" data-error-for="classGroup"></small></div></div>
+              <div class="form-row"><div class="field"><label for="profileFaculty">Fakultas <span class="opt">(opsional)</span></label><input id="profileFaculty" name="faculty" maxlength="100"><small class="field-error" data-error-for="faculty"></small></div><div class="field"><label for="profileUniversity">Universitas <span class="opt">(opsional)</span></label><input id="profileUniversity" name="university" maxlength="150"><small class="field-error" data-error-for="university"></small></div></div>
               <div class="form-error" role="alert"></div>
-              <button class="btn primary" type="submit"><span data-label>Simpan password</span></button>
+              <div><button class="btn primary" type="submit"><span data-label>Simpan perubahan</span></button></div>
+            </form></section>
+
+          <section aria-labelledby="hNotif" id="notifSettings"><h2 class="group-label" id="hNotif">Pengingat</h2>
+            <div class="card flush">
+              <div class="set-row"><span><b id="pushStatus">Memeriksa dukungan notifikasi…</b><small id="pushStatusSub"></small></span><span id="pushPill" class="pill" hidden></span></div>
+              <div class="set-row set-actions"><button type="button" id="pushEnable" class="btn primary sm" hidden>Aktifkan di perangkat ini</button><button type="button" id="pushTest" class="btn secondary sm" hidden>Kirim notifikasi uji</button><button type="button" id="pushDisable" class="btn ghost sm" hidden>Matikan di perangkat ini</button></div>
+              <div class="alert note set-guide" id="pushIosGuide" hidden><div><b>Pasang CampusFlow di iPhone atau iPad dulu</b><ol><li>Buka situs ini di Safari.</li><li>Ketuk tombol Bagikan (kotak dengan panah ke atas).</li><li>Pilih Tambah ke Layar Utama, lalu buka CampusFlow dari ikon itu.</li><li>Kembali ke Profil dan ketuk Aktifkan.</li></ol><small>Butuh iOS 16.4 atau lebih baru.</small></div></div>
+              <div class="alert note set-guide" id="pushDeniedGuide" hidden><div><b>Izin notifikasi diblokir</b><p>Buka pengaturan situs di browser (ikon gembok di sebelah alamat), pilih Notifikasi, Izinkan, lalu muat ulang halaman.</p></div></div>
+              <label class="set-row" for="pref24h"><span><b>H-1</b><small>24 jam sebelum deadline</small></span><input type="checkbox" class="switch" id="pref24h" data-pref="notify24h"></label>
+              <label class="set-row" for="pref3h"><span><b>3 jam sebelum</b><small>Pengingat terakhir sebelum deadline</small></span><input type="checkbox" class="switch" id="pref3h" data-pref="notify3h"></label>
+              <label class="set-row" for="prefDigest"><span><b>Ringkasan pagi 07.00</b><small>Tugas yang jatuh tempo hari ini dan besok</small></span><input type="checkbox" class="switch" id="prefDigest" data-pref="notifyDailyDigest"></label>
+            </div>
+            <h3 class="group-label">Perangkat terdaftar</h3><div id="pushDevices" class="card flush"></div></section>
+
+          <section aria-labelledby="hTheme"><h2 class="group-label" id="hTheme">Tampilan</h2>
+            <div class="seg" id="themeSeg" role="group" aria-labelledby="hTheme"><button type="button" data-theme-set="light" aria-pressed="false"><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#sun"/></svg>Terang</button><button type="button" data-theme-set="dark" aria-pressed="false"><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#moon"/></svg>Gelap</button><button type="button" data-theme-set="system" aria-pressed="false">Ikuti sistem</button></div></section>
+
+          <section aria-labelledby="hCal"><h2 class="group-label" id="hCal">Kalender (.ics)</h2>
+            <div class="card stack-sm"><p class="small text-2">Bawa deadline tugas yang belum selesai dan agendamu (6 bulan ke depan) ke Google Calendar, Apple Calendar, atau Outlook.</p>
+              <div class="row"><a class="btn secondary sm" id="icsDownload" href="/api/calendar/export.ics" download="campusflow.ics"><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#file-down"/></svg>Unduh file .ics</a><button type="button" class="btn secondary sm" id="feedCreate">Buat URL feed</button><button type="button" class="btn ghost sm" id="feedDisable" hidden>Nonaktifkan feed</button></div>
+              <p class="small text-2" id="feedStatus">Feed belum aktif.</p>
+              <div class="row" id="feedUrlBox" hidden><label for="feedUrl" class="sr-only">URL feed kalender</label><input id="feedUrl" class="grow" readonly><button type="button" class="btn secondary sm" id="feedCopy">Salin</button></div>
+              <p class="small text-2" id="feedHint" hidden>Simpan URL ini sekarang. Demi keamanan, URL hanya ditampilkan sekali dan siapa pun yang memegangnya bisa melihat deadline dan agendamu.</p></div></section>
+
+          <section aria-labelledby="hMore"><h2 class="group-label" id="hMore">Lainnya</h2>
+            <div class="card flush"><a class="set-row" href="#information"><span><b>Informasi</b><small>Panduan dan pertanyaan umum</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#chevron-right"/></svg></a><a class="set-row" href="#assistant"><span><b>Asisten</b><small>Tanya jawab singkat soal tugasmu</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#chevron-right"/></svg></a><button type="button" class="set-row" id="openSurveyBtn" hidden><span><b>Formulir responden</b><small>Bantu kami lewat survei singkat</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#chevron-right"/></svg></button></div></section>
+
+          <section aria-labelledby="hAcc" class="stack-sm"><h2 class="group-label" id="hAcc">Akun</h2>
+            <form id="passwordForm" class="card stack" novalidate><div><h3>Ganti password</h3><p class="small text-2">Setelah diganti, perangkat lain akan keluar otomatis.</p></div>
+              <div class="form-row"><div class="field"><label for="currentPassword">Password saat ini</label><input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required maxlength="128"><small class="field-error" data-error-for="currentPassword"></small></div><div class="field"><label for="newPassword">Password baru</label><input id="newPassword" name="newPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="Minimal 8 karakter"><small class="field-error" data-error-for="newPassword"></small></div></div>
+              <div class="form-error" role="alert"></div>
+              <div><button class="btn secondary" type="submit"><span data-label>Simpan password</span></button></div>
             </form>
-          </section>
-          <section class="panel edit-profile" aria-labelledby="sessionHeading"><h2 id="sessionHeading" class="h3">Sesi</h2><p class="muted">Keluar dari CampusFlow di perangkat ini.</p>
-            <button type="button" class="btn ghost" id="settingsLogoutBtn">Keluar dari perangkat ini</button>
-          </section>
-          <section class="panel edit-profile danger-zone" aria-labelledby="delHeading"><h2 id="delHeading" class="h3">Hapus akun</h2><p class="muted">Menghapus akun beserta seluruh tugas, jadwal, agenda, dan notifikasimu secara permanen. Tindakan ini tidak bisa dibatalkan.</p>
-            <button type="button" class="btn danger" id="deleteAccountBtn">Hapus akun saya</button>
-          </section>
+            <div class="card flush"><button type="button" class="set-row" id="settingsLogoutBtn"><span><b>Keluar</b><small>Keluar dari CampusFlow di perangkat ini</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#log-out"/></svg></button></div>
+            <div class="card stack-sm"><h3>Hapus akun</h3><p class="small text-2">Menghapus akun beserta seluruh tugas, jadwal, agenda, dan notifikasimu secara permanen. Tindakan ini tidak bisa dibatalkan.</p><div><button type="button" class="btn danger" id="deleteAccountBtn">Hapus akun saya</button></div></div></section>
         </div>
       </section>
 
@@ -217,7 +205,10 @@
         <div id="adminTab-users" role="tabpanel" aria-labelledby="adminTabBtn-users" hidden><div id="adminUsers"></div></div>
       </section>
 
-      <section id="page-notifications" class="page"><div id="notifPage"></div></section>
+      <section id="page-notifications" class="page">
+        <div class="page-head"><p class="text-2">Pengingat deadline dan pemberitahuan terbaru.</p><button type="button" id="notifPageReadAll" class="btn secondary sm">Tandai semua dibaca</button></div>
+        <div id="notifPageList" class="card flush ev-list" aria-live="polite"></div>
+      </section>
       </main>
     </div>
     <nav class="bottom-nav" aria-label="Navigasi utama"><a class="bottom-item" href="#dashboard" data-page="dashboard"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#house"/></svg><span>Beranda</span></a><a class="bottom-item" href="#tasks" data-page="tasks"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#list"/></svg><span>Tugas</span></a><a class="bottom-item" href="#calendar" data-page="calendar"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#calendar"/></svg><span>Kalender</span></a><a class="bottom-item" href="#schedule" data-page="schedule"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#clock"/></svg><span>Jadwal</span></a><a class="bottom-item" href="#profile" data-page="profile"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#user"/></svg><span>Profil</span></a></nav>
@@ -290,7 +281,13 @@
   <div id="surveyModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="surveyTitle"><div class="modal-backdrop" data-survey-act="close"></div><div class="modal-card modal-wide survey-card" id="surveyCard"></div></div>
   <div id="responseModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="responseModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card modal-wide"><div class="modal-heading"><div><span class="eyebrow">JAWABAN RESPONDEN</span><h2 id="responseModalTitle">Detail jawaban</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div><div id="responseDetail"></div><div class="modal-actions"><button type="button" class="btn ghost danger-text" id="responseDelete">Hapus jawaban</button><button type="button" class="btn primary" data-close-modal>Tutup</button></div></div></div>
   <div id="confirmModal" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage"><div class="modal-backdrop" data-close-modal></div><div class="modal-card modal-small"><div class="modal-heading"><div><span class="eyebrow">KONFIRMASI</span><h2 id="confirmTitle">Yakin?</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div><p id="confirmMessage" class="muted"></p><div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="button" class="btn danger" id="confirmOk">Hapus</button></div></div></div>
-  <div id="deleteModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card"><div class="modal-heading"><div><span class="eyebrow">KONFIRMASI</span><h2 id="deleteModalTitle">Hapus akun permanen?</h2></div><button type="button" class="icon-btn" data-close-modal aria-label="Tutup">×</button></div><form id="deleteForm" novalidate><p class="muted">Semua datamu akan dihapus dan tidak bisa dikembalikan. Masukkan password untuk melanjutkan.</p><label for="deletePassword">Password</label><input id="deletePassword" name="password" type="password" autocomplete="current-password" required maxlength="128"><small class="field-error" data-error-for="password"></small><div class="form-error" role="alert"></div><div class="modal-actions"><button type="button" class="btn ghost" data-close-modal>Batal</button><button type="submit" class="btn danger"><span data-label>Hapus akun</span></button></div></form></div></div>
+  <div id="deleteModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card narrow">
+    <div class="modal-head"><h2 id="deleteModalTitle">Hapus akun permanen?</h2><button type="button" class="icon-btn" data-close-modal aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#x"/></svg></button></div>
+    <form id="deleteForm" class="stack" novalidate><p class="text-2">Semua datamu akan dihapus dan tidak bisa dikembalikan. Masukkan password untuk melanjutkan.</p>
+      <div class="field"><label for="deletePassword">Password</label><input id="deletePassword" name="password" type="password" autocomplete="current-password" required maxlength="128"><small class="field-error" data-error-for="password"></small></div>
+      <div class="form-error" role="alert"></div>
+      <div class="modal-foot"><button type="button" class="btn secondary" data-close-modal>Batal</button><button type="submit" class="btn danger"><span data-label>Hapus akun</span></button></div>
+    </form></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

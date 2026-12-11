@@ -258,7 +258,7 @@ Rincian di `docs/DEPLOYMENT.md`.
 - [x] **RD-06** Beranda
 - [x] **RD-07** Tugas
 - [x] **RD-08** Kalender + Jadwal
-- [ ] **RD-09** Pengingat + Profil & Pengaturan
+- [x] **RD-09** Pengingat + Profil & Pengaturan
 - [ ] **RD-10** Asisten/Informasi, popup formulir, Admin
 - [ ] **RD-11** Bersih-bersih, budget, Lighthouse, CSP, kontras
 - [ ] **RD-12** QA visual (screenshot 390/1440, terang/gelap)

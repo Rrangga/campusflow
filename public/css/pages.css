@@ -86,3 +86,19 @@ button.sched:hover{background:var(--rose)}
 .swatch::before{content:"";width:28px;height:28px;border-radius:50%;background:var(--c)}
 .swatch:has(:checked){box-shadow:inset 0 0 0 2px var(--text)}
 .swatch:has(:focus-visible){outline:2px solid var(--btn-hover)}
+/* Profil & pengaturan */
+.settings{max-width:760px}
+.settings .group-label{margin:var(--s2) 0}
+.prof-head{display:flex;align-items:center;gap:var(--s4)}
+.avatar.lg{width:56px;height:56px;font-size:18px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);width:100%;min-height:60px;padding:var(--s3) var(--s4);text-align:left;color:inherit;text-decoration:none}
+.set-row+.set-row,.set-guide{border-top:1px solid var(--line)}
+a.set-row:hover,button.set-row:hover{background:var(--rose)}
+.set-row small{display:block;font-size:13px;color:var(--meta)}
+.set-row b{font-weight:500}
+.set-actions{justify-content:flex-start;flex-wrap:wrap;gap:var(--s2);min-height:0;border-top:0;padding-top:0}
+.set-guide{margin:0;border-radius:0}
+.set-guide ol{margin:var(--s2) 0;padding-left:var(--s5)}
+input.switch{flex:none}
+.card.flush>.empty{padding:var(--s4)}
+.prof-head .grow{min-width:0;overflow-wrap:anywhere}

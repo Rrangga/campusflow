@@ -12,7 +12,7 @@ import { initCalendar, renderCalendar } from './pages/calendar.js';
 import { initSchedule, loadSchedule, renderSchedule } from './pages/schedule.js';
 import { initDashboard, renderDashboard, renderTodayClasses } from './pages/dashboard.js';
 import { initInformation, renderInformation } from './pages/information.js';
-import { initNotifications } from './pages/notifications.js';
+import { initNotifications, renderNotifPage } from './pages/notifications.js';
 import { fillProfileForm, initProfile } from './pages/profile.js';
 import { initSettings, renderSettings } from './pages/settings.js';
 import { initTasks, openTaskModal, refreshTaskCounts, renderTasks } from './pages/tasks.js';
@@ -53,8 +53,11 @@ onPage('tasks', renderTasks);
 onPage('calendar', renderCalendar);
 onPage('schedule', renderSchedule);
 onPage('information', renderInformation);
-onPage('profile', fillProfileForm);
-onPage('settings', renderSettings);
+onPage('profile', () => {
+  fillProfileForm();
+  renderSettings();
+});
+onPage('notifications', renderNotifPage);
 onPage('admin', renderAdmin);
 
 initModals();
@@ -96,7 +99,7 @@ async function logout() {
   signedOut('Kamu telah keluar.');
 }
 $('#logoutBtn').addEventListener('click', logout);
-$('#settingsLogoutBtn')?.addEventListener('click', logout);
+$('#settingsLogoutBtn').addEventListener('click', logout);
 $('#fab').addEventListener('click', () => openTaskModal());
 $('#topSearch').addEventListener('submit', (e) => {
   e.preventDefault();
