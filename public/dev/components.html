@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FBF7F1" />
+    <title>Komponen — CampusFlow (dev)</title>
+    <script src="/js/theme-init.js"></script>
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/dev/dev.css" />
+    <script type="module" src="/dev/components.js"></script>
+  </head>
+  <body class="dev">
+    <header class="dev-head">
+      <p class="dev-kicker">02 / Kontrol dan navigasi · 03 / Pola antarmuka</p>
+      <h1 class="display">Komponen dasar</h1>
+      <p class="text-2">
+        Katalog semua komponen dan keadaannya. Hanya tersedia bila <code>DEV_ENDPOINTS=true</code>.
+      </p>
+      <div class="seg dev-theme" role="group" aria-label="Tema">
+        <button type="button" data-theme-set="light">Terang</button>
+        <button type="button" data-theme-set="dark">Gelap</button>
+        <button type="button" data-theme-set="system">Ikuti sistem</button>
+      </div>
+    </header>
+    <main class="dev-main">
+      <section>
+        <h2>Ikon</h2>
+        <div class="dev-icons" id="icons"></div>
+      </section>
+      <section>
+        <h2>Tombol</h2>
+        <div class="dev-grid" id="buttons"></div>
+      </section>
+      <section>
+        <h2>Isian</h2>
+        <div class="dev-grid dev-inputs" id="inputs"></div>
+      </section>
+      <section>
+        <h2>Pill deadline</h2>
+        <div class="row dev-wrap" id="pills"></div>
+      </section>
+      <section>
+        <h2>Baris tugas</h2>
+        <div class="dev-two">
+          <div class="list" id="tasks"></div>
+          <div class="list" id="tasksAdmin"></div>
+        </div>
+      </section>
+      <section>
+        <h2>Jadwal dan pengingat</h2>
+        <div class="dev-two" id="sched"></div>
+        <div class="dev-two" id="notifs"></div>
+      </section>
+      <section>
+        <h2>Stat dan progres</h2>
+        <div class="dev-stat" id="stats"></div>
+      </section>
+      <section>
+        <h2>Pilihan dan umpan balik</h2>
+        <div class="dev-grid" id="choices"></div>
+        <div class="dev-cards" id="feedback"></div>
+      </section>
+      <section>
+        <h2>Overlay</h2>
+        <div class="row dev-wrap" id="overlays"></div>
+      </section>
+    </main>
+
+    <div id="demoModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="demoModalTitle">
+      <div class="modal-backdrop" data-close-modal></div>
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="demoModalTitle">Tambah tugas</h2>
+          <button type="button" class="icon-btn" data-close-modal aria-label="Tutup">
+            <svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#x" /></svg>
+          </button>
+        </div>
+        <form class="modal-body" novalidate>
+          <div class="field">
+            <label for="dmTitle">Judul tugas</label
+            ><input id="dmTitle" placeholder="Misalnya, laporan praktikum" />
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="dmDate">Tanggal tenggat</label>
+              <div class="control trail">
+                <input id="dmDate" type="date" /><svg class="i" aria-hidden="true">
+                  <use href="/icons/sprite.svg?v=1#calendar" />
+                </svg>
+              </div>
+            </div>
+            <div class="field">
+              <label for="dmTime">Pukul</label>
+              <div class="control trail">
+                <input id="dmTime" type="time" value="23:59" /><svg class="i" aria-hidden="true">
+                  <use href="/icons/sprite.svg?v=1#clock" />
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button type="button" class="btn secondary" data-close-modal>Batal</button
+            ><button type="button" class="btn primary" data-close-modal>Simpan tugas</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div
+      id="confirmModal"
+      class="modal hidden"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirmTitle"
+      aria-describedby="confirmMessage"
+    >
+      <div class="modal-backdrop" data-close-modal></div>
+      <div class="modal-card small">
+        <div class="modal-head"><h2 id="confirmTitle">Yakin?</h2></div>
+        <p id="confirmMessage" class="text-2"></p>
+        <div class="modal-foot">
+          <button type="button" class="btn secondary" data-close-modal>Batal</button
+          ><button type="button" class="btn danger" id="confirmOk">Hapus</button>
+        </div>
+      </div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

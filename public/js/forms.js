@@ -48,13 +48,17 @@ export function handleFormError(form, err) {
 /** Jalankan aksi async dengan state loading di tombol. */
 export async function withBusy(button, fn) {
   if (!button) return fn();
+  const label = button.querySelector('[data-label]') ?? button;
+  const text = label.textContent;
   button.setAttribute('aria-busy', 'true');
   button.disabled = true;
+  label.textContent = 'Memuat…';
   try {
     return await fn();
   } finally {
     button.removeAttribute('aria-busy');
     button.disabled = false;
+    label.textContent = text;
   }
 }
 

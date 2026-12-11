@@ -1,0 +1,27 @@
+/* Khusus katalog dev: tata letak + simulasi state hover/pressed/focus. Tidak dimuat aplikasi. */
+.dev-head,.dev-main{max-width:1440px;margin:0 auto;padding:var(--s8) var(--s6) 0}
+.dev-head .seg{display:inline-flex;margin-top:var(--s4)}
+.dev-kicker{color:var(--accent);font-weight:600;font-size:14px}
+.dev-main section{padding:var(--s8) 0;border-bottom:1px dashed var(--line-strong)}
+.dev-main h2{margin-bottom:var(--s4)}
+.dev-icons{display:flex;flex-wrap:wrap;gap:var(--s4);color:var(--text)}
+.dev-icons .i{width:28px;height:28px}
+.dev-grid{display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:var(--s3);align-items:start;overflow-x:auto}
+.dev-state{font-size:13px;color:var(--meta-strong);font-weight:600}
+.dev-two,.dev-cards{display:grid;gap:var(--s5);grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-bottom:var(--s5)}
+.dev-stat{display:flex;flex-wrap:wrap;gap:var(--s6);align-items:center}
+.dev-stat .row{min-width:280px}
+.dev-wrap{flex-wrap:wrap}
+.dev-pad{padding:var(--s2)}
+.dev-w50{width:50%}.dev-w20{width:20%}.dev-w30{width:30%}
+.btn.primary.sim-hover{background:var(--btn-hover)}
+.btn.primary.sim-active{background:var(--btn-pressed)}
+.btn.danger.sim-hover{background:var(--danger-hover)}
+.btn.danger.sim-active{background:var(--btn-pressed)}
+.btn.secondary.sim-hover,.btn.ghost.sim-hover,.icon-btn.sim-hover,.chip.sim-hover,.choice.sim-hover{background:var(--rose)}
+.btn.secondary.sim-active,.btn.ghost.sim-active,.icon-btn.sim-active{background:var(--selected)}
+.sim-focus{outline:2px solid var(--btn-hover);outline-offset:2px}
+.chip.sim-focus,.choice.sim-focus{outline:0;border:2px solid var(--accent)}
+input.sim-hover,textarea.sim-hover,select.sim-hover{border-color:var(--line-strong)}
+input.sim-active,textarea.sim-active,select.sim-active{background:var(--surface-2)}
+input.sim-focus,textarea.sim-focus,select.sim-focus{border-color:var(--accent)}

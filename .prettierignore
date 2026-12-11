@@ -12,3 +12,4 @@ package-lock.json
 public/index.html
 # CSS ditulis ringkas (satu aturan per baris): budget REDESIGN §1 dihitung tanpa minify (ADR-025)
 public/css
+public/dev/dev.css

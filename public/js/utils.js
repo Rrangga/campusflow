@@ -28,7 +28,7 @@ export function toast(msg) {
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
 }
 
 export function debounce(fn, ms = 250) {
@@ -153,30 +153,41 @@ export function greeting(date = new Date(), tz = DEFAULT_TZ) {
   return 'Selamat malam';
 }
 
+const WD_SHORT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+const MON_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+/** "Kam, 10 Des" (zona tz). */
+export function shortDate(date, tz = DEFAULT_TZ) {
+  const p = zonedParts(date, tz);
+  return `${WD_SHORT[p.weekday - 1]}, ${p.day} ${MON_SHORT[p.month - 1]}`;
+}
+/** 'YYYY-MM-DD' → "Kam, 10 Des". */
+export const shortDateKey = (key) => shortDate(`${key}T12:00:00Z`, 'UTC');
+/** "23.59" (zona tz). */
+export const clock = (date, tz = DEFAULT_TZ) => timeKey(date, tz).replace(':', '.');
+
 /**
- * Indikator Smart Deadline (F07): [label, kelas CSS].
- * Terlambat / < 3 jam / Hari ini / Besok / ≤ 3 hari / Aman / Selesai.
+ * Pill deadline (REDESIGN §4.5): [label, kelas nada].
+ * Terlambat N hari/jam · Hari ini 23.59 / N jam lagi (< 6 jam) · Besok · N hari lagi · Minggu depan · tanggal · Selesai.
  */
 export function deadlineInfo(task, now = new Date(), tz = DEFAULT_TZ) {
-  if (task.status === 'done') return ['Selesai ✓', 'deadline-done'];
+  if (task.status === 'done') return ['Selesai', 't-done'];
   const due = new Date(task.dueAt);
   const diff = due.getTime() - now.getTime();
   const days = dayDiff(dateKey(now, tz), dateKey(due, tz));
   if (diff < 0) {
     const late = -diff;
-    if (late < HOUR) return ['Terlambat < 1 jam', 'deadline-late'];
-    if (late < DAY) return [`Terlambat ${Math.floor(late / HOUR)} jam`, 'deadline-late'];
-    return [`Terlambat ${Math.max(1, -days)} hari`, 'deadline-late'];
+    if (late < DAY && days === 0) return [`Terlambat ${Math.max(1, Math.floor(late / HOUR))} jam`, 't-late'];
+    return [`Terlambat ${Math.max(1, -days)} hari`, 't-late'];
   }
-  if (diff < 3 * HOUR) {
-    if (diff < HOUR) return [`${Math.max(1, Math.ceil(diff / 60000))} menit lagi`, 'deadline-late'];
-    return [`${Math.floor(diff / HOUR)} jam lagi`, 'deadline-today'];
-  }
-  const clock = timeKey(due, tz).replace(':', '.');
-  if (days === 0) return [`Hari ini, ${clock}`, 'deadline-today'];
-  if (days === 1) return [`Besok, ${clock}`, 'deadline-soon'];
-  if (days <= 3) return [`${days} hari lagi`, 'deadline-soon'];
-  return [`${days} hari lagi`, 'deadline-safe'];
+  if (diff < HOUR) return [`${Math.max(1, Math.ceil(diff / 60000))} menit lagi`, 't-today'];
+  if (diff < 6 * HOUR) return [`${Math.floor(diff / HOUR)} jam lagi`, 't-today'];
+  if (days === 0) return [`Hari ini ${clock(due, tz)}`, 't-today'];
+  if (days === 1) return ['Besok', 't-soon'];
+  if (days <= 3) return [`${days} hari lagi`, 't-soon'];
+  if (days < 7) return [`${days} hari lagi`, 't-safe'];
+  if (days < 14) return ['Minggu depan', 't-safe'];
+  return [shortDate(due, tz), 't-safe'];
 }
 
 export const STATUS_LABEL = { todo: 'Belum dikerjakan', doing: 'Sedang dikerjakan', done: 'Selesai' };

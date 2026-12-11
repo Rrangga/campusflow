@@ -1,7 +1,7 @@
 import { get, patch } from '../../api.js';
-import { confirmDialog } from '../../confirm.js';
+import { confirmDialog } from '../../ui/confirm.js';
 import { state } from '../../state.js';
-import { emptyHTML, errorHTML, loadingHTML } from '../../tasks-ui.js';
+import { emptyHTML, errorHTML, loadingHTML } from '../../ui/feedback.js';
 import { $, debounce, esc, on, toast } from '../../utils.js';
 import { registerAdminTab } from './index.js';
 

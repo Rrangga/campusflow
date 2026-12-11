@@ -1,9 +1,10 @@
 import { get, patch, post, remove } from '../api.js';
-import { confirmDialog } from '../confirm.js';
+import { confirmDialog } from '../ui/confirm.js';
 import { clearErrors, fieldValue, handleFormError, showErrors, withBusy } from '../forms.js';
-import { closeModal, openModal } from '../modal.js';
+import { closeModal, openModal } from '../ui/overlay.js';
 import { state } from '../state.js';
-import { emptyHTML, errorHTML, loadingHTML, taskHTML } from '../tasks-ui.js';
+import { emptyHTML, errorHTML, loadingHTML } from '../ui/feedback.js';
+import { taskRow } from '../ui/task-row.js';
 import { $, $$, addDays, dateKey, debounce, emit, esc, timeKey, toast, zonedToIso } from '../utils.js';
 
 let filter = 'all';
@@ -51,7 +52,7 @@ export async function renderTasks(params) {
     const { tasks } = await get(`/tasks${qs.size ? `?${qs}` : ''}`);
     if (seq !== requestSeq) return;
     tasksCache = tasks;
-    const item = (t) => taskHTML(t, { full: true, focus: t.id === focusId, tz: tz() });
+    const item = (t) => taskRow(t, { full: true, focus: t.id === focusId, tz: tz() });
     if (!tasks.length) {
       list.innerHTML = emptyHTML(q ? `Tidak ada tugas yang cocok dengan "${q}".` : EMPTY_MESSAGES[filter]);
     } else if (filter === 'all') {

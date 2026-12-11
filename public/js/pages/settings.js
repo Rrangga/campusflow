@@ -1,7 +1,7 @@
 import { get, patch, post, remove } from '../api.js';
-import { confirmDialog } from '../confirm.js';
+import { confirmDialog } from '../ui/confirm.js';
 import { clearErrors, handleFormError, showErrors, withBusy } from '../forms.js';
-import { closeModal, openModal } from '../modal.js';
+import { closeModal, openModal } from '../ui/overlay.js';
 import {
   currentSubscription,
   disablePush,

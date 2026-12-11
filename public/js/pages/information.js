@@ -1,5 +1,5 @@
 import { get } from '../api.js';
-import { emptyHTML, errorHTML, loadingHTML } from '../tasks-ui.js';
+import { emptyHTML, errorHTML, loadingHTML } from '../ui/feedback.js';
 import { $, $$, esc } from '../utils.js';
 
 let category = '';

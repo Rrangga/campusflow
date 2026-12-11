@@ -1,9 +1,9 @@
 import { ApiError, get, patch, post, remove } from '../../api.js';
-import { confirmDialog } from '../../confirm.js';
+import { confirmDialog } from '../../ui/confirm.js';
 import { clearErrors, handleFormError, showErrors, withBusy } from '../../forms.js';
 import { navigate } from '../../router.js';
 import { DEFAULT_CONSENT_TEXT, TYPE_LABEL, openSurveyModal } from '../../survey-form.js';
-import { emptyHTML, errorHTML, loadingHTML } from '../../tasks-ui.js';
+import { emptyHTML, errorHTML, loadingHTML } from '../../ui/feedback.js';
 import { $, esc, toast } from '../../utils.js';
 import { registerAdminTab } from './index.js';
 

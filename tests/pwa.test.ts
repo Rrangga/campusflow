@@ -73,3 +73,15 @@ describe('PWA', () => {
     expect(spa.text).toContain('<link rel="manifest" href="/manifest.webmanifest">');
   });
 });
+
+describe('Katalog komponen dev (REDESIGN RD-03)', () => {
+  it('/dev/components.html 404 bila DEV_ENDPOINTS=false', async () => {
+    const res = await request(createTestApp({ DEV_ENDPOINTS: 'false' })).get('/dev/components.html');
+    expect(res.status).toBe(404);
+  });
+  it('/dev/components.html dilayani bila DEV_ENDPOINTS=true', async () => {
+    const res = await request(createTestApp({ DEV_ENDPOINTS: 'true' })).get('/dev/components.html');
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('Komponen dasar');
+  });
+});

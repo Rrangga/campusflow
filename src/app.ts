@@ -135,6 +135,9 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   app.use(calendarFeedRouter(env, limiters.api));
 
   // --- Frontend statis ---
+  // Katalog komponen public/dev/ (REDESIGN RD-03) hanya dilayani bila DEV_ENDPOINTS=true.
+  if (!env.DEV_ENDPOINTS)
+    app.use('/dev', (_req, res) => res.status(404).type('text/plain').send('Not found'));
   app.use(
     express.static(PUBLIC_DIR, {
       index: false,

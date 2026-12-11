@@ -252,7 +252,7 @@ Rincian di `docs/DEPLOYMENT.md`.
 - [x] **RD-00** Audit frontend + rencana pemetaan
 - [x] **RD-01** Font self-host, `tokens.css`, `base.css`, `theme-init.js`
 - [x] **RD-02** `sprite.svg` + `icon()`; ganti simbol unicode/emoji (sprite + helper di commit RD-02; penggantian simbol ikut penulisan ulang tiap layar RD-04..RD-10, AC grep diverifikasi di RD-11)
-- [ ] **RD-03** `components.css` + `public/js/ui/*` + `public/dev/components.html`
+- [x] **RD-03** `components.css` + `public/js/ui/*` + `public/dev/components.html`
 - [ ] **RD-04** `layout.css`: sidebar, topbar, bottom bar, FAB, grid
 - [ ] **RD-05** Masuk/Daftar
 - [ ] **RD-06** Beranda

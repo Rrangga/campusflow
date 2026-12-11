@@ -1,7 +1,8 @@
 import { ApiError, get } from '../api.js';
 import { navigate } from '../router.js';
 import { state } from '../state.js';
-import { emptyHTML, errorHTML, taskHTML } from '../tasks-ui.js';
+import { emptyHTML, errorHTML } from '../ui/feedback.js';
+import { taskRow } from '../ui/task-row.js';
 import { $, deadlineInfo, esc, formatClock, formatLongDate, greeting, on } from '../utils.js';
 import { initBanners, renderBanners } from './banners.js';
 import { renderDashboardNews } from './information.js';
@@ -83,7 +84,7 @@ async function renderTaskList() {
     $('#dashboardTasks').innerHTML =
       tasks
         .slice(0, 3)
-        .map((t) => taskHTML(t, { tz: tz() }))
+        .map((t) => taskRow(t, { tz: tz() }))
         .join('') ||
       emptyHTML('Belum ada tugas aktif. Klik "Tambah tugas baru" di Akses Cepat untuk mulai mencatat.');
   } catch (err) {

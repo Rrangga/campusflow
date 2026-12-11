@@ -1,5 +1,5 @@
 import { get } from '../../api.js';
-import { errorHTML, loadingHTML } from '../../tasks-ui.js';
+import { errorHTML, loadingHTML } from '../../ui/feedback.js';
 import { $, esc } from '../../utils.js';
 
 /** Kartu statistik; `valueHtml` dan `note` harus sudah di-escape oleh pemanggil. */

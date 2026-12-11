@@ -1,8 +1,8 @@
 import { get, remove } from '../../api.js';
-import { confirmDialog } from '../../confirm.js';
-import { closeModal, openModal } from '../../modal.js';
+import { confirmDialog } from '../../ui/confirm.js';
+import { closeModal, openModal } from '../../ui/overlay.js';
 import { state } from '../../state.js';
-import { emptyHTML, errorHTML, loadingHTML } from '../../tasks-ui.js';
+import { emptyHTML, errorHTML, loadingHTML } from '../../ui/feedback.js';
 import { $, $$, debounce, esc, formatDateTime, toast } from '../../utils.js';
 import { card } from './overview.js';
 import { registerSurveyResults } from './surveys.js';

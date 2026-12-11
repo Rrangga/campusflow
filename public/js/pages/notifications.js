@@ -1,6 +1,6 @@
 import { get, post } from '../api.js';
 import { state } from '../state.js';
-import { emptyHTML, errorHTML, loadingHTML } from '../tasks-ui.js';
+import { emptyHTML, errorHTML, loadingHTML } from '../ui/feedback.js';
 import { $, emit, esc, on, toast } from '../utils.js';
 
 const POLL_MS = 60_000;

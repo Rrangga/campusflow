@@ -1,5 +1,5 @@
 import { get, onUnauthorized, post } from './api.js';
-import { initModals } from './modal.js';
+import { initModals } from './ui/overlay.js';
 import { initAssignments } from './pages/admin/assignments.js';
 import { initAdmin, renderAdmin } from './pages/admin/index.js';
 import { initSurveyResults } from './pages/admin/survey-results.js';

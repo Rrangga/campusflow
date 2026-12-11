@@ -3,7 +3,7 @@
  * Semua teks dari formulir di-escape; tidak ada style inline (CSP).
  */
 import { clearErrors, handleFormError, showErrors, withBusy } from './forms.js';
-import { closeModal, openModal } from './modal.js';
+import { closeModal, openModal } from './ui/overlay.js';
 import { esc } from './utils.js';
 
 /** Sama dengan DEFAULT_CONSENT_TEXT di server (dicek oleh test). */
