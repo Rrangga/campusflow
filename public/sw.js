@@ -4,13 +4,15 @@
  * - /api/* tidak pernah di-cache.
  * - Web Push: tampilkan notifikasi; klik → fokus tab yang ada atau buka jendela baru.
  */
-const VERSION = '2026.12.09-a8';
+const VERSION = '2026.12.11-rd01';
 const CACHE = `campusflow-shell-${VERSION}`;
 
 const SHELL = [
   '/',
   '/offline.html',
   '/manifest.webmanifest',
+  '/css/tokens.css',
+  '/css/base.css',
   '/css/style.css',
   '/css/offline.css',
   '/js/api.js',
@@ -22,6 +24,7 @@ const SHELL = [
   '/js/router.js',
   '/js/state.js',
   '/js/survey-form.js',
+  '/js/theme-init.js',
   '/js/survey-prompt.js',
   '/js/tasks-ui.js',
   '/js/user-ui.js',
@@ -46,14 +49,9 @@ const SHELL = [
   '/icons/icon-192.png',
   '/icons/badge-72.png',
   '/icons/favicon-32.png',
-  '/fonts/dm-sans-latin-400-normal.woff2',
-  '/fonts/dm-sans-latin-500-normal.woff2',
-  '/fonts/dm-sans-latin-600-normal.woff2',
-  '/fonts/dm-sans-latin-700-normal.woff2',
-  '/fonts/dm-sans-latin-800-normal.woff2',
+  '/fonts/inter-latin-wght-normal.woff2',
   '/fonts/plus-jakarta-sans-latin-600-normal.woff2',
   '/fonts/plus-jakarta-sans-latin-700-normal.woff2',
-  '/fonts/plus-jakarta-sans-latin-800-normal.woff2',
 ];
 
 self.addEventListener('install', (event) => {

@@ -250,7 +250,7 @@ Rincian di `docs/DEPLOYMENT.md`.
 ## Sprint Redesign — Rekonstruksi UI/UX (`docs/REDESIGN.md`)
 
 - [x] **RD-00** Audit frontend + rencana pemetaan
-- [ ] **RD-01** Font self-host, `tokens.css`, `base.css`, `theme-init.js`
+- [x] **RD-01** Font self-host, `tokens.css`, `base.css`, `theme-init.js`
 - [ ] **RD-02** `sprite.svg` + `icon()`; ganti simbol unicode/emoji
 - [ ] **RD-03** `components.css` + `public/js/ui/*` + `public/dev/components.html`
 - [ ] **RD-04** `layout.css`: sidebar, topbar, bottom bar, FAB, grid

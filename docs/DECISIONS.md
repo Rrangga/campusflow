@@ -132,3 +132,12 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
   - Persentase opsi dihitung terhadap jumlah responden yang menjawab pertanyaan itu (pilihan ganda bisa > 100% total). "Tampil" = user dengan `shown_count > 0`, minimal sama dengan jumlah yang mengisi.
   - Popup (`public/js/survey-prompt.js`): menutup popup lewat ×/Esc/latar tanpa memilih diperlakukan sebagai **Nanti saja** (snooze), agar popup tidak langsung muncul lagi karena penghitung sudah melewati jeda. Dari Profil, formulir langsung dibuka di langkah isian (teks persetujuan tetap tampil di atas). Status dicek ulang saat tab kembali terlihat bila pengecekan terakhir > 10 menit (snooze 24 jam habis / formulir baru diaktifkan). Durasi mengisi dihitung dari klik "Isi sekarang" (atau dibuka dari Profil) sampai kirim. Pratinjau admin memakai renderer yang sama (`public/js/survey-form.js`).
 - **Konsekuensi:** Ringkasan dihitung di aplikasi dari semua jawaban formulir (cukup untuk skala kelas/angkatan; perlu agregasi SQL jika jawaban puluhan ribu).
+
+## ADR-025 Sprint Redesign: lingkungan kerja, font, CSS ringkas, tema
+- **Konteks:** `docs/REDESIGN.md` mengganti seluruh tampilan (frontend saja) dengan budget CSS ≤ 35 KB tanpa minify dan font ≤ 160 KB. Folder repo ini juga deployment produksi.
+- **Keputusan:**
+  - Sprint dikerjakan di branch `redesign` (commit per task RD-xx) karena commit antara menghasilkan UI setengah jadi; `main` tetap bisa di-deploy. Pemilik me-merge setelah review.
+  - Font: Inter variable (sumbu `wght`, subset latin, 48 KB, dari `@fontsource-variable/inter` 5.3.1, OFL) + Plus Jakarta Sans 600/700 (24 KB). DM Sans dan PJS 800 dihapus. Total 72 KB. Dua file dipreload (Inter, PJS 700).
+  - CSS ditulis ringkas (satu aturan per baris) dan `public/css/` dikecualikan dari Prettier, karena format Prettier menambah ±35% ukuran yang dihitung oleh budget.
+  - Tema: `cf_theme` = `light|dark|system` di `localStorage`, diterapkan oleh `public/js/theme-init.js` (skrip klasik sinkron di `<head>`, bukan modul) ke `<html data-theme>`, sekaligus memperbarui `meta theme-color`. Nilai lama `cf_dark=true` dibaca sebagai `dark`. Halaman memanggil `window.cfTheme.set()`.
+- **Konsekuensi:** Gaya CSS tidak diperiksa Prettier; konsistensi dijaga oleh konvensi token + komponen.

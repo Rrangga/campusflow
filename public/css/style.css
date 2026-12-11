@@ -1,38 +1,38 @@
 /* ===== Font (self-hosted, SIL Open Font License) ===== */
 @font-face {
-  font-family: 'DM Sans';
+  font-family: 'Inter';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url(/fonts/dm-sans-latin-400-normal.woff2) format('woff2');
+  src: url(/fonts/inter-latin-wght-normal.woff2) format('woff2');
 }
 @font-face {
-  font-family: 'DM Sans';
+  font-family: 'Inter';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url(/fonts/dm-sans-latin-500-normal.woff2) format('woff2');
+  src: url(/fonts/inter-latin-wght-normal.woff2) format('woff2');
 }
 @font-face {
-  font-family: 'DM Sans';
+  font-family: 'Inter';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url(/fonts/dm-sans-latin-600-normal.woff2) format('woff2');
+  src: url(/fonts/inter-latin-wght-normal.woff2) format('woff2');
 }
 @font-face {
-  font-family: 'DM Sans';
+  font-family: 'Inter';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url(/fonts/dm-sans-latin-700-normal.woff2) format('woff2');
+  src: url(/fonts/inter-latin-wght-normal.woff2) format('woff2');
 }
 @font-face {
-  font-family: 'DM Sans';
+  font-family: 'Inter';
   font-style: normal;
   font-weight: 800;
   font-display: swap;
-  src: url(/fonts/dm-sans-latin-800-normal.woff2) format('woff2');
+  src: url(/fonts/inter-latin-wght-normal.woff2) format('woff2');
 }
 @font-face {
   font-family: 'Plus Jakarta Sans';
@@ -53,7 +53,7 @@
   font-style: normal;
   font-weight: 800;
   font-display: swap;
-  src: url(/fonts/plus-jakarta-sans-latin-800-normal.woff2) format('woff2');
+  src: url(/fonts/plus-jakarta-sans-latin-700-normal.woff2) format('woff2');
 }
 
 /* ===== Desain dari legacy/style.css ===== */
@@ -76,7 +76,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 14px;
 }
 button,

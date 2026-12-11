@@ -10,3 +10,5 @@ package-lock.json
 *.md
 # markup diturunkan dari legacy, dijaga apa adanya (whitespace antar elemen inline berpengaruh ke tampilan)
 public/index.html
+# CSS ditulis ringkas (satu aturan per baris): budget REDESIGN §1 dihitung tanpa minify (ADR-025)
+public/css
