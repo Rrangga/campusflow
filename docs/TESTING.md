@@ -5,6 +5,8 @@ Dua lapis: **test otomatis** (vitest + supertest, DB PostgreSQL `campusflow_test
 ## Aturan test otomatis
 - Setiap modul punya file test: `tests/auth.test.ts`, `tests/tasks.test.ts`, `tests/schedule.test.ts`, `tests/agendas.test.ts`, `tests/calendar.test.ts`, `tests/notifications.test.ts`, `tests/scheduler.test.ts`, `tests/assistant.test.ts`, `tests/priority.test.ts`.
 - DB di-truncate sebelum setiap file test (bukan setiap test, kecuali perlu). Test berjalan serial (`fileParallelism: false`) karena berbagi DB.
+- Google dan Anthropic selalu diganti klien tiruan; tidak ada test yang memanggil jaringan.
+- `tests/frontend-imports.test.ts` mencocokkan setiap impor modul frontend dengan ekspornya (tidak ada build step yang melakukannya).
 - `web-push` di-mock (`vi.mock('web-push')`). Waktu di-mock dengan `vi.useFakeTimers()` / parameter `now` eksplisit.
 - Setiap endpoint ber-resource wajib punya test isolasi antar user.
 
@@ -117,3 +119,36 @@ Diuji terhadap stack dev terpisah (`docker compose -p campusflow-dev -f compose.
 | TA12 | V | Lulus | `DELETE /api/me` → jawaban formulir dan tugas penugasan milik mahasiswa itu ikut terhapus (cascade) |
 
 Ringkasan otomatis Sprint Admin: `npm test` **202/202 lulus** (19 file); lint, typecheck, prettier bersih; `scripts/smoke.sh` dengan `SMOKE_ADMIN_*` lulus; Playwright 8 skrip baru (ADM-02, 04, 05, 06, 07, 09, 10, 11) semua lulus.
+
+## Skenario uji Sprint Kelas (TK01–TK22)
+
+Diuji 2026-12-12 terhadap stack dev (image produksi) dan server uji lokal. Cara uji sama seperti di atas (**V** vitest, **A** smoke/API, **UI** Playwright di 390 dan 1440).
+
+| ID | Skenario | Hasil yang diharapkan | Cara uji | Hasil | Catatan |
+|---|---|---|---|---|---|
+| TK01 | Daftar/masuk dengan Google (akun baru) | Masuk, onboarding tampil sekali | V, UI | **Stub saja** | Google asli belum dicoba |
+| TK02 | Google dengan email yang sudah terdaftar via password | Akun tertaut; password lama dinonaktifkan jika belum terverifikasi | V | **Stub saja** | Password, sesi, tautan reset, push, dan feed kalender dicabut; alihan membawa pemberitahuan |
+| TK03 | Buat kelas tanpa NIM | Diminta mengisi NIM dulu | V, UI | Lulus | 409 `NIM_REQUIRED`; formulir gabung meminta NIM |
+| TK04 | Kosma membuat kelas dan membagikan tautan | Tautan `/j/KODE` membuka pratinjau + OG | V, A, UI | Lulus | Pratinjau di WhatsApp belum dilihat |
+| TK05 | Mahasiswa belum login membuka tautan → Daftar/Google | Otomatis bergabung setelah masuk | V, A, UI | Lulus | Daftar lewat email (390) dan stub Google (1440) |
+| TK06 | Mode approval | Anggota pending; kosma menyetujui; baru bisa melihat isi kelas | V, UI | Lulus |  |
+| TK07 | Kosma menunjuk PJ per mata kuliah | PJ melihat tombol posting di mata kuliahnya saja | V, UI | Lulus |  |
+| TK08 | Anggota biasa mencoba memposting | 403 | V, A | Lulus |  |
+| TK09 | PJ memposting penugasan | Semua anggota menerima tugas + notifikasi + pengingat | V, A, UI | Lulus | Tepat satu notifikasi per anggota |
+| TK10 | Anggota baru bergabung setelah penugasan | Ikut menerima tugas yang belum lewat | V, A | Lulus |  |
+| TK11 | Anggota mengubah status tugas kelas / mencoba mengedit isinya | Status bisa; isi 403 | V, A, UI | Lulus |  |
+| TK12 | Anggota melapor "dosen tidak hadir" | Label "Belum diverifikasi PJ"; PJ dapat notifikasi | V, A, UI | Lulus |  |
+| TK13 | PJ memverifikasi | Label "Diverifikasi PJ"; anggota dapat notifikasi | V, A, UI | Lulus |  |
+| TK14 | Anggota keluar kelas | Tugas penugasan kelas miliknya hilang; tugas pribadi tetap | V, A | Lulus |  |
+| TK15 | Pengguna kelas lain mengakses ID kelas | 404 | V, A | Lulus |  |
+| TK16 | Chat AI mode Cepat dan Teliti | Streaming tampil; poin berkurang 1 dan 3 | V, UI | **Stub saja** | Streaming, berhenti di tengah, dan poin diuji dengan klien tiruan |
+| TK17 | Kuota habis | Pesan ramah, tidak ada panggilan API | V, UI | Lulus | Klien tiruan tidak terpanggil |
+| TK18 | Permintaan di luar lingkup / minta dikerjakan penuh | Ditolak sopan / dibimbing (cek via `ai-eval`) | — | **Belum diuji** | Butuh `npm run ai:eval` dengan kunci asli |
+| TK19 | Tanya AI dari detail tugas | Jawaban mengacu ke tugas tersebut | V, UI | **Sebagian** | Konteks tugas terbukti ikut terkirim; mutu jawaban belum dinilai |
+| TK20 | AI nonaktif (tanpa kunci) | Menu menampilkan asisten aturan lama; tidak ada error | V, UI | Lulus |  |
+| TK21 | Lupa password lewat email | Tautan terkirim (SMTP tiruan di test); tanpa admin yang bisa membuat tautan | V | Lulus (SMTP tiruan) | Email asli belum dikirim |
+| TK22 | Peneliti membuka panel | Hanya Formulir; tidak ada akses pengguna/kelas | V, A, UI | Lulus |  |
+
+Ringkasan otomatis: `npm test` **302/302 lulus** (30 file); lint dan typecheck bersih; `scripts/smoke.sh` lulus (108 cek) di container; axe 0 pelanggaran di 21 tampilan × 2 ukuran × 2 tema. Hanya Chromium.
+
+Baris TA01–TA04 di atas menguji penugasan admin yang sudah dihapus di Sprint Kelas, jadi hanya bernilai sebagai riwayat.

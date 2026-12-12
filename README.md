@@ -8,17 +8,17 @@ Aplikasi web multi-user. Mahasiswa mendaftar sendiri dan setiap akun hanya melih
 
 ## Fitur
 
-- **Akun**: registrasi sendiri (nama, NIM, email, password), masuk dengan email atau NIM. Password disimpan dengan argon2id, sesi memakai cookie httpOnly, dan percobaan login dibatasi.
+- **Akun**: registrasi sendiri (nama, email, password; NIM menyusul saat masuk kelas) atau **masuk dengan Google**, lalu login dengan email atau NIM. Password disimpan dengan argon2id, sesi memakai cookie httpOnly, dan percobaan login dibatasi.
 - **Tugas**: nama, mata kuliah, deadline (tanggal + jam), prioritas, deskripsi, status *Belum / Proses / Selesai* (dan penanda *Terlambat*). Tugas diurutkan menurut deadline terdekat (prioritas jadi pembeda) dan bisa difilter serta dicari.
 - **Beranda**: ringkasan jumlah tugas, deadline terdekat, dan jadwal kuliah hari ini dengan status *Berlangsung / Berikutnya / Selesai*.
 - **Jadwal kuliah mingguan** dan **agenda** (ujian, presentasi, agenda pribadi).
 - **Kalender bulanan**: menggabungkan deadline, kelas mingguan, dan agenda. Bisa diekspor ke `.ics` atau dilanggan lewat **feed kalender privat** (Google Calendar, Apple Calendar, Outlook).
 - **Pengingat deadline lewat Web Push**: H-1 (24 jam) dan 3 jam sebelum deadline, plus ringkasan harian opsional. Pengingat tidak dikirim ganda. Lonceng notifikasi di aplikasi menyimpan riwayatnya.
-- **Asisten berbasis aturan (bukan AI)**: menjawab pertanyaan seperti "deadline terdekat?", "jadwal hari ini?", atau "tugas prioritas tinggi?" dari data akun sendiri.
+- **Kelas**: siapa pun bisa membuat kelas sebagai **kosma** dan membagikan tautan atau kode. Kosma mengatur mata kuliah, jadwal, dan menunjuk **PJ**. Info, penugasan, dan jadwal langsung muncul di akun semua anggota. Anggota bisa melaporkan kehadiran dosen dan PJ memverifikasinya.
+- **Asisten AI** untuk belajar (Claude, opsional): mode Cepat dan Teliti, kuota harian per orang, dan pagar biaya bulanan. Nama, NIM, dan email tidak ikut dikirim. Tanpa kunci API, asisten berbasis aturan yang dipakai.
 - **PWA**: bisa dipasang, cangkang aplikasi tetap terbuka saat offline, tema terang/gelap, dan tampilan mobile (mulai 375 px).
-- **Dashboard Admin** (peran `admin`): kirim **penugasan** ke semua mahasiswa, satu kelas (mis. IF-5A), satu prodi, atau mahasiswa terpilih. Tugasnya muncul di daftar mahasiswa berlabel *Dari Admin* (mahasiswa hanya bisa mengubah status), lengkap dengan rekap progres dan ekspor CSV. Admin juga bisa mengelola pengguna (jadikan/cabut admin, nonaktifkan akun). Admin **tidak** bisa melihat tugas pribadi mahasiswa.
-- **Formulir responden internal** (tanpa Google Forms): admin menyusun formulir (pilihan tunggal/ganda, skala 1–5, teks singkat/panjang) dengan teks persetujuan. Formulir aktif muncul sebagai popup setelah 60 detik pemakaian aktif, dengan pilihan *Isi sekarang / Nanti saja / Jangan tampilkan lagi*, dan bisa dibuka lagi dari Profil. Hasilnya berupa statistik, ringkasan per pertanyaan, tabel responden, serta ekspor CSV biasa/anonim.
-- **Keamanan**: CSP ketat tanpa skrip inline, cek Origin untuk CSRF, rate limit, dan isolasi data per user (data milik user lain → 404). Tidak ada layanan pihak ketiga (CDN, analytics, font eksternal).
+- **Formulir responden internal** (tanpa Google Forms): peneliti (peran `admin`) menyusun formulir (pilihan tunggal/ganda, skala 1–5, teks singkat/panjang) dengan teks persetujuan. Formulir aktif muncul sebagai popup setelah 60 detik pemakaian aktif, dengan pilihan *Isi sekarang / Nanti saja / Jangan tampilkan lagi*, dan bisa dibuka lagi dari Profil. Hasilnya berupa statistik, ringkasan per pertanyaan, tabel responden, serta ekspor CSV biasa/anonim.
+- **Keamanan**: CSP ketat tanpa skrip inline, cek Origin untuk CSRF, rate limit, dan isolasi data per user (data milik user lain → 404). Tidak ada CDN, analytics, atau skrip pihak ketiga di browser. Server hanya menghubungi Google dan Anthropic bila fiturnya diaktifkan.
 
 ## Stack
 
@@ -33,7 +33,7 @@ cp .env.example .env
 # Isi minimal:
 #   POSTGRES_PASSWORD  → openssl rand -hex 24 (samakan juga di DATABASE_URL & DATABASE_URL_TEST)
 #   VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY → npm run vapid
-#   DEMO_PASSWORD      → password akun demo (opsional)
+#   DEMO_PASSWORD      → password akun demo, minimal 8 karakter (opsional)
 docker compose -f compose.yaml -f compose.dev.yaml up -d --build
 ```
 
@@ -57,23 +57,27 @@ npm run db:seed:demo                                     # dari host
 docker compose exec app node dist/db/seed-demo.js        # atau di dalam container
 ```
 
-Perintah ini membuat (atau me-reset) dua akun dengan password dari `DEMO_PASSWORD` di `.env`:
+Perintah ini membuat (atau me-reset) enam akun dengan password dari `DEMO_PASSWORD` di `.env`:
 
-| Akun | Login | Isi |
-|---|---|---|
-| Mahasiswa demo | `demo@campusflow.local` / NIM `1200000001` | kelas IF-5A, 8 tugas, 5 kelas mingguan, 2 agenda (tanggal relatif terhadap hari ini) |
-| Admin demo | `admin@campusflow.local` / NIM `1200000000` | 1 penugasan contoh ke kelas IF-5A, 1 formulir contoh **nonaktif** (5 pertanyaan) |
+| Akun | Peran |
+|---|---|
+| `demo@campusflow.local` / NIM `1200000001` | anggota kelas IF-5A dan PJ Basis Data; punya tugas, jadwal, dan agenda pribadi |
+| `kosma@campusflow.local` | kosma kelas IF-5A |
+| `budi@`, `cici@`, `dodi@campusflow.local` | anggota (Budi PJ Jaringan Komputer) |
+| `admin@campusflow.local` / NIM `1200000000` | peneliti, 1 formulir contoh **nonaktif** |
 
-Aman dijalankan berulang. Penugasan contoh dikirim ke **semua** mahasiswa kelas IF-5A, jadi jangan jalankan seed demo di server yang sudah dipakai mahasiswa sungguhan (atau hapus penugasan contohnya setelahnya).
+Aman dijalankan berulang. Jangan dijalankan di server yang sudah dipakai mahasiswa sungguhan.
 
-### Menjadikan akun admin
+### Login Google, AI, dan email
 
-Tidak ada pendaftaran langsung sebagai admin. Ada dua cara:
+Ketiganya opsional dan tersembunyi selama kredensialnya kosong. Cara mendapatkannya: [docs/SETUP_EKSTERNAL.md](docs/SETUP_EKSTERNAL.md). Dengan `DEV_ENDPOINTS=true` di localhost, login Google dan chat AI memakai tiruan tanpa jaringan.
 
-1. Isi `ADMIN_EMAILS=email1@kampus.ac.id,email2@kampus.ac.id` di `.env`, lalu restart app (`docker compose up -d`). Email yang sudah terdaftar dinaikkan saat app start, dan email yang mendaftar belakangan langsung menjadi admin.
-2. Lewat CLI: `npm run user:role -- email@kampus.ac.id admin` (host) atau `docker compose exec app node dist/db/user-role.js email@kampus.ac.id admin` (container). Ganti `admin` dengan `student` untuk mencabut.
+### Menjadikan akun peneliti
 
-Setelah itu menu **Admin** muncul di sidebar dan bottom nav. Selalu tersisa minimal satu admin aktif, dan admin tidak bisa menurunkan atau menonaktifkan dirinya sendiri.
+Peneliti hanya bisa membuka panel formulir responden.
+
+1. Isi `ADMIN_EMAILS=email1@kampus.ac.id,email2@kampus.ac.id` di `.env`, lalu restart app (`docker compose up -d`).
+2. Atau lewat CLI: `npm run user:role -- email@kampus.ac.id admin` (host), atau `docker compose exec app node dist/db/user-role.js email@kampus.ac.id admin` (container). Ganti `admin` dengan `student` untuk mencabut.
 
 ### Perintah
 
@@ -82,14 +86,15 @@ Setelah itu menu **Admin** muncul di sidebar dan bottom nav. Selalu tersisa mini
 | `npm run dev` | server dev (`tsx watch`) + log rapi |
 | `npm run build` / `npm start` | kompilasi ke `dist/` / jalankan hasil build |
 | `npm run db:generate` / `npm run db:migrate` | buat / jalankan migrasi SQL (`drizzle/`) |
-| `npm run db:seed:demo` | akun demo mahasiswa + admin + data contoh |
+| `npm run db:seed:demo` | akun demo, kelas contoh, dan formulir contoh |
 | `npm run user:role -- <email> admin\|student` | ubah peran akun |
 | `npm test` | seluruh test (butuh `DATABASE_URL_TEST`, db compose dev sudah membuat `campusflow_test`) |
 | `npm run lint` / `npm run typecheck` / `npm run format` | kualitas kode |
+| `npm run ai:eval` | 20 pertanyaan uji ke model sungguhan (berbayar, butuh `ANTHROPIC_API_KEY`) → `docs/ai-eval-last.md` |
 | `npm run vapid` | cetak pasangan VAPID key baru |
 | `npm run icons` | buat ulang ikon PWA dari `public/icons/icon.svg` |
-| `scripts/smoke.sh` | smoke test end-to-end via curl (`BASE_URL`, default `http://localhost:3000`). Isi `SMOKE_ADMIN_EMAIL` + `SMOKE_ADMIN_PASSWORD` untuk ikut menguji alur admin (penugasan & formulir); tanpa itu bagian admin dilewati |
-| `node scripts/scenarios.mjs [URL]` | skenario uji `docs/TESTING.md` T01–T21 via API (butuh `DEV_ENDPOINTS=true` untuk uji pengingat) |
+| `scripts/smoke.sh` | smoke test end-to-end via curl (`BASE_URL`, default `http://localhost:3000`). Isi `SMOKE_ADMIN_EMAIL` + `SMOKE_ADMIN_PASSWORD` untuk ikut menguji panel peneliti; tanpa itu bagiannya dilewati |
+| `node scripts/scenarios.mjs [URL]` | skenario uji `docs/TESTING.md` T01–T21 dan TK via API (butuh `DEV_ENDPOINTS=true` untuk uji pengingat) |
 | `scripts/backup.sh` / `scripts/restore.sh <file>` | backup harian & restore DB |
 
 ## Deploy (ringkas)
@@ -112,5 +117,6 @@ Catatan: app hanya boleh 1 replika karena scheduler pengingat berjalan in-proces
 | [docs/API.md](docs/API.md) | kontrak REST API |
 | [docs/TESTING.md](docs/TESTING.md) | strategi test & skenario uji beserta hasilnya |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | deploy, update, backup, operasional |
+| [docs/SETUP_EKSTERNAL.md](docs/SETUP_EKSTERNAL.md) | menyiapkan login Google, Claude API, dan email |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | catatan keputusan (ADR) |
 | [docs/PROGRESS.md](docs/PROGRESS.md) | progres per sprint & ringkasan akhir |

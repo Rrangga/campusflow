@@ -165,3 +165,44 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
 - **Konteks:** Cloudflare mengganti `no-cache` pada `.js`/`.css` menjadi `max-age=14400`. Setelah deploy, browser memakai HTML baru dengan JS/CSS lama; tombol "Lupa password?" tampil tetapi tidak bereaksi.
 - **Keputusan:** Server menulis ulang tautan aset di `index.html` ke `/v-<hash isi public>/…` (`src/lib/assets.ts`) dan melayani prefix itu dengan `immutable`. Import relatif antar-modul mewarisi prefix, jadi tetap tanpa build step. Hash lama dijawab dengan berkas terbaru dan `no-store`. Service worker menyimpan aset dengan path tanpa prefix.
 - **Konsekuensi:** Tidak perlu purge Cloudflare setelah deploy. Import antar-modul JS harus tetap relatif, bukan `/js/...`.
+
+## ADR-029 Peran kelas menggantikan admin
+- **Konteks:** SPRINT_KELAS memindahkan pengelolaan dari satu admin ke kosma tiap kelas. Data penugasan admin sudah ada di produksi.
+- **Keputusan:**
+  - Hak melekat pada `class_members` dan `course_pjs`, bukan `users.role`. `admin` kini hanya peneliti (formulir). Kelola pengguna, penugasan admin, tautan reset buatan admin, dan CLI `reset-link` dihapus (mengganti sebagian ADR-023 dan ADR-027).
+  - Migrasi `0003_kelas` menghapus baris penugasan admin; salinannya tetap sebagai tugas pribadi. Tabel `assignment_targets` dan nilai enum lama dibiarkan agar migrasi tidak lebih destruktif dari yang perlu.
+  - Kosma tidak bisa keluar tanpa memindahkan peran. Menghapus akun kosma → 409 bila ada anggota aktif lain, selain itu kelasnya ikut terhapus.
+  - Batas `CLASS_*` menghitung permintaan yang masih menunggu. Gabung, setujui, keluar, dan pindah kosma mengunci baris kelas agar batas dan "selalu satu kosma" tetap benar saat bersamaan.
+- **Konsekuensi:** Tidak ada admin yang bisa menolong user lupa password bila SMTP mati; langkah darurat lewat SQL ada di DEPLOYMENT. Kosma yang hilang kontak juga hanya bisa diganti lewat DB.
+
+## ADR-030 Isi kelas: posting, penugasan, jadwal, kehadiran
+- **Keputusan:**
+  - Fan-out ADR-023 dipakai ulang dengan target anggota aktif. `assignments.post_id` tanpa FK karena `course_posts.assignment_id` sudah menunjuk balik.
+  - Jadwal kelas digabung saat dibaca, tidak disalin ke `class_schedules`.
+  - Progres penugasan untuk PJ hanya berupa jumlah; status per nama tidak tersedia di API.
+  - Kehadiran dosen: satu laporan per pertemuan. Koreksi PJ menghapus konfirmasi lama dan hanya memberi notifikasi bila statusnya berubah.
+  - Info tidak boleh punya deadline. Ganti nama mata kuliah disalin ke tugas turunannya. Maksimal 40 mata kuliah per kelas. Penulis posting ikut mendapat notifikasi.
+  - Endpoint tambahan di luar spesifikasi: `GET /api/classes/overview`, supaya Beranda cukup satu permintaan. Notifikasi penugasan membuka tugasnya, notifikasi info membuka postingnya.
+  - Tautan ajakan memakai domain sendiri. `/j/:code` melewati skrip boot dan mengalihkan lewat meta refresh, sehingga CSP tetap ketat.
+- **Konsekuensi:** Anggota yang keluar kehilangan tugas kelasnya beserta statusnya, juga bila ia bergabung lagi.
+
+## ADR-031 Login Google tanpa skrip pihak ketiga
+- **Konteks:** CLAUDE.md melarang layanan auth pihak ketiga; pemilik memintanya secara eksplisit di sprint ini.
+- **Keputusan:** Dependency `google-auth-library`, redirect penuh, sesi tetap buatan sendiri. Cookie `cf_oauth` ditandatangani dengan `GOOGLE_CLIENT_SECRET` supaya tidak perlu rahasia baru. Bila email akun lama belum terbukti, selain password dan sesi, juga dicabut tautan reset, perangkat push, dan feed kalender. Stub login hanya aktif bila `DEV_ENDPOINTS=true` **dan** origin-nya localhost.
+- **Konsekuensi:** Pemilik akun lama yang masuk dengan Google perlu membuat password baru bila masih ingin login dengan password.
+
+## ADR-032 Asisten AI: kuota, biaya, privasi
+- **Keputusan:**
+  - Dependency `@anthropic-ai/sdk`. Model dari env; tanpa fallback model di sisi server.
+  - Token berpikir ikut dihitung ke `max_tokens` (1500/3000), jadi jawaban panjang bisa terpotong; UI menawarkan "lanjutkan".
+  - Gagal total: poin kembali dan pertanyaannya dibuang. Klien memutus di tengah: poin tetap terpakai dan biaya dicatat dengan taksiran.
+  - Putusnya klien dideteksi lewat `res.on('close')`; pada Node sekarang `close` di `req` sudah terpicu setelah body dibaca.
+  - Nama, NIM, dan email user disamarkan di semua pesan keluar, termasuk yang ia ketik sendiri dan riwayat. Ini lebih ketat dari spesifikasi.
+  - Markdown jawaban dirender lewat DOM; tautan tetap teks biasa agar tautan karangan tidak bisa diklik.
+  - Tiruan AI untuk dev berupa klien tiruan di belakang `/api/ai/chat`, bukan endpoint `/api/dev/ai-stub`, sehingga jalur yang diuji sama dengan produksi.
+- **Konsekuensi:** Nama orang lain yang diketik user tetap terkirim. Anggaran diperiksa sebelum tiap permintaan, jadi bisa terlampaui sebesar biaya permintaan yang sedang berjalan.
+
+## ADR-033 Pemeriksaan impor frontend
+- **Konteks:** Tanpa build step, satu impor bernama yang salah mematikan halaman Kelas dari KLS-12 sampai KLS-16 tanpa ada tes yang merah.
+- **Keputusan:** `tests/frontend-imports.test.ts` membaca sumber dan mencocokkan impor dengan ekspor. Galat pemuatan modul dicatat dengan `console.error`.
+- **Konsekuensi:** Galat di dalam fungsi halaman tetap hanya tertangkap oleh uji browser, yang tidak termasuk `npm test`.

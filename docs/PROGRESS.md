@@ -353,7 +353,7 @@ Dikerjakan di branch `kelas` (bercabang dari `redesign`), satu task satu commit.
 - [x] **KLS-15** Seed demo, smoke, scenarios
 - [x] **KLS-16** Konfigurasi & DEPLOYMENT
 - [x] **KLS-17** QA
-- [ ] **KLS-18** Dokumentasi
+- [x] **KLS-18** Dokumentasi
 
 ### Rencana pemetaan (KLS-00)
 
@@ -383,3 +383,30 @@ Titik awal: `npm test` 215/215 lulus, CSS 37.259 B.
 - **CSS:** 41,5 KB (batas 48 KB).
 - **Screenshot:** `docs/design/screens/`; gambar layar admin yang sudah dihapus ikut dibuang. Layar tersebut memakai data contoh dan stub Google/AI.
 - **Tinjauan kode** dilakukan oleh penulisnya sendiri, bukan peninjau terpisah.
+
+### Ringkasan Sprint Kelas (2026-12-12)
+
+**Jadi dan teruji otomatis** (302 test, smoke 108 cek di container, alur browser di Chromium): kelas dengan kosma, tautan dan kode gabung, persetujuan anggota, mata kuliah dan jadwal gabungan, PJ, info, penugasan ke semua anggota, kehadiran dosen, panel peneliti, onboarding, halaman privasi dan ketentuan, kuota dan anggaran AI, serta mode tanpa kredensial. Hasil per skenario: `docs/TESTING.md` TK01–TK22.
+
+**Hanya diuji dengan tiruan** (belum ada kredensial). Uji manual untuk pemilik setelah mengikuti `docs/SETUP_EKSTERNAL.md`:
+
+| Fitur | Yang perlu dicoba |
+|---|---|
+| Login Google | 1) Akun baru → layar perkenalan muncul. 2) Email yang dulu daftar dengan password → akun yang sama, muncul pemberitahuan password dinonaktifkan. 3) Batalkan di layar Google → kembali ke Masuk dengan pesan |
+| Chat AI | 1) Satu pertanyaan Cepat dan satu Teliti → teks mengalir, sisa poin 30 → 29 → 26. 2) Tanya AI dari detail tugas. 3) Cek biaya di Claude Console. 4) `npm run ai:eval`, lalu baca `docs/ai-eval-last.md` |
+| Email | Lupa password → email masuk (cek spam) → tautan bisa dipakai sekali |
+| Pratinjau tautan | Kirim `/j/KODE` ke WhatsApp |
+
+**Tidak dijalankan:** `ai-eval`, karena `ANTHROPIC_API_KEY` tidak ada. Mutu jawaban AI dan kepatuhannya pada aturan "membimbing, bukan mengerjakan" belum diketahui.
+
+**Keterbatasan**
+- Produksi belum di-deploy. Migrasinya menghapus penugasan admin lama (salinan di mahasiswa menjadi tugas pribadi); cadangkan dulu, lihat `docs/DEPLOYMENT.md`.
+- Tanpa SMTP, user yang lupa password hanya bisa ditolong lewat SQL.
+- Belum dicoba di Safari, Firefox, atau HP sungguhan. Lighthouse tidak diukur ulang.
+- Uji browser tidak termasuk `npm test`, jadi galat di dalam halaman hanya ketahuan bila dijalankan manual.
+- Isian tanggal/jam mengikuti bahasa browser. Nama orang lain yang diketik di chat tetap terkirim ke Anthropic.
+- Branch `kelas` belum di-merge dan ikut membawa commit branch `redesign`.
+
+**Keputusan:** ADR-029 sampai ADR-033.
+
+**Cara mencoba:** stack dev di http://localhost:3000 (hanya dari mesin ini), akun `kosma@campusflow.local` atau `demo@campusflow.local`.

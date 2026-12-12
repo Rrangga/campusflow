@@ -6,34 +6,40 @@ Format error standar:
 ```json
 { "error": { "code": "VALIDATION_ERROR", "message": "Periksa kembali isian kamu.", "fields": { "title": "Nama tugas wajib diisi" } } }
 ```
-Kode: `VALIDATION_ERROR` 400, `UNAUTHENTICATED` 401, `INVALID_CREDENTIALS` 401, `FORBIDDEN` 403, `ACCOUNT_DISABLED` 403, `ASSIGNED_TASK_READONLY` 403, `NOT_FOUND` 404, `CONFLICT` 409, `SURVEY_LOCKED` 409, `ALREADY_RESPONDED` 409, `CONFIRM_REQUIRED` 409, `RATE_LIMITED` 429, `INTERNAL` 500.
+Kode: `VALIDATION_ERROR` 400, `UNAUTHENTICATED` 401, `INVALID_CREDENTIALS` 401, `FORBIDDEN` 403, `ACCOUNT_DISABLED` 403, `ASSIGNED_TASK_READONLY` 403, `NOT_FOUND` 404, `CONFLICT` 409, `SURVEY_LOCKED` 409, `ALREADY_RESPONDED` 409, `CONFIRM_REQUIRED` 409, `NIM_REQUIRED` 409, `CLASS_LIMIT` 409, `CLASS_FULL` 409, `CLASS_CLOSED` 409, `COURSE_LIMIT` 409, `RATE_LIMITED` 429, `AI_QUOTA` 429, `AI_BUDGET` 503, `AI_BUSY` 503, `AI_DISABLED` 503, `INTERNAL` 500.
 
 ## Sistem
 | Metode | Path | Keterangan |
 |---|---|---|
 | GET 🌐 | `/healthz` | (di luar `/api`) status app + DB |
-| GET 🌐 | `/api/meta` | `{ appName, version, vapidPublicKey, registrationOpen }` |
+| GET 🌐 | `/api/meta` | `{ appName, version, vapidPublicKey, registrationOpen, emailEnabled, googleLogin, ai }`. `googleLogin` dan `ai` = false bila kredensialnya kosong; frontend menyembunyikan fiturnya |
+| GET 🌐 | `/privasi`, `/ketentuan` | (di luar `/api`) halaman HTML statis |
 
 ## Auth
 | Metode | Path | Body | Respons |
 |---|---|---|---|
-| POST 🌐 | `/api/auth/register` | `{ name, nim, email, password, studyProgram?, classGroup?, semester? }` | 201 `{ user }` + set cookie. 409 jika email/NIM terpakai. 403 `REGISTRATION_CLOSED` jika `REGISTRATION_OPEN=false` |
+| POST 🌐 | `/api/auth/register` | `{ name, nim?, email, password, studyProgram?, classGroup?, semester? }` | 201 `{ user }` + set cookie. 409 jika email/NIM terpakai. 403 `REGISTRATION_CLOSED` jika `REGISTRATION_OPEN=false` |
 | POST 🌐 | `/api/auth/login` | `{ identifier, password }` (identifier = email atau NIM) | 200 `{ user }` + set cookie |
 | POST 🌐 | `/api/auth/forgot` | `{ identifier }` | 202 `{ ok: true }`, sama untuk akun yang ada maupun tidak. 403 `EMAIL_DISABLED` jika `EMAIL_ENABLED=false` |
 | POST 🌐 | `/api/auth/reset` | `{ token, password }` (token dari tautan `/#reset?token=…`) | 204, semua sesi user dihapus. 400 `RESET_INVALID` jika tautan terpakai/kedaluwarsa |
-| POST 🛡 admin | `/api/admin/users/:id/reset-link` | — | 201 `{ url, expiresAt }` (24 jam, sekali pakai; tautan lama batal). 409 jika akun nonaktif |
+| GET 🌐 | `/api/auth/google/start?next=/#join/KODE` | — | 302 ke Google (Authorization Code + PKCE, `state`, `nonce`). `next` hanya path internal. 404 tanpa kredensial |
+| GET 🌐 | `/api/auth/google/callback` | — | 302: `/#onboarding` (akun baru), `next`, atau `/#masuk?error=google\|closed\|disabled`. Bila email sudah punya akun yang belum terverifikasi, password dan sesi lamanya dicabut dan URL membawa `notice=password-disabled` |
+| GET 🌐 | `/api/dev/google-stub?email=&name=&next=` | — | Hanya bila `DEV_ENDPOINTS=true` **dan** `APP_ORIGIN` lokal: login tiruan untuk uji UI |
 | POST | `/api/auth/logout` | — | 204, hapus sesi + clear cookie |
 | GET | `/api/auth/me` | — | 200 `{ user }` |
 
-`user` = `{ id, name, nim, email, studyProgram, classGroup, faculty, university, semester, timezone, role, settings: { notify24h, notify3h, notifyDailyDigest }, createdAt }` (tanpa hash). `role` = `student` | `admin`. Login akun nonaktif → 403 `ACCOUNT_DISABLED` "Akun dinonaktifkan. Hubungi admin."
+`user` = `{ id, name, nim (boleh null), email, studyProgram, classGroup, faculty, university, semester, timezone, role, settings: { notify24h, notify3h, notifyDailyDigest }, calendarFeedEnabled, hasPassword, emailVerified, onboarded, createdAt }` (tanpa hash). `role` = `student` | `admin` (= peneliti; tidak memberi hak apa pun di kelas). Login akun nonaktif → 403 `ACCOUNT_DISABLED` "Akun dinonaktifkan. Hubungi admin."
 
 ## Akun
 | Metode | Path | Body |
 |---|---|---|
-| PATCH | `/api/me` | `{ name?, nim?, studyProgram?, classGroup?, faculty?, university?, semester? }` (ubah kelas/prodi → penugasan yang cocok ikut ditambahkan) |
+| PATCH | `/api/me` | `{ name?, nim?, studyProgram?, classGroup?, faculty?, university?, semester? }` |
+| POST | `/api/me/onboarding` | `{ name?, nim?, studyProgram?, university? }` → `{ user }`; kolom kosong tidak menimpa data lama |
+| GET | `/api/me/identities` | `{ items: [{ provider, email }] }` |
+| DELETE | `/api/me/identities/google` | 204; 409 bila akun belum punya password |
 | PATCH | `/api/me/settings` | `{ notify24h?, notify3h?, notifyDailyDigest? }` |
-| POST | `/api/me/password` | `{ currentPassword, newPassword }` → 204 |
-| DELETE | `/api/me` | `{ password }` → 204, semua data terhapus, cookie dihapus |
+| POST | `/api/me/password` | `{ currentPassword, newPassword }` → 204. Akun tanpa password cukup `{ newPassword }` |
+| DELETE | `/api/me` | `{ password }`, atau `{ confirmEmail }` untuk akun tanpa password → 204, semua data terhapus. 409 bila masih kosma di kelas yang punya anggota aktif lain; kelas tanpa anggota lain ikut terhapus |
 
 ## Tugas
 | Metode | Path | Keterangan |
@@ -57,6 +63,8 @@ Validasi `dueAt`: ISO valid; saat **membuat** tugas, tidak boleh lebih dari 1 ha
 | POST | `/api/schedule` | `{ course, dayOfWeek, startTime: "08:00", endTime: "09:40", room?, lecturer?, className?, color? }` |
 | PATCH / DELETE | `/api/schedule/:id` | |
 | GET | `/api/schedule/today` | jadwal hari ini (timezone user) + `state: 'done'\|'ongoing'\|'next'\|'later'` |
+
+GET menggabungkan jadwal pribadi dengan pertemuan mata kuliah kelas yang diikuti. Entri kelas ber-`source: 'class'`, membawa `classId` dan `courseId`, dan tidak bisa diubah lewat endpoint ini.
 
 ## Agenda
 | Metode | Path | Body |
@@ -93,8 +101,56 @@ Validasi `dueAt`: ISO valid; saat **membuat** tugas, tidak boleh lebih dari 1 ha
 | POST | `/api/assistant` | `{ message }` (≤ 300 karakter) → `{ reply: { text, items?: [...] }, intent }`. Respons berupa data terstruktur; frontend yang merender (tidak ada HTML dari server) |
 | GET | `/api/information?category=` | data contoh dari `src/modules/information/data.json`, setiap item ber-flag `sample: true` |
 
-## Tugas dari admin
-Setiap `task` punya `assignment: null | { id, createdByName }`. Untuk tugas ber-assignment, PATCH selain `status` dan DELETE → 403 `ASSIGNED_TASK_READONLY` "Tugas dari admin tidak bisa diubah atau dihapus".
+## Tugas dari kelas
+Setiap `task` punya `assignment: null | { id, source: 'class', classId, className, courseId, courseName, postId, createdByName }`. Untuk tugas ber-assignment, PATCH selain `status` dan DELETE → 403 `ASSIGNED_TASK_READONLY`.
+
+## Kelas
+Bukan anggota aktif → 404 di semua endpoint kelas. Hak di bawah kosma/PJ yang dibutuhkan → 403. Role `admin` tidak punya akses khusus.
+
+| Metode | Path | Hak | Keterangan |
+|---|---|---|---|
+| GET 🌐 | `/j/:code` | publik | (di luar `/api`) HTML kecil dengan Open Graph kelas, lalu ke `/#join/KODE`. Kode salah → Open Graph umum |
+| GET 🌐 | `/api/classes/preview/:code` | publik | `{ class: { name, university, faculty, studyProgram, term, description, memberCount, joinable, joinMode } }`, tanpa id dan data anggota |
+| GET | `/api/classes` | masuk | `{ classes: [{ id, name, university, studyProgram, term, role, status, memberCount, pendingCount? }] }` |
+| GET | `/api/classes/overview` | masuk | Untuk Beranda: `{ classCount, posts (maks. 4 terbaru), today: [{ classId, className, courseId, courseName, report: { status, verified, confirmations } \| null }] }` |
+| POST | `/api/classes` | NIM terisi | `{ name, university, faculty, studyProgram, term?, description?, joinMode?: 'open'\|'approval' }` → 201. 409 `NIM_REQUIRED` / `CLASS_LIMIT` |
+| POST | `/api/classes/join` | NIM terisi | `{ code }` → `{ status: 'active'\|'pending', classId }`. 404 kode salah, 409 `CLASS_CLOSED` / `CLASS_FULL` / `CLASS_LIMIT` |
+| GET | `/api/classes/:id` | anggota | detail + `courses[]`; `joinCode`, `shareLink`, `shareText`, `pendingCount` hanya untuk kosma |
+| PATCH | `/api/classes/:id` | kosma | kolom di atas + `joinOpen` |
+| DELETE | `/api/classes/:id` | kosma | `{ confirmName }` → 204 |
+| POST | `/api/classes/:id/code/regenerate` | kosma | kode lama langsung mati |
+| POST | `/api/classes/:id/leave` | anggota | 204; juga membatalkan permintaan yang menunggu. Kosma → 409 |
+| GET | `/api/classes/:id/members` | anggota | `{ members, pending? }`; `nim`, `joinedAt`, dan `pending` hanya untuk kosma |
+| PATCH | `/api/classes/:id/members/:userId` | kosma | `{ action: 'approve' \| 'make_kosma' }` |
+| DELETE | `/api/classes/:id/members/:userId` | kosma | keluarkan anggota / tolak permintaan |
+
+### Mata kuliah, posting, kehadiran
+Awalan `/api/classes/:id/courses`.
+
+| Metode | Path | Hak | Keterangan |
+|---|---|---|---|
+| POST | `/` | kosma | `{ name, code?, lecturer?, color?, meetings: [{ dayOfWeek, startTime, endTime, room? }] (maks. 7) }` → 201. Maks. 40 per kelas (`COURSE_LIMIT`) |
+| GET | `/:courseId?before=<postId>` | anggota | `{ class, course, attendance: { today, report }, posts, nextBefore }`; 20 posting per halaman, yang disematkan di halaman pertama |
+| PATCH / DELETE | `/:courseId` | kosma | `meetings` mengganti seluruh jadwal; `archived` menyembunyikan dari jadwal |
+| PUT | `/:courseId/pjs` | kosma | `{ userIds }` (maks. 5, anggota aktif) |
+| POST | `/:courseId/posts` | PJ/kosma | `{ kind: 'info', title, body, links? (maks. 5, https), pinned? }` atau `{ kind: 'assignment', …, dueAt, priority? }`. Penugasan menjadi tugas semua anggota aktif |
+| PATCH / DELETE | `/:courseId/posts/:postId` | PJ/kosma | status pengerjaan tidak berubah saat diedit; hapus ikut menghapus tugas turunannya |
+| GET | `/:courseId/posts/:postId/progress` | PJ/kosma | `{ progress: { total, todo, doing, done } }`, tanpa nama |
+| GET | `/:courseId/attendance?limit=` | anggota | `{ reports }` |
+| POST | `/:courseId/attendance` | anggota | `{ meetingDate (±7 hari), status: 'hadir'\|'terlambat'\|'tidak_hadir'\|'online'\|'diganti_tugas', note? }`. Sudah dilaporkan → 409; PJ/kosma mengoreksi (200) dan langsung terverifikasi |
+| POST | `/:courseId/attendance/:reportId/confirm` | anggota biasa | sekali, bukan pelapornya |
+| POST | `/:courseId/attendance/:reportId/verify` | PJ/kosma | anggota mendapat notifikasi sekali |
+
+## Asisten AI
+Percakapan milik orang lain → 404. Tanpa `ANTHROPIC_API_KEY`, `/api/ai/chat` → 503 `AI_DISABLED` dan UI memakai asisten berbasis aturan.
+
+| Metode | Path | Keterangan |
+|---|---|---|
+| POST | `/api/ai/chat` | `{ message (≤ 2000), conversationId?, taskId?, mode?: 'fast'\|'deep' }` → `text/event-stream`: `meta { conversationId, messageId }`, `delta { text }`…, lalu `done { usage, remainingPoints, truncated }` atau `error { code, message }`. Komentar heartbeat tiap 15 detik. Kuota, anggaran, dan validasi diperiksa sebelum stream, sehingga gagalnya tetap JSON biasa. Maks. 6 permintaan per menit |
+| GET | `/api/ai/quota` | `{ enabled, usedPoints, limitPoints, resetAt }`; Cepat 1 poin, Teliti 3 |
+| GET | `/api/ai/conversations` | 30 terbaru |
+| GET / DELETE | `/api/ai/conversations/:id` | isi / hapus |
+| POST | `/api/ai/messages/:id/feedback` | `{ value: 1 \| -1 }` |
 
 ## Formulir — mahasiswa
 | Metode | Path | Keterangan |
@@ -105,20 +161,10 @@ Setiap `task` punya `assignment: null | { id, createdByName }`. Untuk tugas ber-
 
 `questions[]` = `{ id, type: 'single'|'multiple'|'scale'|'short_text'|'long_text', label, required, options? (2–10, single/multiple), scaleMin: 1, scaleMax: 5, minLabel?, maxLabel? }`, maksimal 40.
 
-## Admin (`requireAuth` + `requireAdmin`; non-admin → 403 di semua `/api/admin/*`)
+## Peneliti (`requireAuth` + `requireAdmin`; non-admin → 403 di semua `/api/admin/*`)
 | Metode | Path | Keterangan |
 |---|---|---|
-| GET | `/api/admin/stats` | `{ students, activeLast7d, assignments, activeSurvey: { id, title, responses, responseRate } \| null }` |
-| GET | `/api/admin/options` | `{ classGroups, studyPrograms }` (nilai unik dari mahasiswa aktif) |
-| GET | `/api/admin/users?q=&classGroup=&studyProgram=&role=&page=` | `{ items, total, page, pageSize: 20 }` |
-| PATCH | `/api/admin/users/:id` | `{ role?, isActive? }` → `{ user }`. Diri sendiri / admin aktif terakhir → 409 |
-| POST | `/api/admin/assignments/preview` | `{ target }` → `{ recipients }` |
-| GET | `/api/admin/assignments` | `{ items: [{ …, target: { type, value }, createdByName, progress: { total, todo, doing, done, percentDone } }] }` |
-| POST | `/api/admin/assignments` | `{ title, course, description?, dueAt (masa depan), priority?, target: { type: 'all' } \| { type: 'class_group' \| 'study_program', value } \| { type: 'users', userIds } }` → 201 `{ assignment, recipients }` |
-| GET | `/api/admin/assignments/:id` | `{ assignment, recipients: [{ userId, name, nim, email, classGroup, studyProgram, taskId, status, completedAt }] }` |
-| PATCH | `/api/admin/assignments/:id` | konten saja (`title, course, description, dueAt, priority`); status mahasiswa tidak berubah |
-| DELETE | `/api/admin/assignments/:id` | 204, tugas turunan + notifikasinya ikut terhapus |
-| GET | `/api/admin/assignments/:id/export.csv` | rekap CSV (`penugasan-{slug}-{YYYYMMDD}.csv`) |
+| GET | `/api/admin/stats` | `{ surveys, responses, activeSurvey: { id, title, responses, responseRate } \| null }` |
 | GET | `/api/admin/surveys` | `{ items: [{ …survey, counts: { shown, completed, dismissed, snoozed, responseRate }, locked, createdByName }] }` |
 | POST | `/api/admin/surveys` | `{ title, description?, consentText? (default teks etika), delaySeconds? (10–3600, default 60), questions? }` → 201 `{ survey }` (nonaktif) |
 | GET / PATCH | `/api/admin/surveys/:id` | PATCH `questions` yang berbeda saat sudah ada jawaban → 409 `SURVEY_LOCKED` (pertanyaan identik tetap diterima) |

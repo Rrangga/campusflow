@@ -14,7 +14,7 @@
 
 ## 2. Dependency yang diizinkan
 
-Runtime: `express`, `helmet`, `compression`, `cookie-parser`, `express-rate-limit`, `pino`, `pino-http`, `zod`, `drizzle-orm`, `pg`, `argon2`, `web-push`, `node-cron`, `ics`.
+Runtime: `express`, `helmet`, `compression`, `cookie-parser`, `express-rate-limit`, `pino`, `pino-http`, `zod`, `drizzle-orm`, `pg`, `argon2`, `web-push`, `node-cron`, `ics`, `nodemailer`, `csv-stringify`, `google-auth-library`, `@anthropic-ai/sdk`.
 Dev: `typescript`, `tsx`, `@types/*`, `drizzle-kit`, `vitest`, `supertest`, `eslint`, `typescript-eslint`, `prettier`, `pino-pretty`, `sharp` (hanya untuk script ikon), `@fontsource/dm-sans`, `@fontsource/plus-jakarta-sans` (hanya untuk menyalin file woff2 ke `public/fonts/`).
 
 Pakai versi stabil terbaru saat instalasi. Jika API library berbeda dari dokumen ini, ikuti dokumentasi resmi library dan catat di DECISIONS.
@@ -28,9 +28,12 @@ Semua `id` = `uuid` default `gen_random_uuid()`. Semua tabel punya `created_at t
 |---|---|---|
 | id | uuid pk | |
 | name | varchar(100) not null | |
-| nim | varchar(20) not null unique | hanya digit, 6–20 karakter |
+| nim | varchar(20) unique, boleh null | wajib baru saat membuat/bergabung ke kelas; hanya digit, 6–20 karakter |
 | email | varchar(254) not null unique | disimpan lowercase + trim |
-| password_hash | text not null | argon2id |
+| password_hash | text, boleh null | argon2id; null = akun Google tanpa password |
+| email_verified_at, onboarded_at | timestamptz | email terbukti (Google) / layar perkenalan selesai |
+| role | enum ('student','admin') | `admin` = peneliti |
+| is_active | boolean | |
 | study_program | varchar(100) | default null |
 | faculty | varchar(100) | |
 | university | varchar(150) | |
@@ -89,6 +92,21 @@ Index: `(user_id, status, due_at)`; index parsial `(due_at) where status <> 'don
 | read_at | timestamptz | |
 | created_at | | |
 
+### Kelas (migrasi `0003_kelas`)
+- `classes`: identitas kelas, `join_code` (8 karakter, unik), `join_mode` ('open','approval'), `join_open`, `created_by`.
+- `class_members` (pk `class_id, user_id`): `role` ('kosma','member'), `status` ('active','pending'). Indeks unik parsial menjamin satu kosma per kelas.
+- `class_courses` dan `class_course_meetings`: mata kuliah dan pertemuan mingguannya. `course_pjs`: PJ per mata kuliah.
+- `course_posts`: `kind` ('info','assignment'), `links` jsonb, `pinned`, `assignment_id`.
+- `assignments`: satu baris per penugasan kelas (`class_id, course_id, post_id`). Salinannya per anggota ada di `tasks.assignment_id`, unik per `(assignment_id, user_id)`.
+- `attendance_reports` (unik per `course_id, meeting_date`) dan `attendance_confirmations`.
+
+### Identitas & AI
+- `user_identities`: `provider`, `provider_user_id` (klaim `sub`). Token Google tidak disimpan.
+- `ai_conversations`, `ai_messages`: isi percakapan, terhapus bersama akun.
+- `ai_usage` (pk `user_id, day`): poin, token, dan biaya (mikro-USD) per hari WIB.
+
+Tabel lain: `password_resets`, `surveys`, `survey_responses`, `survey_prompts`. `assignment_targets` peninggalan Sprint Admin dan tidak dipakai lagi.
+
 ## 4. Autentikasi & sesi
 
 - Registrasi → validasi zod → cek unik email/NIM (pesan generik untuk konflik: "Email atau NIM sudah terdaftar") → `argon2.hash(password, { type: argon2id })` → buat user → langsung buat sesi (auto-login).
@@ -97,6 +115,20 @@ Index: `(user_id, status, due_at)`; index parsial `(due_at) where status <> 'don
 - Middleware `requireAuth`: hash token → cari sesi valid → `req.user`. Update `last_seen_at` paling sering 1x per 5 menit.
 - Ganti password: hapus semua sesi user kecuali sesi saat ini.
 - Pembersihan sesi kedaluwarsa: cron harian 03:00.
+- Login Google (`src/modules/auth/google.ts`): redirect penuh, Authorization Code + PKCE, tanpa skrip Google di frontend. `state`, `nonce`, verifier, dan tujuan disimpan di cookie `cf_oauth` bertanda tangan HMAC selama 10 menit.
+- Penautan ke akun lama berdasarkan email. Bila email akun lama belum pernah terbukti, password, sesi, tautan reset, perangkat push, dan feed kalendernya dicabut, karena akun itu bisa saja dibuat orang lain.
+
+## 4a. Kelas
+- Semua pemeriksaan hak ada di `src/modules/classes/access.ts`: `requireMember` (404), `requireKosma` (403), `requireCourse`, `requireCourseManager` (PJ/kosma).
+- Penugasan: satu transaksi berisi posting, `assignments`, dan `INSERT … SELECT` ke `tasks` semua anggota aktif. Push dikirim setelah commit. Anggota yang baru masuk menerima penugasan yang belum lewat.
+- Jadwal kelas tidak disalin; `listSchedule()` menggabungkannya dengan jadwal pribadi saat dibaca, sehingga Beranda, Jadwal, Kalender, dan kedua asisten ikut.
+- Gabung, setujui, keluar, dan pindah kosma mengunci baris `classes`.
+
+## 4b. Asisten AI
+- `src/modules/ai/`: `routes` (SSE) → `service` (alur) → `usage` (poin dan anggaran), `context` (data mahasiswa), `prompt` (aturan tetap, di-cache), `pricing`, `client`.
+- Mode Cepat memakai `AI_MODEL_FAST`, Teliti memakai `AI_MODEL_DEEP`. Poin diambil secara atomik sebelum panggilan dan dikembalikan bila gagal total. Anggaran bulanan berlaku untuk seluruh aplikasi.
+- Yang dikirim: pertanyaan, maksimal 10 pesan terakhir, mata kuliah, tugas aktif, dan instruksi tugas yang ditanyakan. Nama, NIM, dan email pemilik akun disamarkan; email siapa pun di konteks juga. Nama orang lain yang diketik di pesan tidak terdeteksi.
+- Log tidak memuat isi percakapan.
 
 ## 5. Notifikasi & scheduler
 
@@ -137,12 +169,13 @@ Urutan daftar tugas standar tetap mengikuti proposal: `due_at asc, priority desc
 ## 7. Frontend
 
 - `public/index.html` diturunkan dari `legacy/index.html`, dipecah menjadi:
-  - `public/css/style.css` (dari legacy, ditambah komponen baru: bottom nav, form auth, pusat notifikasi, modal jadwal/agenda, halaman pengaturan).
+  - `public/css/*.css` (`tokens`, `base`, `components`, `layout`, `pages`; total maks. 48 KB).
   - `public/js/api.js` (wrapper `fetch` dengan `credentials: 'same-origin'`, JSON, penanganan 401 → kembali ke layar login, error → toast).
-  - `public/js/state.js`, `public/js/router.js` (hash router: `#dashboard`, `#tasks`, `#calendar`, `#schedule`, `#assistant`, `#information`, `#profile`, `#settings`), `public/js/pages/*.js` per halaman, `public/js/push.js`, `public/js/utils.js` (`esc`, format tanggal `id-ID`, `Asia/Jakarta`).
+  - `public/js/state.js`, `public/js/router.js` (hash router: `#dashboard`, `#tasks`, `#calendar`, `#schedule`, `#assistant`, `#information`, `#profile`, `#kelas`, `#kelas-detail`, `#matkul`, `#admin`; `#join/KODE` dan `#onboarding` tampil di luar layar utama), `public/js/pages/*.js` per halaman, `public/js/push.js`, `public/js/utils.js` (`esc`, format tanggal `id-ID`, `Asia/Jakarta`).
 - Layar auth: tab **Masuk** / **Daftar** di panel kanan login legacy. Hapus nilai demo pra-isi.
 - Halaman baru: **Jadwal Kuliah** (bisa sebagai tab di halaman Jadwal & Kalender) dan **Pengaturan** (notifikasi, perangkat, ganti password, ekspor kalender, hapus akun).
-- Mobile: bottom nav 5 item (Beranda, Tugas, Kalender, Asisten, Profil); Informasi dan Pengaturan diakses dari Profil/menu.
+- Mobile: bottom nav 5 item (Beranda, Tugas, Kelas, Kalender, Profil); Jadwal berada di bawah Kalender, Asisten di ikon topbar, Informasi di Profil.
+- Modul halaman Kelas, Mata kuliah, Asisten AI, dan Peneliti dimuat saat dibuka. `tests/frontend-imports.test.ts` memeriksa semua impor antar-modul.
 - Mode gelap tetap (preferensi di `localStorage`, ini satu-satunya pemakaian localStorage selain flag UI).
 - Font: DM Sans & Plus Jakarta Sans di-host sendiri (`public/fonts/*.woff2`, `@font-face` di CSS).
 
@@ -150,7 +183,7 @@ Urutan daftar tugas standar tetap mengikuti proposal: `due_at asc, priority desc
 
 - `helmet` dengan CSP: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. Konsekuensi: **tidak boleh ada `<script>` inline, handler `onclick=""`, atau atribut `style=""`** di HTML maupun string `innerHTML`. Untuk nilai dinamis (mis. lebar progress bar) set lewat CSSOM setelah render: `el.style.width = '67%'` (diizinkan CSP). Warna jadwal: pakai CSS custom property via `el.style.setProperty('--c', color)`.
 - **CSRF**: cookie `SameSite=Lax` + middleware `originCheck` untuk metode non-GET di `/api`: header `Origin` (atau `Referer`) harus sama dengan `APP_ORIGIN`; body wajib `application/json` untuk endpoint yang menerima body.
-- Rate limit (key = `CF-Connecting-IP` || `req.ip`): login 10/15 menit per IP dan 5/15 menit per identifier; register 5/jam per IP; API umum 300/5 menit per user/IP; push test 5/jam per user.
+- Rate limit (key = `CF-Connecting-IP` || `req.ip`): login 10/15 menit per IP dan 5/15 menit per identifier; register 5/jam per IP; API umum 300/5 menit per user/IP; push test 5/jam per user; login Google 20/10 menit per IP; gabung kelas, pratinjau kode, dan chat AI dibatasi per menit (`src/middleware/rate-limit.ts`).
 - Validasi semua input dengan zod; batas ukuran body JSON 100 KB.
 - Password: min 8, maks 128 karakter; tolak jika sama dengan email/NIM.
 - Error 500 tidak membocorkan stack ke klien; log dengan pino (tanpa password, token, cookie: gunakan `redact`).

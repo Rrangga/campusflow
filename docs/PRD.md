@@ -10,22 +10,28 @@ Prototype statis di `legacy/` adalah acuan desain visual dan alur. Produk final 
 
 ## 2. Pengguna
 
-- **Mahasiswa** (`student`, default). Mendaftar sendiri dan hanya melihat datanya sendiri.
-- **Admin** (`admin`, ditambahkan di Sprint Admin). Tidak bisa mendaftar langsung sebagai admin; ditetapkan lewat env `ADMIN_EMAILS` atau CLI `user:role`. Admin tetap bisa memakai aplikasi seperti mahasiswa, ditambah menu **Admin**: penugasan, formulir responden, dan pengelolaan pengguna. Admin **tidak** bisa membaca tugas pribadi mahasiswa; yang terlihat hanya tugas turunan penugasannya dan jawaban formulir.
+Peran di kelas melekat pada keanggotaan, bukan pada akun. Satu orang bisa menjadi kosma di satu kelas dan anggota biasa di kelas lain.
+
+- **Mahasiswa**: mendaftar sendiri, hanya melihat datanya sendiri dan isi kelas yang ia ikuti. Bisa dipakai tanpa kelas.
+- **Kosma**: pembuat kelas (satu per kelas). Mengatur anggota, mata kuliah, jadwal, dan PJ, serta membagikan tautan.
+- **PJ mata kuliah**: anggota yang ditunjuk kosma. Memposting info dan penugasan serta memverifikasi kehadiran dosen di mata kuliahnya. Hanya melihat jumlah yang selesai, bukan nama.
+- **Peneliti** (`admin`): hanya mengelola formulir responden. Tidak bisa melihat daftar pengguna, tugas, atau kelas. Ditetapkan lewat `ADMIN_EMAILS` atau CLI `user:role`.
 
 ## 3. Ruang lingkup rilis (MVP + fitur yang diminta)
 
 ### 3.1 Akun
 | ID | Kebutuhan | Prioritas |
 |---|---|---|
-| A01 | Registrasi mandiri: nama lengkap, NIM, email, password (min 8 karakter), program studi (opsional), semester (opsional) | Wajib |
+| A01 | Registrasi mandiri: nama lengkap, NIM (opsional), email, password (min 8 karakter), program studi (opsional), semester (opsional) | Wajib |
 | A02 | Login dengan email **atau** NIM + password | Wajib |
 | A03 | Logout (sesi dihapus di server) | Wajib |
 | A04 | Lihat & ubah profil (nama, NIM, prodi, fakultas, universitas, semester) | Wajib |
 | A05 | Ganti password (wajib password lama; sesi lain di-logout) | Wajib |
-| A06 | Hapus akun beserta seluruh data (konfirmasi dengan password) | Wajib (privasi, sesuai Bab 2.3 proposal) |
+| A06 | Hapus akun beserta seluruh data (konfirmasi dengan password, atau email untuk akun tanpa password) | Wajib (privasi, sesuai Bab 2.3 proposal) |
 | A07 | Pembatasan percobaan login dan registrasi | Wajib |
-| A08 | Verifikasi email / reset password via email | Reset password: **jadi** (ADR-027). Verifikasi email: **ditunda** |
+| A08 | Verifikasi email / reset password via email | Reset password: **jadi** (ADR-027). Verifikasi email untuk pendaftar password: **ditunda** |
+| A09 | Masuk dengan Google; akun dengan email yang sama ditautkan | Wajib |
+| A10 | Layar perkenalan sekali: NIM, kampus, lalu pilih buat kelas / gabung / pakai sendiri | Wajib |
 
 ### 3.2 Tugas (inti proposal F01–F04)
 | ID | Kebutuhan | Kriteria penerimaan |
@@ -63,8 +69,10 @@ Prototype statis di `legacy/` adalah acuan desain visual dan alur. Produk final 
 - Bisa di-install (Android/desktop: prompt install; iOS: panduan "Bagikan → Tambah ke Layar Utama").
 - Halaman tetap terbuka offline dengan pesan "Kamu sedang offline" (app shell di-cache); data tidak di-cache untuk offline edit.
 
-### 3.6 Asisten (CampusFlow Assistant)
-- Tetap ada sebagai fitur, tetapi **berbasis aturan** atas data user sendiri (bukan LLM, tanpa API pihak ketiga). Intent: deadline terdekat, tugas minggu ini, tugas terlambat, jadwal hari ini/besok, ringkasan progres, ringkas pengumuman, bantuan. Disclaimer jujur: "Asisten berbasis aturan".
+### 3.6 Asisten
+- **Asisten AI** untuk belajar: menjelaskan konsep, memecah tugas, memeriksa jawaban. Membimbing, tidak mengerjakan tugas utuh. Mode Cepat dan Teliti, 30 poin per hari, riwayat bisa dihapus, dan bisa dibuka dari detail tugas.
+- Nama, NIM, dan email pengguna tidak dikirim ke penyedia AI. UI mengingatkan bahwa jawaban AI bisa keliru.
+- Tanpa kunci API, yang tampil adalah **asisten berbasis aturan** atas data sendiri (deadline, jadwal, progres, pengumuman).
 
 ### 3.7 Informasi
 - Halaman Pusat Informasi tetap ada dengan data contoh statis (berlabel "Contoh") dari file JSON di server. Tidak ada scraping portal kampus.
@@ -74,28 +82,37 @@ Prototype statis di `legacy/` adalah acuan desain visual dan alur. Produk final 
 - Produktivitas: tugas selesai 7 hari terakhir dibanding tugas yang deadline-nya dalam 7 hari terakhir + selesai.
 - Salam sesuai jam (pagi/siang/sore/malam) dan tanggal hari ini.
 
-### 3.9 Admin: penugasan & formulir responden (Sprint Admin)
-Detail lengkap ada di `docs/SPRINT_ADMIN.md`.
+### 3.9 Kelas (Sprint Kelas)
+Detail lengkap ada di `docs/SPRINT_KELAS.md`.
 
 | ID | Kebutuhan |
 |---|---|
-| AD01 | Peran `student`/`admin`; `ADMIN_EMAILS` + CLI; akun bisa dinonaktifkan (sesi dihapus, login ditolak) |
-| AD02 | Penugasan ke semua / kelas / prodi / mahasiswa terpilih → salinan tugas per mahasiswa berlabel "Dari Admin · {nama}"; mahasiswa hanya mengubah status; mahasiswa baru yang cocok ikut menerima; notifikasi "Tugas baru dari Admin" |
-| AD03 | Rekap per penugasan (belum/proses/selesai, % selesai, daftar penerima) + ekspor CSV |
+| K01 | Buat kelas (NIM wajib), kode 8 karakter, tautan `/j/KODE` dengan pratinjau, dan teks ajakan siap tempel |
+| K02 | Gabung langsung atau dengan persetujuan; kode bisa diganti, pendaftaran bisa ditutup |
+| K03 | Mata kuliah dengan beberapa pertemuan per minggu; jadwalnya muncul di jadwal semua anggota |
+| K04 | PJ memposting info dan penugasan. Penugasan menjadi tugas tiap anggota beserta pengingatnya; anggota hanya mengubah status |
+| K05 | Laporan kehadiran dosen dari anggota, konfirmasi teman, dan verifikasi PJ |
+| K06 | Keluar kelas menghapus tugas dari kelas itu; tugas pribadi tetap |
+| K07 | Kelas selalu punya satu kosma; perannya harus dipindahkan sebelum keluar atau menghapus akun |
+
+### 3.10 Formulir responden (Sprint Admin, kini panel peneliti)
+Penugasan admin (AD02, AD03) dan pengelolaan pengguna (AD07) di `docs/SPRINT_ADMIN.md` sudah dihapus dan digantikan kelas. Yang tetap berlaku:
+
+| ID | Kebutuhan |
+|---|---|
 | AD04 | Formulir internal: 5 tipe pertanyaan, wajib/opsional, urutan, teks persetujuan, satu formulir aktif, pertanyaan terkunci setelah ada jawaban (duplikat untuk versi baru) |
 | AD05 | Popup setelah 60 detik pemakaian aktif (tab tersembunyi tidak dihitung); Isi sekarang / Nanti saja (24 jam) / Jangan tampilkan lagi; akses ulang dari Profil |
 | AD06 | Hasil: tampil/mengisi/menolak/tingkat respons/rata-rata lama mengisi, ringkasan per pertanyaan, tabel responden (cari, paginasi, detail, hapus), ekspor CSV biasa & anonim (BOM, cegah CSV injection) |
-| AD07 | Pengelolaan pengguna: cari, filter kelas/prodi/peran, jadikan/cabut admin, nonaktifkan/aktifkan; minimal satu admin aktif |
 
 ## 4. Kebutuhan nonfungsional
 - **Responsif**: HP (≥360px) dan laptop. Di HP ada **bottom navigation** (legacy menyembunyikan sidebar tanpa pengganti; ini harus diperbaiki).
 - **Kinerja**: daftar tugas < 300 ms di server untuk 500 tugas; aset statis dikompresi dan di-cache.
-- **Privasi**: data minimum; hanya pemilik yang bisa melihat data; hapus akun menghapus semua data; tidak ada analytics/tracker.
+- **Privasi**: data minimum; hanya pemilik yang bisa melihat data; hapus akun menghapus semua data; tidak ada analytics/tracker. Layanan luar hanya Google (bila memilih masuk dengan Google) dan Anthropic (isi chat AI), dijelaskan di `/privasi`.
 - **Keamanan**: lihat ARCHITECTURE §Keamanan.
 - **Aksesibilitas**: label pada setiap input, kontras cukup, fokus keyboard terlihat, tombol ikon punya `aria-label`.
 
 ## 5. Di luar cakupan
-Integrasi SIAKAD/LMS, login SSO kampus, WhatsApp/email reminder, aplikasi native, kolaborasi tugas kelompok, LLM sungguhan.
+Integrasi SIAKAD/LMS, login SSO kampus, WhatsApp/email reminder, aplikasi native, kolaborasi tugas kelompok, unggah berkas, komentar di posting.
 
 ## 6. Catatan untuk laporan UAS (bukan pekerjaan kode)
 Proposal Bab 1.3 menyebut "tidak membahas notifikasi melalui layanan pihak ketiga". Web Push memakai push service bawaan browser (FCM untuk Chrome, Mozilla autopush, Apple Push untuk Safari) sebagai jalur pengiriman, dengan payload terenkripsi end-to-end dan tanpa akun/SDK pihak ketiga. Disarankan kelompok merevisi kalimat batasan menjadi: "Notifikasi memakai standar Web Push bawaan browser, tanpa layanan notifikasi berbayar atau SDK pihak ketiga."
