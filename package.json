@@ -22,6 +22,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "vapid": "node scripts/gen-vapid.mjs",
+    "ai:eval": "tsx scripts/ai-eval.mjs",
     "icons": "node scripts/gen-icons.mjs"
   },
   "dependencies": {

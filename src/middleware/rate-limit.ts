@@ -15,6 +15,7 @@ export interface RateLimitConfig {
   classPreviewPerIp: number;
   apiPerClient: number;
   pushTestPerUser: number;
+  aiChatPerUser: number;
 }
 
 export const defaultRateLimits: RateLimitConfig = {
@@ -29,6 +30,7 @@ export const defaultRateLimits: RateLimitConfig = {
   classPreviewPerIp: 30,
   apiPerClient: 300,
   pushTestPerUser: 5,
+  aiChatPerUser: 6,
 };
 
 /** IP klien: header CF-Connecting-IP dari Cloudflare Tunnel, fallback req.ip. */
@@ -124,6 +126,11 @@ export function createRateLimiters(cfg: RateLimitConfig) {
         const token = req.cookies?.[SESSION_COOKIE] as string | undefined;
         return token ? `api-s:${createHash('sha256').update(token).digest('hex')}` : `api-ip:${ipKey(req)}`;
       },
+    }),
+    aiChat: limiter(cfg.enabled, {
+      windowMs: MIN,
+      limit: cfg.aiChatPerUser,
+      keyGenerator: (req) => `ai-chat:${req.user?.id ?? ipKey(req)}`,
     }),
     pushTest: limiter(cfg.enabled, {
       windowMs: 60 * MIN,

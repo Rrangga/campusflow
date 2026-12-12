@@ -13,6 +13,8 @@ import { apiNotFound, errorHandler } from './middleware/error.js';
 import { originCheck } from './middleware/origin-check.js';
 import { createRateLimiters, defaultRateLimits, type RateLimitConfig } from './middleware/rate-limit.js';
 import { adminGuard, adminRouter } from './modules/admin/routes.js';
+import type { AiClient } from './modules/ai/client.js';
+import { aiRouter } from './modules/ai/routes.js';
 import { agendaRouter } from './modules/agenda/routes.js';
 import { surveyRouter, surveysAdminRouter } from './modules/surveys/routes.js';
 import { assistantRouter } from './modules/assistant/routes.js';
@@ -41,6 +43,8 @@ export interface AppOptions {
   rateLimits?: Partial<RateLimitConfig>;
   /** Pengganti OAuth2Client di test. */
   googleClient?: GoogleClient;
+  /** Pengganti klien Anthropic di test. */
+  aiClient?: AiClient;
 }
 
 export const CSP_DIRECTIVES = {
@@ -60,7 +64,13 @@ export const CSP_DIRECTIVES = {
   upgradeInsecureRequests: null,
 };
 
-export function createApp({ env, logger = defaultLogger, rateLimits, googleClient }: AppOptions): Express {
+export function createApp({
+  env,
+  logger = defaultLogger,
+  rateLimits,
+  googleClient,
+  aiClient,
+}: AppOptions): Express {
   const app = express();
   // DEV_ENDPOINTS (khusus dev) melonggarkan limit registrasi agar smoke test bisa diulang.
   const devOverrides: Partial<RateLimitConfig> = env.DEV_ENDPOINTS
@@ -90,7 +100,14 @@ export function createApp({ env, logger = defaultLogger, rateLimits, googleClien
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
     next();
   });
-  app.use(compression());
+  // Jawaban AI dialirkan per potongan; kompresi akan menahannya di buffer.
+  app.use(
+    compression({
+      filter: (req, res) =>
+        !String(res.getHeader('Content-Type')).startsWith('text/event-stream') &&
+        compression.filter(req, res),
+    }),
+  );
   app.use(healthRouter(env));
   app.use(
     pinoHttp({
@@ -129,6 +146,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits, googleClien
   api.use(agendaRouter());
   api.use(calendarRouter(env));
   api.use(assistantRouter());
+  api.use(aiRouter(env, limiters, logger, aiClient));
   api.use(informationRouter());
   api.use(pushRouter(env, limiters));
   api.use(notificationsRouter());

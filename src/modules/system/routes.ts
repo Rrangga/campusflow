@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { aiEnabled, googleLoginEnabled, type Env } from '../../config/env.js';
+import { aiEnabled, googleLoginEnabled, isLocalDev, type Env } from '../../config/env.js';
 import { getPool } from '../../db/client.js';
 
 async function pingDb(timeoutMs = 2000): Promise<boolean> {
@@ -41,7 +41,7 @@ export function metaRouter(env: Env): Router {
       registrationOpen: env.REGISTRATION_OPEN,
       emailEnabled: env.EMAIL_ENABLED,
       // Di dev tanpa kredensial, tombolnya mengarah ke /api/dev/google-stub.
-      googleLogin: googleLoginEnabled(env) || env.DEV_ENDPOINTS,
+      googleLogin: googleLoginEnabled(env) || isLocalDev(env),
       ai: aiEnabled(env),
     });
   });

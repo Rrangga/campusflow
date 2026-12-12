@@ -26,13 +26,14 @@ export const relaxedLimits: Partial<RateLimitConfig> = {
   classPreviewPerIp: 10_000,
   apiPerClient: 100_000,
   pushTestPerUser: 10_000,
+  aiChatPerUser: 10_000,
 };
 
 /** Buat instance app untuk test (env & rate limit bisa di-override per test). */
 export function createTestApp(
   overrides: Partial<Record<keyof Env, string>> = {},
   rateLimits: Partial<RateLimitConfig> = relaxedLimits,
-  clients: Pick<AppOptions, 'googleClient'> = {},
+  clients: Pick<AppOptions, 'googleClient' | 'aiClient'> = {},
 ): Express {
   const env = testEnv(overrides);
   setEnvForTesting(env);

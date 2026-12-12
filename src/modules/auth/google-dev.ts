@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
-import type { Env } from '../../config/env.js';
+import { isLocalDev, type Env } from '../../config/env.js';
 import { parseOrThrow } from '../../lib/validate.js';
 import {
   finishGoogleLogin,
@@ -11,8 +11,6 @@ import {
   safeNext,
 } from './google.js';
 import { emailField } from './schemas.js';
-
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 const querySchema = z.object({
   email: emailField.default('google-demo@example.com'),
@@ -26,7 +24,7 @@ const querySchema = z.object({
  */
 export function googleStubRouter(env: Env): Router {
   const router = Router();
-  if (!env.DEV_ENDPOINTS || !LOCAL_HOSTS.has(new URL(env.APP_ORIGIN).hostname)) return router;
+  if (!isLocalDev(env)) return router;
   router.get('/dev/google-stub', async (req, res) => {
     const { email, name, next } = parseOrThrow(querySchema, req.query);
     const sub = `stub-${createHash('sha256').update(email).digest('hex').slice(0, 24)}`;

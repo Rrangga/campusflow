@@ -102,7 +102,11 @@ export type Env = z.infer<typeof envSchema>;
 export const googleLoginEnabled = (env: Env): boolean =>
   Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 
-export const aiEnabled = (env: Env): boolean => Boolean(env.ANTHROPIC_API_KEY);
+/** Dev di mesin sendiri: stub Google dan stub AI hanya boleh hidup di sini. */
+export const isLocalDev = (env: Env): boolean =>
+  env.DEV_ENDPOINTS && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(env.APP_ORIGIN).hostname);
+
+export const aiEnabled = (env: Env): boolean => Boolean(env.ANTHROPIC_API_KEY) || isLocalDev(env);
 
 export class EnvError extends Error {
   constructor(public readonly issues: string[]) {
