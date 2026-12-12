@@ -15,6 +15,14 @@ const required = (name: string) =>
     .trim()
     .min(1, `${name} wajib diisi`);
 
+/** Variabel kosong di compose/.env dianggap tidak diisi (pakai default). */
+const blankToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+
+const int = (def: number, min: number, max: number) =>
+  z.preprocess(blankToUndefined, z.coerce.number().int().min(min).max(max).default(def));
+
+const withDefault = (def: string) => z.preprocess(blankToUndefined, z.string().trim().default(def));
+
 export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('production'),
@@ -39,7 +47,7 @@ export const envSchema = z
       'VAPID_SUBJECT harus diawali mailto: atau https://',
     ),
     DEMO_PASSWORD: z.string().optional(),
-    /** Email (dipisah koma) yang otomatis menjadi admin saat app start dan saat mendaftar. */
+    /** Email (dipisah koma) yang otomatis menjadi peneliti (role admin) saat app start dan saat mendaftar. */
     ADMIN_EMAILS: z
       .string()
       .default('')
@@ -50,13 +58,32 @@ export const envSchema = z
           .filter(Boolean),
       )
       .pipe(z.array(z.email({ error: 'ADMIN_EMAILS harus berisi email yang valid, dipisah koma' }))),
-    /** Email keluar (dipakai lupa password). false = tautan reset dibuat oleh admin. */
+    /** Email keluar (dipakai lupa password). false = reset password tidak tersedia. */
     EMAIL_ENABLED: bool('false'),
     SMTP_HOST: z.string().trim().default(''),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
     SMTP_USER: z.string().trim().default(''),
     SMTP_PASS: z.string().default(''),
     MAIL_FROM: z.string().trim().default(''),
+    /** Kontak di halaman /privasi dan /ketentuan. */
+    SUPPORT_EMAIL: z
+      .string()
+      .trim()
+      .default('')
+      .pipe(z.union([z.literal(''), z.email()], { error: 'SUPPORT_EMAIL harus email yang valid' })),
+    /** Login Google aktif hanya bila keduanya terisi. */
+    GOOGLE_CLIENT_ID: z.string().trim().default(''),
+    GOOGLE_CLIENT_SECRET: z.string().trim().default(''),
+    /** Kosong = asisten AI nonaktif (asisten berbasis aturan dipakai). */
+    ANTHROPIC_API_KEY: z.string().trim().default(''),
+    AI_MODEL_FAST: withDefault('claude-haiku-5-5'),
+    AI_MODEL_DEEP: withDefault('claude-sonnet-5-5'),
+    AI_DAILY_POINTS: int(30, 1, 10_000),
+    AI_MONTHLY_BUDGET_USD: z.preprocess(blankToUndefined, z.coerce.number().min(0).max(100_000).default(20)),
+    AI_MAX_CONCURRENT: int(8, 1, 1000),
+    CLASS_MAX_PER_USER: int(5, 1, 100),
+    CLASS_MAX_OWNED: int(3, 1, 100),
+    CLASS_MAX_MEMBERS: int(200, 2, 5000),
     APP_VERSION: z.string().default(process.env.npm_package_version ?? '1.0.0'),
   })
   .superRefine((v, ctx) => {
@@ -71,6 +98,11 @@ export const envSchema = z
   });
 
 export type Env = z.infer<typeof envSchema>;
+
+export const googleLoginEnabled = (env: Env): boolean =>
+  Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+
+export const aiEnabled = (env: Env): boolean => Boolean(env.ANTHROPIC_API_KEY);
 
 export class EnvError extends Error {
   constructor(public readonly issues: string[]) {

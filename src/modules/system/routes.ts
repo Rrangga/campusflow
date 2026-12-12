@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import type { Env } from '../../config/env.js';
+import { aiEnabled, googleLoginEnabled, type Env } from '../../config/env.js';
 import { getPool } from '../../db/client.js';
 
 async function pingDb(timeoutMs = 2000): Promise<boolean> {
@@ -40,6 +40,8 @@ export function metaRouter(env: Env): Router {
       vapidPublicKey: env.VAPID_PUBLIC_KEY,
       registrationOpen: env.REGISTRATION_OPEN,
       emailEnabled: env.EMAIL_ENABLED,
+      googleLogin: googleLoginEnabled(env),
+      ai: aiEnabled(env),
     });
   });
   return router;

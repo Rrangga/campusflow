@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -36,9 +37,31 @@ export const notificationKind = pgEnum('notification_kind', [
   'daily_digest',
   'test',
   'assignment_new',
+  'class_post',
+  'class_attendance',
+  'class_join_request',
 ]);
 export const userRole = pgEnum('user_role', ['student', 'admin']);
-export const assignmentTarget = pgEnum('assignment_target', ['all', 'class_group', 'study_program', 'users']);
+export const assignmentTarget = pgEnum('assignment_target', [
+  'all',
+  'class_group',
+  'study_program',
+  'users',
+  'class',
+]);
+export const classJoinMode = pgEnum('class_join_mode', ['open', 'approval']);
+export const classMemberRole = pgEnum('class_member_role', ['kosma', 'member']);
+export const classMemberStatus = pgEnum('class_member_status', ['active', 'pending']);
+export const coursePostKind = pgEnum('course_post_kind', ['info', 'assignment']);
+export const attendanceStatus = pgEnum('attendance_status', [
+  'hadir',
+  'terlambat',
+  'tidak_hadir',
+  'online',
+  'diganti_tugas',
+]);
+export const identityProvider = pgEnum('identity_provider', ['google']);
+export const aiMessageRole = pgEnum('ai_message_role', ['user', 'assistant']);
 export const surveyPromptStatus = pgEnum('survey_prompt_status', [
   'shown',
   'snoozed',
@@ -51,9 +74,15 @@ export const users = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     name: varchar('name', { length: 100 }).notNull(),
-    nim: varchar('nim', { length: 20 }).notNull().unique(),
+    /** Opsional sampai user membuat atau bergabung ke kelas. */
+    nim: varchar('nim', { length: 20 }).unique(),
     email: varchar('email', { length: 254 }).notNull().unique(),
-    passwordHash: text('password_hash').notNull(),
+    /** NULL = akun tanpa password (hanya login Google). */
+    passwordHash: text('password_hash'),
+    /** Diisi saat kepemilikan email terbukti (Google atau reset lewat email). */
+    emailVerifiedAt: tz('email_verified_at'),
+    /** NULL = onboarding belum selesai. */
+    onboardedAt: tz('onboarded_at'),
     studyProgram: varchar('study_program', { length: 100 }),
     faculty: varchar('faculty', { length: 100 }),
     university: varchar('university', { length: 150 }),
@@ -122,7 +151,7 @@ export const tasks = pgTable(
     priority: taskPriority('priority').notNull().default('medium'),
     status: taskStatus('status').notNull().default('todo'),
     completedAt: tz('completed_at'),
-    /** Diisi bila tugas berasal dari penugasan admin (read-only bagi mahasiswa kecuali status). */
+    /** Diisi bila tugas berasal dari penugasan kelas (read-only bagi anggota kecuali status). */
     assignmentId: uuid('assignment_id').references((): AnyPgColumn => assignments.id, {
       onDelete: 'cascade',
     }),
@@ -232,10 +261,18 @@ export const assignments = pgTable(
     priority: taskPriority('priority').notNull().default('medium'),
     targetType: assignmentTarget('target_type').notNull(),
     targetValue: varchar('target_value', { length: 100 }),
+    classId: uuid('class_id').references((): AnyPgColumn => classes.id, { onDelete: 'cascade' }),
+    courseId: uuid('course_id').references((): AnyPgColumn => classCourses.id, { onDelete: 'cascade' }),
+    /** Posting asal (tanpa FK agar tidak melingkar dengan course_posts.assignment_id). */
+    postId: uuid('post_id'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index('assignments_due_idx').on(t.dueAt)],
+  (t) => [
+    index('assignments_due_idx').on(t.dueAt),
+    index('assignments_class_due_idx').on(t.classId, t.dueAt),
+    index('assignments_course_idx').on(t.courseId),
+  ],
 );
 
 /** Penerima eksplisit untuk penugasan bertarget `users`. */
@@ -250,6 +287,228 @@ export const assignmentTargets = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
   },
   (t) => [primaryKey({ columns: [t.assignmentId, t.userId] })],
+);
+
+export const userIdentities = pgTable(
+  'user_identities',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: identityProvider('provider').notNull(),
+    /** Klaim `sub` dari penyedia. Token penyedia tidak pernah disimpan. */
+    providerUserId: varchar('provider_user_id', { length: 255 }).notNull(),
+    email: varchar('email', { length: 254 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('user_identities_provider_unique').on(t.provider, t.providerUserId),
+    index('user_identities_user_idx').on(t.userId),
+  ],
+);
+
+/** Kelas yang dikelola kosma (bukan jadwal pribadi, lihat `classSchedules`). */
+export const classes = pgTable('classes', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: varchar('name', { length: 60 }).notNull(),
+  university: varchar('university', { length: 150 }).notNull(),
+  faculty: varchar('faculty', { length: 100 }).notNull(),
+  studyProgram: varchar('study_program', { length: 100 }).notNull(),
+  term: varchar('term', { length: 30 }),
+  description: varchar('description', { length: 500 }),
+  joinCode: varchar('join_code', { length: 12 }).notNull().unique(),
+  joinMode: classJoinMode('join_mode').notNull().default('open'),
+  joinOpen: boolean('join_open').notNull().default(true),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const classMembers = pgTable(
+  'class_members',
+  {
+    classId: uuid('class_id')
+      .notNull()
+      .references(() => classes.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: classMemberRole('role').notNull().default('member'),
+    status: classMemberStatus('status').notNull().default('active'),
+    joinedAt: tz('joined_at').notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.classId, t.userId] }),
+    index('class_members_user_idx').on(t.userId),
+    uniqueIndex('class_members_single_kosma')
+      .on(t.classId)
+      .where(sql`${t.role} = 'kosma'`),
+    check('class_members_kosma_active', sql`${t.role} <> 'kosma' or ${t.status} = 'active'`),
+  ],
+);
+
+export const classCourses = pgTable(
+  'class_courses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    classId: uuid('class_id')
+      .notNull()
+      .references(() => classes.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 80 }).notNull(),
+    code: varchar('code', { length: 20 }),
+    lecturer: varchar('lecturer', { length: 100 }),
+    color: varchar('color', { length: 7 }).notNull().default('#3fb8c9'),
+    archived: boolean('archived').notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('class_courses_class_idx').on(t.classId)],
+);
+
+export const classCourseMeetings = pgTable(
+  'class_course_meetings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => classCourses.id, { onDelete: 'cascade' }),
+    dayOfWeek: smallint('day_of_week').notNull(),
+    startTime: time('start_time').notNull(),
+    endTime: time('end_time').notNull(),
+    room: varchar('room', { length: 60 }),
+  },
+  (t) => [
+    index('class_course_meetings_course_idx').on(t.courseId, t.dayOfWeek),
+    check('class_course_meetings_day_range', sql`${t.dayOfWeek} between 1 and 7`),
+    check('class_course_meetings_time_order', sql`${t.endTime} > ${t.startTime}`),
+  ],
+);
+
+/** Penanggung jawab (PJ) per mata kuliah. */
+export const coursePjs = pgTable(
+  'course_pjs',
+  {
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => classCourses.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.courseId, t.userId] }), index('course_pjs_user_idx').on(t.userId)],
+);
+
+export interface PostLink {
+  label: string;
+  url: string;
+}
+
+export const coursePosts = pgTable(
+  'course_posts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => classCourses.id, { onDelete: 'cascade' }),
+    authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
+    kind: coursePostKind('kind').notNull(),
+    title: varchar('title', { length: 120 }).notNull(),
+    body: varchar('body', { length: 4000 }).notNull(),
+    links: jsonb('links').$type<PostLink[]>().notNull().default([]),
+    pinned: boolean('pinned').notNull().default(false),
+    assignmentId: uuid('assignment_id').references(() => assignments.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('course_posts_feed_idx').on(t.courseId, t.pinned.desc(), t.createdAt.desc())],
+);
+
+/** Laporan kehadiran dosen, satu per mata kuliah per tanggal. */
+export const attendanceReports = pgTable(
+  'attendance_reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => classCourses.id, { onDelete: 'cascade' }),
+    meetingDate: date('meeting_date', { mode: 'string' }).notNull(),
+    status: attendanceStatus('status').notNull(),
+    note: varchar('note', { length: 200 }),
+    reportedBy: uuid('reported_by').references(() => users.id, { onDelete: 'set null' }),
+    verifiedBy: uuid('verified_by').references(() => users.id, { onDelete: 'set null' }),
+    /** Penentu label "Diverifikasi PJ" (tetap terisi walau akun pemverifikasi dihapus). */
+    verifiedAt: tz('verified_at'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex('attendance_reports_course_date_unique').on(t.courseId, t.meetingDate)],
+);
+
+export const attendanceConfirmations = pgTable(
+  'attendance_confirmations',
+  {
+    reportId: uuid('report_id')
+      .notNull()
+      .references(() => attendanceReports.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.reportId, t.userId] })],
+);
+
+export const aiConversations = pgTable(
+  'ai_conversations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 80 }).notNull(),
+    taskId: uuid('task_id').references(() => tasks.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('ai_conversations_user_updated_idx').on(t.userId, t.updatedAt)],
+);
+
+export const aiMessages = pgTable(
+  'ai_messages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    conversationId: uuid('conversation_id')
+      .notNull()
+      .references(() => aiConversations.id, { onDelete: 'cascade' }),
+    role: aiMessageRole('role').notNull(),
+    content: text('content').notNull(),
+    model: varchar('model', { length: 40 }),
+    inputTokens: integer('input_tokens'),
+    outputTokens: integer('output_tokens'),
+    feedback: smallint('feedback'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('ai_messages_conversation_idx').on(t.conversationId, t.createdAt),
+    check('ai_messages_feedback_range', sql`${t.feedback} is null or ${t.feedback} in (-1, 1)`),
+  ],
+);
+
+/** Pemakaian AI per user per hari (tanggal WIB). */
+export const aiUsage = pgTable(
+  'ai_usage',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    day: date('day', { mode: 'string' }).notNull(),
+    points: integer('points').notNull().default(0),
+    inputTokens: integer('input_tokens').notNull().default(0),
+    outputTokens: integer('output_tokens').notNull().default(0),
+    costMicroUsd: bigint('cost_micro_usd', { mode: 'number' }).notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] }), index('ai_usage_day_idx').on(t.day)],
 );
 
 export const surveys = pgTable(
@@ -338,3 +597,9 @@ export type Assignment = typeof assignments.$inferSelect;
 export type Survey = typeof surveys.$inferSelect;
 export type SurveyResponse = typeof surveyResponses.$inferSelect;
 export type SurveyPrompt = typeof surveyPrompts.$inferSelect;
+export type Class = typeof classes.$inferSelect;
+export type ClassMember = typeof classMembers.$inferSelect;
+export type ClassCourse = typeof classCourses.$inferSelect;
+export type CoursePost = typeof coursePosts.$inferSelect;
+export type AttendanceReport = typeof attendanceReports.$inferSelect;
+export type AiMessage = typeof aiMessages.$inferSelect;

@@ -513,7 +513,7 @@ const responseSelect = {
 type ResponseRow = {
   r: typeof surveyResponses.$inferSelect;
   name: string;
-  nim: string;
+  nim: string | null;
   email: string;
   classGroup: string | null;
   studyProgram: string | null;

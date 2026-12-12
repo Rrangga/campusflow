@@ -36,7 +36,7 @@ export const PAGE_SIZE = 20;
 export interface AdminUserDto {
   id: string;
   name: string;
-  nim: string;
+  nim: string | null;
   email: string;
   classGroup: string | null;
   studyProgram: string | null;

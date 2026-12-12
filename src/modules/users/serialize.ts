@@ -3,7 +3,7 @@ import type { User } from '../../db/schema.js';
 export interface PublicUser {
   id: string;
   name: string;
-  nim: string;
+  nim: string | null;
   email: string;
   studyProgram: string | null;
   faculty: string | null;

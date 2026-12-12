@@ -6,7 +6,9 @@ export function hashPassword(password: string): Promise<string> {
   return argon2.hash(password, OPTIONS);
 }
 
-export async function verifyPassword(hash: string, password: string): Promise<boolean> {
+/** Akun tanpa password (hash null) selalu gagal, dengan waktu respons setara. */
+export async function verifyPassword(hash: string | null, password: string): Promise<boolean> {
+  if (hash === null) return dummyVerify(password);
   try {
     return await argon2.verify(hash, password);
   } catch {

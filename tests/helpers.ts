@@ -35,6 +35,18 @@ export function createTestApp(
 }
 
 const TABLES = [
+  'ai_usage',
+  'ai_messages',
+  'ai_conversations',
+  'attendance_confirmations',
+  'attendance_reports',
+  'course_posts',
+  'course_pjs',
+  'class_course_meetings',
+  'class_courses',
+  'class_members',
+  'classes',
+  'user_identities',
   'survey_prompts',
   'survey_responses',
   'surveys',

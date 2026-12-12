@@ -336,7 +336,7 @@ Accessibility 100 di semua halaman; Best Practices 100 (Masuk 96 karena 401 di a
 Dikerjakan di branch `kelas` (bercabang dari `redesign`), satu task satu commit.
 
 - [x] **KLS-00** Baca kode, rencana pemetaan, branch `kelas`
-- [ ] **KLS-01** Migrasi `0003_kelas`, skema, env baru, flag `/api/meta`
+- [x] **KLS-01** Migrasi `0003_kelas`, skema, env baru, flag `/api/meta`
 - [ ] **KLS-02** Pembersihan admin lama
 - [ ] **KLS-03** Login Google (backend), password/NIM opsional, onboarding, `/privasi` & `/ketentuan`
 - [ ] **KLS-04** Frontend: tombol Google, onboarding, pengaturan akun

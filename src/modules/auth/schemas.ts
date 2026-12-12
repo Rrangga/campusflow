@@ -63,7 +63,7 @@ export const facultyField = optionalText(100, 'Fakultas');
 export const universityField = optionalText(150, 'Universitas');
 
 export const IDENTITY_PASSWORD_MESSAGE = 'Password tidak boleh sama dengan email atau NIM';
-export const isIdentityPassword = (password: string, u: { email: string; nim: string }): boolean =>
+export const isIdentityPassword = (password: string, u: { email: string; nim: string | null }): boolean =>
   [u.email, u.nim].includes(password.trim().toLowerCase());
 
 export const registerSchema = z

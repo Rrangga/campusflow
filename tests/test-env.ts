@@ -15,6 +15,10 @@ export function prepareTestEnv(): void {
   process.env.SCHEDULER_ENABLED = 'false';
   process.env.REGISTRATION_OPEN = 'true';
   process.env.DEV_ENDPOINTS = 'false';
+  // Test tidak boleh memakai kredensial asli dari .env (tidak ada panggilan jaringan).
+  for (const key of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'ANTHROPIC_API_KEY', 'ADMIN_EMAILS'])
+    process.env[key] = '';
+  process.env.EMAIL_ENABLED = 'false';
   process.env.LOG_LEVEL = 'silent';
   process.env.VAPID_SUBJECT ||= 'mailto:test@campusflow.local';
   if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {

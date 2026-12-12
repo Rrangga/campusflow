@@ -263,7 +263,7 @@ async function getAssignmentRow(id: string): Promise<{ a: Assignment; creator: s
 export interface RecipientDto {
   userId: string;
   name: string;
-  nim: string;
+  nim: string | null;
   email: string;
   classGroup: string | null;
   studyProgram: string | null;
@@ -354,7 +354,7 @@ export async function recapRows(
   const header = ['name', 'nim', 'email', 'class_group', 'study_program', 'status', 'completed_at'];
   const rows = recipients.map((r) => [
     r.name,
-    r.nim,
+    r.nim ?? '',
     r.email,
     r.classGroup ?? '',
     r.studyProgram ?? '',
