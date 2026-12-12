@@ -261,7 +261,7 @@ Rincian di `docs/DEPLOYMENT.md`.
 - [x] **RD-09** Pengingat + Profil & Pengaturan
 - [x] **RD-10** Asisten/Informasi, popup formulir, Admin
 - [x] **RD-11** Bersih-bersih, budget, Lighthouse, CSP, kontras
-- [ ] **RD-12** QA visual (screenshot 390/1440, terang/gelap)
+- [x] **RD-12** QA visual (screenshot 390/1440, terang/gelap)
 
 ### Rencana RD-00 (audit → pemetaan)
 
@@ -284,3 +284,44 @@ Rincian di `docs/DEPLOYMENT.md`.
 - **Dev** → `public/dev/components.html` dilayani hanya bila `DEV_ENDPOINTS=true` (penjaga kecil di `app.ts` + test).
 - **API** tidak diubah.
 - **Lingkungan uji**: DB dari stack dev terpisah (`-p campusflow-dev`), server di host (`tsx`) dengan `DEV_ENDPOINTS=true`. Playwright & Lighthouse dijalankan dari image Docker `mcr.microsoft.com/playwright` (`--network host`), bukan dependency proyek.
+
+### Ringkasan Sprint Redesign (2026-12-12)
+
+**Jadi:** semua layar (masuk/daftar, Beranda, Tugas, Kalender, Jadwal, Pengingat, Profil, Asisten, Informasi, popup formulir, Admin) memakai token dan komponen baru, tema terang/gelap/ikut sistem. `style.css` lama dihapus, simbol unicode/emoji diganti sprite, ikon PWA dan warna manifest ikut palet burgundy. API, skema DB, dan `src/modules` tidak diubah.
+
+**Verifikasi (dijalankan 2026-12-12)**
+- `npm test`: 19 file, 205 test lulus. `lint`, `typecheck`, Prettier bersih. `scripts/smoke.sh` lulus terhadap container dev; bagian admin dilewati karena `SMOKE_ADMIN_*` kosong.
+- axe (WCAG A/AA) di 22 layar × 390/1440 × terang/gelap: 0 pelanggaran, termasuk kontras. Tidak ada scroll horizontal di kedua lebar itu.
+- Console: tidak ada pelanggaran CSP; satu-satunya error adalah 401 dari `/api/auth/me` saat belum masuk (memang begitu alurnya).
+- Screenshot: 88 gambar di `docs/design/screens/{layar}-{390|1440}-{light|dark}.jpg`, berisi data contoh dari DB dev.
+
+**Budget**
+
+| | Batas | Hasil |
+|---|---|---|
+| CSS total (termasuk `offline.css`, tanpa minify) | 35 KB | 35.766 B = 34,9 KiB (pas di bawah 35 KiB; lebih dari 35.000 B) |
+| Font | 160 KB | 72.688 B |
+
+**Lighthouse**
+
+| Halaman | Mobile, throttling bawaan | Mobile, CPU 2× | Desktop |
+|---|---|---|---|
+| Masuk | 93 | 100 | 100 |
+| Beranda | **75** | 94 | 86 |
+| Tugas | **75** | 95 | 100 |
+| Kalender | **70** | **85** | 98 |
+| Profil | **74** | 97 | 100 |
+
+Accessibility 100 di semua halaman; Best Practices 100 (Masuk 96 karena 401 di atas).
+
+**Target Performance mobile ≥ 90 belum tercapai untuk halaman dalam dengan setelan bawaan.** Mesin uji lambat (benchmarkIndex ±700–900, 2 core dipakai bersama), jadi pengukuran diulang dengan CPU 2× sebagai perkiraan; angka itu bukan pengganti skor resmi, dan Kalender tetap di bawah 90. Sebelum perbaikan RD-11 skornya 54–77. Pengukuran dilakukan sebelum perubahan kecil terakhir (ikon, atribut ARIA, grid statistik) dan belum diulang. Ukur ulang di perangkat/URL asli setelah deploy.
+
+**Keterbatasan**
+- Isian tanggal/jam memakai kontrol bawaan browser, jadi formatnya ikut bahasa browser (bisa tampil "11:59 PM").
+- Teks yang dibuat server (jawaban asisten, isi notifikasi) masih menulis "23:59", bukan "23.59", karena backend tidak diubah.
+- Bug backend lama: pengingat H-1 selalu berjudul "Deadline besok", juga untuk tugas yang jatuh tempo hari ini (mis. dibuat < 24 jam sebelum tenggat). Lihat `src/modules/notifications/scheduler.ts`.
+- Pada satu putaran screenshot, detail tugas (390, gelap) tidak tampil. Tidak terulang dalam 140 percobaan klik berikutnya; penyebabnya tidak diketahui.
+- Push belum diuji di HP sungguhan setelah redesign, dan tidak ada pengujian di Safari/Firefox (hanya Chromium).
+- Branch `redesign` belum di-merge dan produksi belum di-deploy.
+
+**Cara mencoba:** `docker compose -p campusflow-dev -f compose.yaml -f compose.dev.yaml up -d --build`, buka http://localhost:3000. Folder ini juga dipakai produksi: perintah itu membangun ulang tag `campusflow-app:latest` (container produksi tidak berubah sampai di-`up` lagi).

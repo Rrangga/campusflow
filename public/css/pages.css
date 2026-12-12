@@ -20,8 +20,7 @@
 .dash{display:flex;flex-direction:column;gap:var(--s8)}
 .dash-col{display:contents}
 #dFocus{order:1}#dStats{order:2}#dSched{order:3}#dWeek{order:4}#dashboardBanners{order:5}
-.dash .stats{display:grid;grid-template-columns:1fr 1fr}
-.dash .stat:nth-child(odd){padding-left:0;border-left:0}
+.dash .stats{grid-template-columns:1fr 1fr}
 .progress{display:flex;align-items:center;gap:var(--s4);margin-top:var(--s5);padding-top:var(--s5);border-top:1px solid var(--line)}
 .progress p{margin-bottom:var(--s2);font-size:13px;color:var(--text-2)}
 #todayClasses{padding:var(--s2)}
