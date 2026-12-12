@@ -20,7 +20,6 @@ import {
 } from '../auth/schemas.js';
 import { DUPLICATE_MESSAGE, isUniqueViolation } from '../auth/service.js';
 import { deleteUserSessions } from '../auth/session.js';
-import { syncAssignmentsSafely } from '../assignments/service.js';
 import { toPublicUser } from './serialize.js';
 
 const profileSchema = z
@@ -85,10 +84,6 @@ export function usersRouter(): Router {
     } catch (err) {
       if (isUniqueViolation(err)) throw conflict(DUPLICATE_MESSAGE);
       throw err;
-    }
-    // Pindah kelas/prodi → ikut menerima penugasan yang cocok (tugas lama tidak dihapus).
-    if (updated.classGroup !== user.classGroup || updated.studyProgram !== user.studyProgram) {
-      await syncAssignmentsSafely(updated.id, req.log);
     }
     res.json({ user: toPublicUser(updated) });
   });

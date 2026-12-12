@@ -3,6 +3,9 @@ import pg from 'pg';
 import * as schema from './schema.js';
 
 export type Db = NodePgDatabase<typeof schema>;
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+/** Koneksi biasa atau transaksi. */
+export type DbLike = Db | Tx;
 
 let pool: pg.Pool | undefined;
 let db: Db | undefined;

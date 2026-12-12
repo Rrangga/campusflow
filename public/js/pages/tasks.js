@@ -214,7 +214,7 @@ function reminderText() {
 }
 
 function detailHTML(t) {
-  const admin = Boolean(t.assignment);
+  const assigned = Boolean(t.assignment);
   const steps = STEPS.map(
     (s) =>
       `<button type="button" data-set-status="${s}" aria-pressed="${t.status === s}">${t.status === s ? icon('check', 'i-sm') : ''}${STEP_LABEL[s]}</button>`,
@@ -222,8 +222,8 @@ function detailHTML(t) {
   const notes = t.description
     ? `<div><h3 class="label">Catatan</h3><p class="text-2 pre">${esc(t.description)}</p></div>`
     : '';
-  const foot = admin
-    ? `<p class="alert note small">${esc(`Dari Admin · ${t.assignment.createdByName || 'Admin'}`)}. Tugas ini hanya bisa diubah statusnya.</p>`
+  const foot = assigned
+    ? `<p class="alert note small">${esc(`Dari kelas · ${t.assignment.courseName}`)}. Tugas ini hanya bisa diubah statusnya.</p>`
     : `<div class="modal-foot"><button type="button" class="btn secondary" data-detail-delete>${icon('trash-2')}Hapus</button><button type="button" class="btn primary" data-detail-edit>${icon('pencil')}Ubah tugas</button></div>`;
   return `<div class="stack-sm"><h3>${esc(t.title)}</h3><p class="text-2 small">${esc(taskMeta(t, tz()))}</p><div class="row">${pill(t, tz())}<span class="small text-2"><span class="dot prio-${esc(t.priority)}"></span> Prioritas ${esc(PRIORITY_LABEL[t.priority])}</span></div></div>
 <div><h3 class="label" id="stepLabel">Status</h3><div class="seg" role="group" aria-labelledby="stepLabel">${steps}</div></div>

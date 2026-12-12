@@ -7,7 +7,7 @@ import type { LoginInput, RegisterInput } from './schemas.js';
 
 export const DUPLICATE_MESSAGE = 'Email atau NIM sudah terdaftar';
 export const INVALID_CREDENTIALS_MESSAGE = 'Email/NIM atau password salah';
-export const ACCOUNT_DISABLED_MESSAGE = 'Akun dinonaktifkan. Hubungi admin.';
+export const ACCOUNT_DISABLED_MESSAGE = 'Akun dinonaktifkan. Hubungi pengelola CampusFlow.';
 
 export function isUniqueViolation(err: unknown): boolean {
   const e = err as { code?: string; cause?: { code?: string } } | null;

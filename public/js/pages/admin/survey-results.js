@@ -172,7 +172,7 @@ async function deleteResponse(id) {
   }
 }
 
-/** Tampilan hasil responden (#admin?tab=surveys&id=…&view=results). */
+/** Tampilan hasil responden (#admin?id=…&view=results). */
 async function renderResults(id, box) {
   if (surveyId !== id) Object.assign(table, { q: '', page: 1 });
   surveyId = id;

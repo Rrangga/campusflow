@@ -1,4 +1,4 @@
-/** Potongan tampilan data padat untuk layar Admin: stat, bar progres, bar persentase, paginasi. */
+/** Potongan tampilan data padat untuk panel peneliti dan kelas: stat, bar progres, bar persentase, paginasi. */
 import { $, $$, clock, esc, shortDate } from '../utils.js';
 import { icon } from './icon.js';
 

@@ -110,7 +110,7 @@ $('#pills').innerHTML = SAMPLES.map((t) => taskRow(t).match(/<span class="pill[^
 );
 $('#tasks').innerHTML = SAMPLES.map((t) => taskRow(t)).join('');
 $('#tasksAdmin').innerHTML = SAMPLES.map((t) =>
-  taskRow({ ...t, assignment: { createdByName: 'Bu Rina' } }),
+  taskRow({ ...t, assignment: { courseName: 'Basis Data' } }),
 ).join('');
 
 const sched = (state, tone, label, cls = '') =>

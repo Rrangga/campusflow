@@ -3,6 +3,7 @@ import { schedule, type ScheduledTask } from 'node-cron';
 import type { Logger } from 'pino';
 import { getDb } from '../../db/client.js';
 import { notifications, tasks, users, type Notification } from '../../db/schema.js';
+import { clip } from '../../lib/text.js';
 import { DAY_MS, HOUR_MS, addDays, formatDueShort, localDateString } from '../../lib/time.js';
 import { cleanupExpiredResets } from '../auth/reset.js';
 import { cleanupExpiredSessions } from '../auth/session.js';
@@ -14,8 +15,6 @@ export const NOTIFICATION_RETENTION_DAYS = 90;
 const SEND_CONCURRENCY = 5;
 
 type ReminderKind = 'reminder_24h' | 'reminder_3h';
-
-const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
 
 export function reminderDedupeKey(kind: string, taskId: string, dueAt: Date): string {
   return `${kind}:${taskId}:${Math.floor(dueAt.getTime() / 1000)}`;

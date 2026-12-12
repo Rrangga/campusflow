@@ -45,7 +45,7 @@ function showForgot(sent = false) {
     ? 'Kalau akunnya terdaftar, tautan untuk membuat password baru sudah dikirim ke emailnya. Tautan berlaku 1 jam. Belum masuk? Periksa folder spam.'
     : byEmail
       ? 'Masukkan email atau NIM. Kami kirim tautan untuk membuat password baru ke email yang terdaftar.'
-      : 'Hubungi admin CampusFlow di kampusmu dan sebutkan NIM-mu. Admin akan memberimu tautan untuk membuat password baru, berlaku 24 jam.';
+      : `Fitur email belum aktif. ${state.meta?.googleLogin ? 'Masuk dengan Google' : 'Coba ingat lagi passwordmu'} atau buat akun baru.`;
   $('#forgotField').hidden = sent || !byEmail;
   form.querySelector('[type=submit]').hidden = sent || !byEmail;
 }

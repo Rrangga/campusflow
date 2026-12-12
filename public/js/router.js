@@ -10,7 +10,7 @@ export const PAGES = {
   profile: 'Profil',
   assistant: 'Asisten',
   information: 'Informasi',
-  admin: 'Admin',
+  admin: 'Panel peneliti',
 };
 const FAB_PAGES = new Set(['dashboard', 'tasks']);
 const hooks = {};
@@ -31,7 +31,7 @@ const mark = (el, on) => (on ? el.setAttribute('aria-current', 'page') : el.remo
 
 function render() {
   let { page, params } = currentRoute();
-  // Non-admin yang membuka #admin diarahkan ke Beranda (API admin juga menolak: 403).
+  // Selain peneliti, yang membuka #admin diarahkan ke Beranda (API admin juga menolak: 403).
   if (page === 'admin' && state.user?.role !== 'admin') {
     history.replaceState(null, '', '#dashboard');
     page = 'dashboard';
@@ -39,8 +39,6 @@ function render() {
   }
   $$('.page').forEach((p) => p.classList.toggle('active-page', p.id === `page-${page}`));
   $$('.side-nav [data-page], .bottom-nav [data-page]').forEach((n) => mark(n, n.dataset.page === page));
-  const tab = params.get('tab') || 'overview';
-  $$('[data-admin-link]').forEach((n) => mark(n, page === 'admin' && n.dataset.adminLink === tab));
   $('#fab').hidden = !FAB_PAGES.has(page);
   $('#pageTitle').textContent = PAGES[page];
   document.title = `${PAGES[page]} — CampusFlow`;

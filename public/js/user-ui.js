@@ -13,8 +13,8 @@ export function renderUser(user) {
   $('#profileSub').textContent = [user.email, user.nim && `NIM ${user.nim}`, user.classGroup]
     .filter(Boolean)
     .join(' · ');
-  const admin = user.role === 'admin';
-  $('#sideRole').textContent = admin ? 'Admin' : 'Mahasiswa';
-  $('#profileRole').textContent = admin ? 'Admin' : 'Mahasiswa';
-  $$('.admin-only').forEach((el) => (el.hidden = !admin));
+  const researcher = user.role === 'admin';
+  $('#sideRole').textContent = researcher ? 'Peneliti' : 'Mahasiswa';
+  $('#profileRole').textContent = researcher ? 'Peneliti' : 'Mahasiswa';
+  $$('.admin-only').forEach((el) => (el.hidden = !researcher));
 }

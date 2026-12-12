@@ -13,7 +13,6 @@ import { actionBtn, emptyHTML, errorHTML, loadingHTML } from '../../ui/feedback.
 import { icon } from '../../ui/icon.js';
 import { openMenu } from '../../ui/menu.js';
 import { $, esc, toast } from '../../utils.js';
-import { registerAdminTab } from './index.js';
 
 const MAX_QUESTIONS = 40;
 const OPT = '<span class="opt">(opsional)</span>';
@@ -29,7 +28,7 @@ const params = () => new URLSearchParams(location.hash.split('?')[1] || '');
 // ---------------------------------------------------------------- Daftar
 
 const rowHTML = (s) =>
-  `<tr><td><a class="link" href="#admin?tab=surveys&amp;id=${esc(s.id)}&amp;view=results">${esc(s.title)}</a><small>${esc(`${s.questions.length} pertanyaan · muncul setelah ${s.delaySeconds} detik`)}</small></td><td><span class="pill ${s.isActive ? 't-safe' : 't-done'}">${s.isActive ? 'Aktif' : 'Nonaktif'}</span></td><td data-label="Tampil">${s.counts.shown}</td><td data-label="Mengisi">${s.counts.completed}</td><td data-label="Menolak">${s.counts.dismissed}</td><td data-label="Respons">${pct(s.counts.responseRate)}</td><td class="t-act">${menuBtn('data-sv-menu', s.id, `Opsi ${s.title}`)}</td></tr>`;
+  `<tr><td><a class="link" href="#admin?id=${esc(s.id)}&amp;view=results">${esc(s.title)}</a><small>${esc(`${s.questions.length} pertanyaan · muncul setelah ${s.delaySeconds} detik`)}</small></td><td><span class="pill ${s.isActive ? 't-safe' : 't-done'}">${s.isActive ? 'Aktif' : 'Nonaktif'}</span></td><td data-label="Tampil">${s.counts.shown}</td><td data-label="Mengisi">${s.counts.completed}</td><td data-label="Menolak">${s.counts.dismissed}</td><td data-label="Respons">${pct(s.counts.responseRate)}</td><td class="t-act">${menuBtn('data-sv-menu', s.id, `Opsi ${s.title}`)}</td></tr>`;
 
 async function renderList() {
   box().innerHTML = `<div class="page-head"><p>Satu formulir aktif pada satu waktu. Formulir aktif muncul sebagai popup untuk mahasiswa.</p>${actionBtn('Buat formulir', 'data-sv-new')}</div><div id="svList">${loadingHTML('Memuat formulir…')}</div>`;
@@ -46,7 +45,7 @@ async function renderList() {
 function surveyMenu(btn) {
   const id = btn.dataset.svMenu;
   const s = items.find((x) => x.id === id);
-  const go = (view) => () => navigate('admin', { tab: 'surveys', id, view });
+  const go = (view) => () => navigate('admin', { id, view });
   openMenu(btn, [
     { label: 'Lihat hasil', icon: 'list', run: go('results') },
     { label: 'Ubah', icon: 'pencil', run: go('edit') },
@@ -290,7 +289,7 @@ async function save(e) {
       dirty = false;
       toast('Formulir disimpan.');
       if (!draft.id) {
-        history.replaceState(null, '', `#admin?tab=surveys&id=${encodeURIComponent(survey.id)}&view=edit`);
+        history.replaceState(null, '', `#admin?id=${encodeURIComponent(survey.id)}&view=edit`);
       }
       draft = fromServer(survey);
       box().innerHTML = editorHTML();
@@ -436,7 +435,7 @@ async function duplicate(id) {
   try {
     const { survey } = await post(`/admin/surveys/${encodeURIComponent(id)}/duplicate`);
     toast('Salinan dibuat (nonaktif). Kamu bisa mengubah pertanyaannya.');
-    navigate('admin', { tab: 'surveys', id: survey.id, view: 'edit' });
+    navigate('admin', { id: survey.id, view: 'edit' });
   } catch (err) {
     toast(err.message);
   }
@@ -456,7 +455,7 @@ async function del(id) {
   try {
     await remove(`/admin/surveys/${encodeURIComponent(id)}${n ? '?confirm=true' : ''}`);
     toast('Formulir dihapus.');
-    navigate('admin', { tab: 'surveys' });
+    navigate('admin');
   } catch (err) {
     toast(err.message);
   }
@@ -473,7 +472,7 @@ async function back() {
   )
     return;
   dirty = false;
-  navigate('admin', { tab: 'surveys' });
+  navigate('admin');
 }
 
 const resultRenderers = [];
@@ -482,7 +481,7 @@ export function registerSurveyResults(fn) {
   resultRenderers.push(fn);
 }
 
-/** Tab Formulir: daftar, editor (?view=new / ?id=&view=edit), atau hasil (?id=&view=results). */
+/** Panel formulir: daftar, editor (?view=new / ?id=&view=edit), atau hasil (?id=&view=results). */
 export function renderSurveys(p) {
   const view = p?.get('view');
   const id = p?.get('id');
@@ -497,7 +496,6 @@ export function renderSurveys(p) {
 }
 
 export function initSurveys() {
-  registerAdminTab('surveys', renderSurveys);
   const b = box();
   b.addEventListener('input', onEditorInput);
   b.addEventListener('submit', (e) => {
@@ -506,12 +504,11 @@ export function initSurveys() {
   b.addEventListener('click', (e) => {
     const t = e.target;
     const id = (attr) => t.closest(`[${attr}]`)?.getAttribute(attr);
-    if (t.closest('[data-sv-new]')) return navigate('admin', { tab: 'surveys', view: 'new' });
+    if (t.closest('[data-sv-new]')) return navigate('admin', { view: 'new' });
     if (t.closest('[data-sv-back]')) return back();
     if (t.closest('[data-retry]')) return rerender();
     if (t.closest('[data-sv-preview-draft]')) return previewSurvey(draft);
-    if (id('data-sv-edit'))
-      return navigate('admin', { tab: 'surveys', id: id('data-sv-edit'), view: 'edit' });
+    if (id('data-sv-edit')) return navigate('admin', { id: id('data-sv-edit'), view: 'edit' });
     const menu = t.closest('[data-sv-menu]');
     if (menu) return surveyMenu(menu);
     if (id('data-sv-activate')) return activate(id('data-sv-activate'));

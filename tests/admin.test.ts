@@ -11,15 +11,6 @@ const app = createTestApp({ ADMIN_EMAILS: `${ADMIN_EMAIL}, Admin2@CampusFlow.tes
 
 const ADMIN_ENDPOINTS: Array<[string, string]> = [
   ['get', '/api/admin/stats'],
-  ['get', '/api/admin/options'],
-  ['get', '/api/admin/users'],
-  ['patch', '/api/admin/users/00000000-0000-4000-8000-000000000000'],
-  ['post', '/api/admin/assignments/preview'],
-  ['get', '/api/admin/assignments'],
-  ['post', '/api/admin/assignments'],
-  ['get', '/api/admin/assignments/00000000-0000-4000-8000-000000000000'],
-  ['delete', '/api/admin/assignments/00000000-0000-4000-8000-000000000000'],
-  ['get', '/api/admin/assignments/00000000-0000-4000-8000-000000000000/export.csv'],
   ['get', '/api/admin/surveys'],
   ['post', '/api/admin/surveys'],
   ['post', '/api/admin/surveys/00000000-0000-4000-8000-000000000000/activate'],
@@ -97,7 +88,7 @@ describe('ADM-02 akun nonaktif', () => {
     expect(login.status).toBe(403);
     expect(login.body.error).toMatchObject({
       code: 'ACCOUNT_DISABLED',
-      message: 'Akun dinonaktifkan. Hubungi admin.',
+      message: 'Akun dinonaktifkan. Hubungi pengelola CampusFlow.',
     });
     // Password salah tetap 401 generik (tidak membocorkan status akun).
     const wrong = await agentFor(app)
@@ -107,82 +98,21 @@ describe('ADM-02 akun nonaktif', () => {
   });
 });
 
-describe('ADM-02/07 manajemen pengguna oleh admin', () => {
-  it('daftar user: cari, filter kelas/prodi/peran, paginasi 20, tanpa hash password', async () => {
-    const admin = await createUser(app, { email: ADMIN_EMAIL, name: 'Admin Uji' });
-    for (let i = 0; i < 22; i++) {
-      await createUser(app, {
-        name: `Mhs ${String(i).padStart(2, '0')}`,
-        classGroup: i % 2 ? 'IF-5A' : 'IF-5B',
-        studyProgram: i < 3 ? 'Teknik Informatika' : 'Sistem Informasi',
-      });
-    }
-    const p1 = await admin.agent.get('/api/admin/users');
-    expect(p1.status).toBe(200);
-    expect(p1.body).toMatchObject({ total: 23, page: 1, pageSize: 20 });
-    expect(p1.body.items).toHaveLength(20);
-    expect(p1.body.items[0].role).toBe('admin');
-    expect(JSON.stringify(p1.body)).not.toMatch(/passwordHash|argon2/);
-    expect((await admin.agent.get('/api/admin/users?page=2')).body.items).toHaveLength(3);
-    expect((await admin.agent.get('/api/admin/users?classGroup=if-5a')).body.total).toBe(11);
-    expect((await admin.agent.get('/api/admin/users?studyProgram=teknik%20informatika')).body.total).toBe(3);
-    expect((await admin.agent.get('/api/admin/users?role=admin')).body.total).toBe(1);
-    expect((await admin.agent.get('/api/admin/users?q=Mhs%2007')).body.items[0].name).toBe('Mhs 07');
-
-    const options = await admin.agent.get('/api/admin/options');
-    expect(options.body).toEqual({
-      classGroups: ['IF-5A', 'IF-5B'],
-      studyPrograms: ['Sistem Informasi', 'Teknik Informatika'],
-    });
+describe('KLS-02 panel peneliti', () => {
+  const ID = '00000000-0000-4000-8000-000000000000';
+  it('endpoint pengguna, penugasan, dan tautan reset sudah tidak ada (404)', async () => {
+    const { agent } = await createUser(app, { email: ADMIN_EMAIL });
+    for (const path of ['options', 'users', 'users?q=a', 'assignments', `assignments/${ID}`])
+      expect((await agent.get(`/api/admin/${path}`)).status, path).toBe(404);
+    expect((await agent.patch(`/api/admin/users/${ID}`).send({ role: 'admin' })).status).toBe(404);
+    expect((await agent.post(`/api/admin/users/${ID}/reset-link`)).status).toBe(404);
+    expect((await agent.post('/api/admin/assignments').send({})).status).toBe(404);
   });
 
-  it('jadikan/cabut admin, nonaktifkan → sesi target dihapus; aturan diri sendiri & admin terakhir', async () => {
-    const admin = await createUser(app, { email: ADMIN_EMAIL });
-    const target = await createUser(app);
-
-    const self = await admin.agent.patch(`/api/admin/users/${admin.user.id}`).send({ role: 'student' });
-    expect(self.status).toBe(409);
-    expect(
-      (await admin.agent.patch(`/api/admin/users/${admin.user.id}`).send({ isActive: false })).status,
-    ).toBe(409);
-
-    const promote = await admin.agent.patch(`/api/admin/users/${target.user.id}`).send({ role: 'admin' });
-    expect(promote.status).toBe(200);
-    expect(promote.body.user.role).toBe('admin');
-    // Target (kini admin) menurunkan admin pertama → boleh karena masih ada 1 admin aktif.
-    expect(
-      (await target.agent.patch(`/api/admin/users/${admin.user.id}`).send({ role: 'student' })).status,
-    ).toBe(200);
-    // Admin pertama sekarang student → tidak bisa akses admin.
-    expect((await admin.agent.get('/api/admin/stats')).status).toBe(403);
-
-    // Target adalah admin terakhir: tidak bisa diturunkan/dinonaktifkan oleh siapa pun (termasuk dirinya).
-    await getDb().update(users).set({ role: 'admin' }).where(eq(users.id, admin.user.id));
-    await getDb().update(users).set({ isActive: false }).where(eq(users.id, admin.user.id));
-    const last = await target.agent.patch(`/api/admin/users/${target.user.id}`).send({ isActive: false });
-    expect(last.status).toBe(409);
-
-    const student = await createUser(app);
-    const off = await target.agent.patch(`/api/admin/users/${student.user.id}`).send({ isActive: false });
-    expect(off.status).toBe(200);
-    expect(off.body.user.isActive).toBe(false);
-    expect((await student.agent.get('/api/auth/me')).status).toBe(401);
-    const on = await target.agent.patch(`/api/admin/users/${student.user.id}`).send({ isActive: true });
-    expect(on.body.user.isActive).toBe(true);
-
-    expect((await target.agent.patch('/api/admin/users/bukan-uuid').send({ role: 'admin' })).status).toBe(
-      404,
-    );
-    expect(
-      (await target.agent.patch(`/api/admin/users/${student.user.id}`).send({ role: 'raja' })).status,
-    ).toBe(400);
-  });
-
-  it('stats: jumlah mahasiswa aktif, aktif 7 hari, penugasan, formulir aktif', async () => {
-    const admin = await createUser(app, { email: ADMIN_EMAIL });
+  it('stats hanya berisi angka formulir, tanpa data pengguna', async () => {
+    const { agent } = await createUser(app, { email: ADMIN_EMAIL });
     await createUser(app);
-    await createUser(app);
-    const res = await admin.agent.get('/api/admin/stats');
-    expect(res.body).toEqual({ students: 2, activeLast7d: 2, assignments: 0, activeSurvey: null });
+    const res = await agent.get('/api/admin/stats');
+    expect(res.body).toEqual({ surveys: 0, responses: 0, activeSurvey: null });
   });
 });

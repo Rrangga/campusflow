@@ -5,12 +5,11 @@ import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '../src/db/client.js';
 import { passwordResets, users } from '../src/db/schema.js';
-import { ADMIN_RESET_TTL_MS } from '../src/modules/auth/reset.js';
+import { createResetLink, RESET_TTL_MS } from '../src/modules/auth/reset.js';
 import { agentFor, createTestApp, createUser, ORIGIN, resetDb, type LoggedInUser } from './helpers.js';
 
-const ADMIN_EMAIL = 'admin@kampus.ac.id';
 const NEW_PASSWORD = 'password-baru-456';
-const app = createTestApp({ ADMIN_EMAILS: ADMIN_EMAIL });
+const app = createTestApp();
 const tokenOf = (url: string) => url.split('token=')[1]!;
 
 const login = (identifier: string, password: string) =>
@@ -18,28 +17,24 @@ const login = (identifier: string, password: string) =>
 const reset = (token: string, password = NEW_PASSWORD) =>
   agentFor(app).post('/api/auth/reset').send({ token, password });
 
-let admin: LoggedInUser;
 let student: LoggedInUser;
-const makeLink = async () => {
-  const res = await admin.agent.post(`/api/admin/users/${student.user.id}/reset-link`);
-  expect(res.status).toBe(201);
-  return res.body as { url: string; expiresAt: string };
-};
+const makeLink = () => createResetLink(ORIGIN, student.user.id);
 
 beforeEach(async () => {
   await resetDb();
-  admin = await createUser(app, { email: ADMIN_EMAIL });
   student = await createUser(app);
 });
 
-describe('Tautan reset dari admin', () => {
+describe('Tautan reset', () => {
   it('mengganti password, mengeluarkan semua perangkat, dan hanya berlaku sekali', async () => {
     const { url, expiresAt } = await makeLink();
     expect(url).toMatch(new RegExp(`^${ORIGIN}/#reset\\?token=[\\w-]{43}$`));
-    expect(new Date(expiresAt).getTime()).toBeGreaterThan(Date.now() + ADMIN_RESET_TTL_MS - 60_000);
+    expect(expiresAt.getTime()).toBeGreaterThan(Date.now() + RESET_TTL_MS - 60_000);
 
     expect((await reset(tokenOf(url))).status).toBe(204);
     expect((await student.agent.get('/api/auth/me')).status).toBe(401);
+    const [row] = await getDb().select().from(users).where(eq(users.id, student.user.id));
+    expect(row!.emailVerifiedAt).toBeInstanceOf(Date);
     expect((await login(student.user.nim, student.input.password)).status).toBe(401);
     expect((await login(student.user.nim, NEW_PASSWORD)).status).toBe(200);
 
@@ -49,14 +44,14 @@ describe('Tautan reset dari admin', () => {
     expect((await login(student.user.nim, NEW_PASSWORD)).status).toBe(200);
   });
 
-  it('token mentah tidak disimpan; tautan baru membatalkan yang lama', async () => {
+  it('token mentah tidak disimpan; memakai satu tautan menghanguskan tautan lain', async () => {
     const first = await makeLink();
     const second = await makeLink();
     const rows = await getDb().select().from(passwordResets);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]!.id).not.toBe(tokenOf(second.url));
-    expect((await reset(tokenOf(first.url))).status).toBe(400);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => r.id)).not.toContain(tokenOf(second.url));
     expect((await reset(tokenOf(second.url))).status).toBe(204);
+    expect((await reset(tokenOf(first.url))).status).toBe(400);
   });
 
   it('dua permintaan bersamaan: hanya satu yang berhasil', async () => {
@@ -84,18 +79,6 @@ describe('Tautan reset dari admin', () => {
     expect((await reset(token, 'pendek')).body.error.fields.password).toMatch(/minimal 8/);
     expect((await reset(token, student.user.nim)).body.error.fields.password).toMatch(/NIM/);
     expect((await reset(token)).status).toBe(204);
-  });
-
-  it('hanya admin; user tidak dikenal → 404; akun nonaktif → 409', async () => {
-    const path = `/api/admin/users/${admin.user.id}/reset-link`;
-    expect((await student.agent.post(path)).status).toBe(403);
-    expect((await agentFor(app).post(path)).status).toBe(401);
-    expect((await admin.agent.post('/api/admin/users/bukan-uuid/reset-link')).status).toBe(404);
-    expect(
-      (await admin.agent.post('/api/admin/users/00000000-0000-4000-8000-000000000000/reset-link')).status,
-    ).toBe(404);
-    await getDb().update(users).set({ isActive: false }).where(eq(users.id, student.user.id));
-    expect((await admin.agent.post(`/api/admin/users/${student.user.id}/reset-link`)).status).toBe(409);
   });
 });
 

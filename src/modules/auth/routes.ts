@@ -4,7 +4,6 @@ import { AppError } from '../../lib/errors.js';
 import { parseOrThrow } from '../../lib/validate.js';
 import { currentUser, requireAuth } from '../../middleware/auth.js';
 import type { RateLimiters } from '../../middleware/rate-limit.js';
-import { syncAssignmentsSafely } from '../assignments/service.js';
 import { toPublicUser } from '../users/serialize.js';
 import { clearSessionCookie, setSessionCookie } from './cookies.js';
 import { requestResetEmail, resetPassword } from './reset.js';
@@ -21,8 +20,6 @@ export function authRouter(env: Env, limits: RateLimiters): Router {
     }
     const input = parseOrThrow(registerSchema, req.body);
     const user = await registerUser(input, env.TZ_DEFAULT, env.ADMIN_EMAILS);
-    // Mahasiswa yang mendaftar setelah penugasan dibuat ikut menerimanya.
-    await syncAssignmentsSafely(user.id, req.log);
     const session = await createSession(user.id, req.get('user-agent'));
     setSessionCookie(res, session.token, session.expiresAt);
     res.status(201).json({ user: toPublicUser(user) });
@@ -44,7 +41,7 @@ export function authRouter(env: Env, limits: RateLimiters): Router {
       throw new AppError(
         403,
         'EMAIL_DISABLED',
-        'Reset lewat email belum tersedia. Minta tautan reset ke admin.',
+        'Fitur email belum aktif. Masuk dengan Google atau buat akun baru.',
       );
     }
     requestResetEmail(env, identifier).catch((err: unknown) =>

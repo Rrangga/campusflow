@@ -337,7 +337,7 @@ Dikerjakan di branch `kelas` (bercabang dari `redesign`), satu task satu commit.
 
 - [x] **KLS-00** Baca kode, rencana pemetaan, branch `kelas`
 - [x] **KLS-01** Migrasi `0003_kelas`, skema, env baru, flag `/api/meta`
-- [ ] **KLS-02** Pembersihan admin lama
+- [x] **KLS-02** Pembersihan admin lama
 - [ ] **KLS-03** Login Google (backend), password/NIM opsional, onboarding, `/privasi` & `/ketentuan`
 - [ ] **KLS-04** Frontend: tombol Google, onboarding, pengaturan akun
 - [ ] **KLS-05** Kelas (backend)

@@ -2,17 +2,14 @@ import { and, eq, gt, lt } from 'drizzle-orm';
 import type { Env } from '../../config/env.js';
 import { getDb } from '../../db/client.js';
 import { passwordResets, sessions, users } from '../../db/schema.js';
-import { AppError, conflict, notFound, validationError } from '../../lib/errors.js';
+import { AppError, validationError } from '../../lib/errors.js';
 import { sendMail } from '../../lib/mailer.js';
 import { hashPassword } from './password.js';
 import { IDENTITY_PASSWORD_MESSAGE, isIdentityPassword } from './schemas.js';
 import { findUserByIdentifier } from './service.js';
 import { generateToken, hashToken } from './session.js';
 
-const HOUR_MS = 60 * 60 * 1000;
-export const EMAIL_RESET_TTL_MS = HOUR_MS;
-/** Lebih lama: admin menyampaikannya manual (mis. lewat chat). */
-export const ADMIN_RESET_TTL_MS = 24 * HOUR_MS;
+export const RESET_TTL_MS = 60 * 60 * 1000;
 export const RESET_INVALID_MESSAGE = 'Tautan ini sudah dipakai atau kedaluwarsa. Minta tautan baru.';
 
 export interface ResetLink {
@@ -21,30 +18,20 @@ export interface ResetLink {
 }
 
 /** Token ditaruh di fragment (#) supaya tidak pernah terkirim ke server atau masuk log. */
-async function createResetLink(origin: string, userId: string, ttlMs: number): Promise<ResetLink> {
+export async function createResetLink(origin: string, userId: string): Promise<ResetLink> {
   const token = generateToken();
-  const expiresAt = new Date(Date.now() + ttlMs);
+  const expiresAt = new Date(Date.now() + RESET_TTL_MS);
   await getDb()
     .insert(passwordResets)
     .values({ id: hashToken(token), userId, expiresAt });
   return { url: `${origin}/#reset?token=${token}`, expiresAt };
 }
 
-/** Tautan dari admin/CLI. Tautan lama user itu dibatalkan. */
-export async function createAdminResetLink(origin: string, userId: string): Promise<ResetLink> {
-  const db = getDb();
-  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-  if (!user) throw notFound('Pengguna tidak ditemukan.');
-  if (!user.isActive) throw conflict('Akun ini nonaktif. Aktifkan dulu sebelum membuat tautan reset.');
-  await db.delete(passwordResets).where(eq(passwordResets.userId, userId));
-  return createResetLink(origin, userId, ADMIN_RESET_TTL_MS);
-}
-
 /** Kirim tautan ke email terdaftar. Diam saja bila akun tidak ada atau nonaktif. */
 export async function requestResetEmail(env: Env, identifier: string): Promise<void> {
   const user = await findUserByIdentifier(identifier);
   if (!user?.isActive) return;
-  const { url } = await createResetLink(env.APP_ORIGIN, user.id, EMAIL_RESET_TTL_MS);
+  const { url } = await createResetLink(env.APP_ORIGIN, user.id);
   await sendMail(env, {
     to: user.email,
     subject: 'Buat password baru CampusFlow',
@@ -73,7 +60,11 @@ export async function resetPassword(token: string, password: string): Promise<st
     if (isIdentityPassword(password, user)) throw validationError({ password: IDENTITY_PASSWORD_MESSAGE });
     await tx
       .update(users)
-      .set({ passwordHash: await hashPassword(password) })
+      .set({
+        passwordHash: await hashPassword(password),
+        // Tautan hanya dikirim ke email akun: memakainya membuktikan kepemilikan.
+        emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
+      })
       .where(eq(users.id, user.id));
     await tx.delete(sessions).where(eq(sessions.userId, user.id));
     await tx.delete(passwordResets).where(eq(passwordResets.userId, user.id));

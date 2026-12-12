@@ -105,7 +105,7 @@
     <aside class="sidebar" aria-label="Navigasi samping">
       <a class="wordmark" href="#dashboard" data-page="dashboard"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#star4"/></svg>CampusFlow</a>
       <nav class="side-nav" aria-label="Menu utama"><a class="nav-item" href="#dashboard" data-page="dashboard"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#house"/></svg><span>Beranda</span></a><a class="nav-item" href="#tasks" data-page="tasks"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#list"/></svg><span>Tugas</span><span class="count" id="taskNavCount"></span></a><a class="nav-item" href="#calendar" data-page="calendar"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#calendar"/></svg><span>Kalender</span></a><a class="nav-item" href="#schedule" data-page="schedule"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#clock"/></svg><span>Jadwal</span></a><a class="nav-item" href="#notifications" data-page="notifications"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#bell"/></svg><span>Pengingat</span></a></nav>
-      <div class="admin-only" hidden><p class="side-label" id="adminNavLabel">Admin</p><nav class="side-nav" aria-labelledby="adminNavLabel"><a class="nav-item" href="#admin?tab=overview" data-admin-link="overview"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#shield"/></svg><span>Ringkasan</span></a><a class="nav-item" href="#admin?tab=assignments" data-admin-link="assignments"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#list"/></svg><span>Penugasan</span></a><a class="nav-item" href="#admin?tab=surveys" data-admin-link="surveys"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#pencil"/></svg><span>Formulir</span></a><a class="nav-item" href="#admin?tab=users" data-admin-link="users"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#user"/></svg><span>Pengguna</span></a></nav></div>
+      <div class="admin-only" hidden><p class="side-label" id="adminNavLabel">Peneliti</p><nav class="side-nav" aria-labelledby="adminNavLabel"><a class="nav-item" href="#admin" data-page="admin"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#shield"/></svg><span>Formulir</span></a></nav></div>
       <div class="side-user"><a class="side-me" href="#profile" data-page="profile"><span class="avatar" data-user-initials aria-hidden="true"></span><span class="grow"><b id="sideName"></b><small id="sideRole">Mahasiswa</small></span></a><button id="logoutBtn" type="button" class="icon-btn" aria-label="Keluar"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#log-out"/></svg></button></div>
     </aside>
     <div class="main">
@@ -213,7 +213,7 @@
               <p class="small text-2" id="feedHint" hidden>Simpan URL ini sekarang. Demi keamanan, URL hanya ditampilkan sekali dan siapa pun yang memegangnya bisa melihat deadline dan agendamu.</p></div></section>
 
           <section aria-labelledby="hMore"><h2 class="group-label" id="hMore">Lainnya</h2>
-            <div class="card flush"><a class="set-row admin-only" href="#admin?tab=overview" hidden><span><b>Admin</b><small>Penugasan, formulir, dan pengguna</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#chevron-right"/></svg></a><a class="set-row" href="#information"><span><b>Informasi</b><small>Panduan dan pertanyaan umum</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#chevron-right"/></svg></a><a class="set-row" href="#assistant"><span><b>Asisten</b><small>Tanya jawab singkat soal tugasmu</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#chevron-right"/></svg></a><button type="button" class="set-row" id="openSurveyBtn" hidden><span><b>Formulir responden</b><small>Bantu kami lewat survei singkat</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#chevron-right"/></svg></button></div></section>
+            <div class="card flush"><a class="set-row admin-only" href="#admin" hidden><span><b>Panel peneliti</b><small>Formulir responden dan hasilnya</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#chevron-right"/></svg></a><a class="set-row" href="#information"><span><b>Informasi</b><small>Panduan dan pertanyaan umum</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#chevron-right"/></svg></a><a class="set-row" href="#assistant"><span><b>Asisten</b><small>Tanya jawab singkat soal tugasmu</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#chevron-right"/></svg></a><button type="button" class="set-row" id="openSurveyBtn" hidden><span><b>Formulir responden</b><small>Bantu kami lewat survei singkat</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=1#chevron-right"/></svg></button></div></section>
 
           <section aria-labelledby="hAcc" class="stack-sm"><h2 class="group-label" id="hAcc">Akun</h2>
             <form id="passwordForm" class="card stack" novalidate><div><h3>Ganti password</h3><p class="small text-2">Setelah diganti, perangkat lain akan keluar otomatis.</p></div>
@@ -227,14 +227,8 @@
       </section>
 
       <section id="page-admin" class="page">
-        <div class="seg fit admin-tabs" role="tablist" aria-label="Menu admin"><button type="button" role="tab" id="adminTabBtn-overview" data-admin-tab="overview" aria-selected="true" aria-controls="adminTab-overview">Ringkasan</button><button type="button" role="tab" id="adminTabBtn-assignments" data-admin-tab="assignments" aria-selected="false" aria-controls="adminTab-assignments">Penugasan</button><button type="button" role="tab" id="adminTabBtn-surveys" data-admin-tab="surveys" aria-selected="false" aria-controls="adminTab-surveys">Formulir</button><button type="button" role="tab" id="adminTabBtn-users" data-admin-tab="users" aria-selected="false" aria-controls="adminTab-users">Pengguna</button></div>
-        <div id="adminTab-overview" role="tabpanel" aria-labelledby="adminTabBtn-overview">
-          <div id="adminStats" class="card stack" aria-live="polite"></div>
-          <div class="sec-head section"><h2>Penugasan terbaru</h2><a class="link" href="#admin?tab=assignments">Lihat semua</a></div><div id="adminRecent"></div>
-        </div>
-        <div id="adminTab-assignments" role="tabpanel" aria-labelledby="adminTabBtn-assignments" hidden><div id="adminAssignments"></div></div>
-        <div id="adminTab-surveys" role="tabpanel" aria-labelledby="adminTabBtn-surveys" hidden><div id="adminSurveys"></div></div>
-        <div id="adminTab-users" role="tabpanel" aria-labelledby="adminTabBtn-users" hidden><div id="adminUsers"></div></div>
+        <div id="adminStats" class="card stack" aria-live="polite"></div>
+        <div id="adminSurveys" class="section"></div>
       </section>
 
       <section id="page-notifications" class="page">
@@ -285,25 +279,6 @@
       <div class="form-error" role="alert"></div>
       <div class="modal-foot"><button type="button" class="btn secondary" data-close-modal>Batal</button><button type="submit" class="btn primary"><span data-label>Simpan agenda</span></button></div>
     </form></div></div>
-  <div id="assignmentModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="assignmentModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card wide">
-    <div class="modal-head"><h2 id="assignmentModalTitle">Buat penugasan</h2><button type="button" class="icon-btn" data-close-modal aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#x"/></svg></button></div>
-    <form id="assignmentForm" novalidate><input type="hidden" name="id">
-      <div class="field"><label for="asgTitle">Judul tugas</label><input id="asgTitle" name="title" required maxlength="120" placeholder="Misalnya, Laporan Praktikum 3"><small class="field-error" data-error-for="title"></small></div>
-      <div class="field"><label for="asgCourse">Mata kuliah</label><input id="asgCourse" name="course" required maxlength="80" placeholder="Nama mata kuliah"><small class="field-error" data-error-for="course"></small></div>
-      <div class="field"><label for="asgDescription">Deskripsi <span class="opt">(opsional)</span></label><textarea id="asgDescription" name="description" rows="3" maxlength="1000" placeholder="Instruksi pengerjaan"></textarea><small class="field-error" data-error-for="description"></small></div>
-      <div class="form-row"><div class="field"><label for="asgDate">Tanggal deadline</label><div class="control trail"><input id="asgDate" name="date" type="date" required><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#calendar"/></svg></div><small class="field-error" data-error-for="dueAt"></small></div><div class="field"><label for="asgTime">Jam deadline</label><div class="control trail"><input id="asgTime" name="time" type="time" required value="23:59"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#clock"/></svg></div></div></div>
-      <fieldset class="field"><legend class="label">Prioritas</legend><div class="seg"><label><input type="radio" name="priority" value="low">Rendah</label><label><input type="radio" name="priority" value="medium" checked>Sedang</label><label><input type="radio" name="priority" value="high">Tinggi</label></div><small class="field-error" data-error-for="priority"></small></fieldset>
-      <fieldset class="field" id="asgTargetFieldset"><legend class="label">Kirim ke</legend><div class="seg"><label><input type="radio" name="targetType" value="all" checked>Semua</label><label><input type="radio" name="targetType" value="class_group">Kelas</label><label><input type="radio" name="targetType" value="study_program">Prodi</label><label><input type="radio" name="targetType" value="users">Pilih</label></div>
-        <div class="field" data-target-panel="class_group" hidden><label for="asgClassGroup">Kelas</label><select id="asgClassGroup" name="targetClassGroup"></select></div>
-        <div class="field" data-target-panel="study_program" hidden><label for="asgStudyProgram">Program studi</label><select id="asgStudyProgram" name="targetStudyProgram"></select></div>
-        <div class="field" data-target-panel="users" hidden><label for="asgUserSearch">Cari mahasiswa</label><input id="asgUserSearch" type="search" autocomplete="off" maxlength="100" placeholder="Nama, NIM, atau email"><div id="asgSelected" class="choices" aria-live="polite"></div><div id="asgUserResults" class="picker" aria-live="polite"></div></div>
-        <small class="field-error" data-error-for="target"></small>
-        <p class="small text-2" id="asgPreview" role="status"></p></fieldset>
-      <p class="small text-2" id="asgEditNote" hidden>Target penerima tidak bisa diubah. Perubahan lain langsung berlaku untuk semua penerima, dan status pengerjaan mereka tetap.</p>
-      <div class="form-error" role="alert"></div>
-      <div class="modal-foot"><button type="button" class="btn secondary" data-close-modal>Batal</button><button type="submit" class="btn primary"><span data-label>Kirim penugasan</span></button></div>
-    </form>
-  </div></div>
   <div id="surveyModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="surveyTitle"><div class="modal-backdrop" data-survey-act="close"></div><div class="modal-card wide" id="surveyCard"></div></div>
   <div id="responseModal" class="modal drawer hidden" role="dialog" aria-modal="true" aria-labelledby="responseModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card">
     <div class="modal-head"><h2 id="responseModalTitle">Detail jawaban</h2><button type="button" class="icon-btn" data-close-modal aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#x"/></svg></button></div>

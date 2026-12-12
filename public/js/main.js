@@ -56,7 +56,7 @@ onPage('admin', async (params) => {
   try {
     (await import('./pages/admin/main.js')).renderAdmin(params);
   } catch {
-    toast('Halaman admin belum bisa dimuat. Periksa koneksi lalu coba lagi.');
+    toast('Panel peneliti belum bisa dimuat. Periksa koneksi lalu coba lagi.');
   }
 });
 

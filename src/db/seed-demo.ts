@@ -10,24 +10,14 @@ import { loadDotEnv } from '../config/env.js';
 import { addDays, localDateString, parseDateString, zonedTimeToUtc } from '../lib/time.js';
 import { hashPassword } from '../modules/auth/password.js';
 import { closeDb, getDb, initDb } from './client.js';
-import { createAssignment } from '../modules/assignments/service.js';
 import { DEFAULT_CONSENT_TEXT } from '../modules/surveys/schemas.js';
-import {
-  agendas,
-  assignments,
-  classSchedules,
-  surveys,
-  tasks,
-  users,
-  type SurveyQuestion,
-} from './schema.js';
+import { agendas, classSchedules, surveys, tasks, users, type SurveyQuestion } from './schema.js';
 
 export const DEMO_EMAIL = 'demo@campusflow.local';
 export const DEMO_NIM = '1200000001';
 export const DEMO_ADMIN_EMAIL = 'admin@campusflow.local';
 export const DEMO_ADMIN_NIM = '1200000000';
 export const DEMO_CLASS = 'IF-5A';
-export const DEMO_ASSIGNMENT_TITLE = 'Laporan Praktikum 1 (contoh dari Admin)';
 export const DEMO_SURVEY_TITLE = 'Survei Pengelolaan Waktu Belajar Mahasiswa';
 
 /** Pertanyaan contoh dari variabel proposal Bab 2.1 (SPRINT_ADMIN §8). */
@@ -288,14 +278,9 @@ export async function seedDemo(password: string, now = new Date()): Promise<{ us
 }
 
 /**
- * Akun admin demo + 1 penugasan contoh ke kelas IF-5A + 1 formulir contoh NONAKTIF.
- * Idempoten: admin demo dibuat ulang (penugasan buatannya ikut dihapus lalu dibuat lagi);
- * formulir contoh hanya dibuat bila belum ada formulir dengan judul yang sama (jawabannya tidak disentuh).
+ * Akun peneliti demo + 1 formulir contoh NONAKTIF. Idempoten: akunnya dibuat ulang; formulir contoh hanya dibuat bila belum ada formulir dengan judul yang sama (jawabannya tidak disentuh).
  */
-export async function seedAdminDemo(
-  password: string,
-  now = new Date(),
-): Promise<{ adminId: string; assignmentId: string; recipients: number; surveyId: string }> {
+export async function seedAdminDemo(password: string): Promise<{ adminId: string; surveyId: string }> {
   if (password.length < 8) throw new Error('DEMO_PASSWORD minimal 8 karakter.');
   const db = getDb();
   const passwordHash = await hashPassword(password);
@@ -311,13 +296,12 @@ export async function seedAdminDemo(
       );
     }
     for (const u of existing) {
-      await tx.delete(assignments).where(eq(assignments.createdBy, u.id));
       await tx.delete(users).where(eq(users.id, u.id));
     }
     const [admin] = await tx
       .insert(users)
       .values({
-        name: 'Admin Demo',
+        name: 'Peneliti Demo',
         nim: DEMO_ADMIN_NIM,
         email: DEMO_ADMIN_EMAIL,
         passwordHash,
@@ -329,17 +313,6 @@ export async function seedAdminDemo(
       .returning({ id: users.id });
     return admin!.id;
   });
-
-  const due = wib(addDays(localDateString(now, TZ), 5), '23:59');
-  const { assignment, recipients, delivery } = await createAssignment(adminId, {
-    title: DEMO_ASSIGNMENT_TITLE,
-    course: 'Jaringan Komputer',
-    description: 'Contoh penugasan dari admin: unggah laporan praktikum dalam format PDF ke LMS.',
-    dueAt: due,
-    priority: 'high',
-    target: { type: 'class_group', value: DEMO_CLASS },
-  });
-  await delivery.catch(() => 0);
 
   const [found] = await db
     .select({ id: surveys.id })
@@ -354,7 +327,7 @@ export async function seedAdminDemo(
         .values({
           title: DEMO_SURVEY_TITLE,
           description:
-            'Formulir contoh untuk penelitian proyek Computational Thinking. Aktifkan dari Dashboard Admin → Formulir.',
+            'Formulir contoh untuk penelitian proyek Computational Thinking. Aktifkan dari Panel peneliti.',
           consentText: DEFAULT_CONSENT_TEXT,
           delaySeconds: 60,
           questions: DEMO_SURVEY_QUESTIONS,
@@ -363,7 +336,7 @@ export async function seedAdminDemo(
         })
         .returning({ id: surveys.id })
     )[0]!.id;
-  return { adminId, assignmentId: assignment.id, recipients, surveyId };
+  return { adminId, surveyId };
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
@@ -379,9 +352,9 @@ if (isMain) {
   try {
     await seedDemo(password);
     console.log(`[seed-demo] akun demo siap: ${DEMO_EMAIL} / NIM ${DEMO_NIM} (password dari DEMO_PASSWORD)`);
-    const r = await seedAdminDemo(password);
+    await seedAdminDemo(password);
     console.log(
-      `[seed-demo] admin demo siap: ${DEMO_ADMIN_EMAIL} / NIM ${DEMO_ADMIN_NIM}; penugasan contoh ke ${DEMO_CLASS} (${r.recipients} penerima); formulir contoh nonaktif.`,
+      `[seed-demo] peneliti demo siap: ${DEMO_ADMIN_EMAIL} / NIM ${DEMO_ADMIN_NIM}; formulir contoh nonaktif.`,
     );
   } catch (err) {
     console.error('[seed-demo] gagal:', err instanceof Error ? err.message : err);
