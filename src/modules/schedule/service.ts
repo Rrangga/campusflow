@@ -3,54 +3,21 @@ import { z } from 'zod';
 import { getDb } from '../../db/client.js';
 import { classSchedules, type ClassSchedule } from '../../db/schema.js';
 import { notFound, validationError } from '../../lib/errors.js';
+import { colorField, dayField, END_AFTER_START, optText, reqText, timeField } from '../../lib/fields.js';
 import { localDateString, timeToMinutes, zonedParts } from '../../lib/time.js';
 
 export const SCHEDULE_NOT_FOUND = 'Jadwal tidak ditemukan.';
 
-export const timeField = (label: string) =>
-  z
-    .string({ error: `${label} wajib diisi` })
-    .trim()
-    .min(1, `${label} wajib diisi`)
-    .regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, 'Format jam tidak valid (JJ:MM)')
-    .transform((v) => v.slice(0, 5));
-
-const optText = (max: number, label: string) =>
-  z
-    .string({ error: `${label} harus berupa teks` })
-    .trim()
-    .max(max, `${label} maksimal ${max} karakter`)
-    .nullish()
-    .transform((v) => (v ? v : null));
-
-const course = z
-  .string({ error: 'Mata kuliah wajib diisi' })
-  .trim()
-  .min(1, 'Mata kuliah wajib diisi')
-  .max(80, 'Mata kuliah maksimal 80 karakter');
-const dayOfWeek = z.coerce
-  .number({ error: 'Hari wajib dipilih' })
-  .int('Hari tidak valid')
-  .min(1, 'Hari harus Senin–Minggu')
-  .max(7, 'Hari harus Senin–Minggu');
-const color = z
-  .string()
-  .trim()
-  .regex(/^#[0-9a-fA-F]{6}$/, 'Warna harus format #RRGGBB')
-  .transform((v) => v.toLowerCase());
-
 const base = {
-  course,
-  dayOfWeek,
+  course: reqText(80, 'Mata kuliah'),
+  dayOfWeek: dayField,
   startTime: timeField('Jam mulai'),
   endTime: timeField('Jam selesai'),
   room: optText(60, 'Ruang'),
   lecturer: optText(100, 'Dosen'),
   className: optText(30, 'Kelas'),
-  color: color.optional(),
+  color: colorField.optional(),
 };
-
-const END_AFTER_START = 'Jam selesai harus setelah jam mulai';
 
 export const createScheduleSchema = z
   .object(base)

@@ -22,6 +22,7 @@ import {
 } from '../auth/schemas.js';
 import { isUniqueViolation } from '../auth/service.js';
 import { deleteUserSessions } from '../auth/session.js';
+import { releaseOwnedClasses } from '../classes/service.js';
 import { toPublicUser } from './serialize.js';
 
 const NIM_TAKEN_MESSAGE = 'NIM ini sudah dipakai akun lain';
@@ -174,7 +175,10 @@ export function usersRouter(): Router {
       const { confirmEmail } = parseOrThrow(deleteByEmailSchema, req.body);
       if (confirmEmail !== user.email) throw validationError({ confirmEmail: 'Email tidak sama' });
     }
-    await getDb().delete(users).where(eq(users.id, user.id));
+    await getDb().transaction(async (tx) => {
+      await releaseOwnedClasses(tx, user.id);
+      await tx.delete(users).where(eq(users.id, user.id));
+    });
     clearSessionCookie(res);
     res.status(204).end();
   });

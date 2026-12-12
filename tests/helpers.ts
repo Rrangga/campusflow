@@ -21,6 +21,9 @@ export const relaxedLimits: Partial<RateLimitConfig> = {
   registerPerIp: 10_000,
   passwordResetPerIp: 10_000,
   googlePerIp: 10_000,
+  classJoinPerUser: 10_000,
+  classJoinPerIp: 10_000,
+  classPreviewPerIp: 10_000,
   apiPerClient: 100_000,
   pushTestPerUser: 10_000,
 };
@@ -113,4 +116,38 @@ export async function createUser(
     throw new Error(`register gagal: ${res.status} ${JSON.stringify(res.body)}`);
   }
   return { agent, user: res.body.user, input };
+}
+
+export interface TestClass {
+  id: string;
+  code: string;
+  kosma: LoggedInUser;
+}
+
+export const classInput = (overrides: Record<string, unknown> = {}) => ({
+  name: 'IF-5A',
+  university: 'UIN Sunan Gunung Djati Bandung',
+  faculty: 'Sains dan Teknologi',
+  studyProgram: 'Teknik Informatika',
+  ...overrides,
+});
+
+/** Kelas baru dengan kosma yang sudah login. */
+export async function createClassWith(
+  app: Express,
+  overrides: Record<string, unknown> = {},
+  kosma?: LoggedInUser,
+): Promise<TestClass> {
+  const owner = kosma ?? (await createUser(app, { name: 'Kosma Uji' }));
+  const res = await owner.agent.post('/api/classes').send(classInput(overrides));
+  if (res.status !== 201) throw new Error(`buat kelas gagal: ${res.status} ${JSON.stringify(res.body)}`);
+  return { id: res.body.class.id, code: res.body.class.joinCode, kosma: owner };
+}
+
+/** User baru yang sudah bergabung ke kelas. */
+export async function joinAs(app: Express, cls: TestClass, name = 'Anggota Uji'): Promise<LoggedInUser> {
+  const member = await createUser(app, { name });
+  const res = await member.agent.post('/api/classes/join').send({ code: cls.code });
+  if (res.status !== 200) throw new Error(`gabung gagal: ${res.status} ${JSON.stringify(res.body)}`);
+  return member;
 }

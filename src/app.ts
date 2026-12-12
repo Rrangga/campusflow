@@ -20,6 +20,7 @@ import { googleStubRouter } from './modules/auth/google-dev.js';
 import { googleRouter, type GoogleClient } from './modules/auth/google.js';
 import { authRouter } from './modules/auth/routes.js';
 import { calendarFeedRouter, calendarRouter } from './modules/calendar/routes.js';
+import { classesRouter } from './modules/classes/routes.js';
 import { informationRouter } from './modules/information/routes.js';
 import { devRouter } from './modules/notifications/dev-routes.js';
 import { notificationsRouter, pushRouter } from './modules/notifications/routes.js';
@@ -122,6 +123,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits, googleClien
   api.use(googleRouter(env, limiters, googleClient));
   api.use(usersRouter());
   api.use(tasksRouter());
+  api.use(classesRouter(env, limiters));
   api.use(scheduleRouter());
   api.use(agendaRouter());
   api.use(calendarRouter(env));

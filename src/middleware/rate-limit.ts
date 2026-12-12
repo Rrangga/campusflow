@@ -10,6 +10,9 @@ export interface RateLimitConfig {
   registerPerIp: number;
   passwordResetPerIp: number;
   googlePerIp: number;
+  classJoinPerUser: number;
+  classJoinPerIp: number;
+  classPreviewPerIp: number;
   apiPerClient: number;
   pushTestPerUser: number;
 }
@@ -21,6 +24,9 @@ export const defaultRateLimits: RateLimitConfig = {
   registerPerIp: 5,
   passwordResetPerIp: 10,
   googlePerIp: 20,
+  classJoinPerUser: 10,
+  classJoinPerIp: 30,
+  classPreviewPerIp: 30,
   apiPerClient: 300,
   pushTestPerUser: 5,
 };
@@ -94,6 +100,22 @@ export function createRateLimiters(cfg: RateLimitConfig) {
       windowMs: 10 * MIN,
       limit: cfg.googlePerIp,
       keyGenerator: (req) => `google:${req.path}:${ipKey(req)}`,
+    }),
+    /** Menebak kode kelas: percobaan gabung per user dan per IP, plus pratinjau publik per IP. */
+    classJoinUser: limiter(cfg.enabled, {
+      windowMs: MIN,
+      limit: cfg.classJoinPerUser,
+      keyGenerator: (req) => `class-join:${req.user?.id ?? ipKey(req)}`,
+    }),
+    classJoinIp: limiter(cfg.enabled, {
+      windowMs: MIN,
+      limit: cfg.classJoinPerIp,
+      keyGenerator: (req) => `class-join-ip:${ipKey(req)}`,
+    }),
+    classPreview: limiter(cfg.enabled, {
+      windowMs: MIN,
+      limit: cfg.classPreviewPerIp,
+      keyGenerator: (req) => `class-preview:${ipKey(req)}`,
     }),
     api: limiter(cfg.enabled, {
       windowMs: 5 * MIN,

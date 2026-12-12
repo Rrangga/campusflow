@@ -340,7 +340,7 @@ Dikerjakan di branch `kelas` (bercabang dari `redesign`), satu task satu commit.
 - [x] **KLS-02** Pembersihan admin lama
 - [x] **KLS-03** Login Google (backend), password/NIM opsional, onboarding, `/privasi` & `/ketentuan`
 - [x] **KLS-04** Frontend: tombol Google, onboarding, pengaturan akun
-- [ ] **KLS-05** Kelas (backend)
+- [x] **KLS-05** Kelas (backend)
 - [ ] **KLS-06** Mata kuliah, pertemuan, PJ, jadwal gabungan
 - [ ] **KLS-07** Posting info & penugasan
 - [ ] **KLS-08** Kehadiran dosen

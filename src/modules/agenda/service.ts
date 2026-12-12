@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { getDb } from '../../db/client.js';
 import { agendas, type Agenda } from '../../db/schema.js';
 import { notFound } from '../../lib/errors.js';
+import { timeField } from '../../lib/fields.js';
 import { parseDateString } from '../../lib/time.js';
-import { timeField } from '../schedule/service.js';
 
 export const AGENDA_NOT_FOUND = 'Agenda tidak ditemukan.';
 export const AGENDA_TYPES = ['exam', 'presentation', 'other'] as const;

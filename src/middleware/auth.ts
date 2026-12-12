@@ -28,10 +28,10 @@ export function currentUser(req: Request): User {
   return req.user;
 }
 
-/** Wajib admin (dipasang setelah requireAuth). Dicek di server, bukan hanya disembunyikan di UI. */
+/** Wajib peneliti, role `admin` (dipasang setelah requireAuth). Dicek di server, bukan hanya disembunyikan di UI. */
 export const requireAdmin: RequestHandler = (req, _res, next) => {
   if (currentUser(req).role !== 'admin') {
-    throw new AppError(403, 'FORBIDDEN', 'Halaman ini khusus admin.');
+    throw new AppError(403, 'FORBIDDEN', 'Halaman ini khusus peneliti.');
   }
   next();
 };

@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Logger } from 'pino';
 import { getDb, type DbLike, type Tx } from '../../db/client.js';
 import {
@@ -124,12 +124,18 @@ export async function updateClassAssignment(
   return a;
 }
 
-/** Hapus penugasan; tugas turunan ikut terhapus (cascade) beserta notifikasinya. */
-export async function deleteClassAssignment(tx: Tx, id: string): Promise<void> {
-  const derived = tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.assignmentId, id));
+/** Hapus penugasan yang cocok; tugas turunan ikut terhapus (cascade) beserta notifikasinya. */
+export async function deleteAssignments(tx: Tx, where: SQL): Promise<void> {
+  const derived = tx
+    .select({ id: tasks.id })
+    .from(tasks)
+    .innerJoin(assignments, eq(assignments.id, tasks.assignmentId))
+    .where(where);
   await tx.delete(notifications).where(inArray(notifications.taskId, derived));
-  await tx.delete(assignments).where(eq(assignments.id, id));
+  await tx.delete(assignments).where(where);
 }
+
+export const deleteClassAssignment = (tx: Tx, id: string) => deleteAssignments(tx, eq(assignments.id, id));
 
 /** Hapus tugas turunan kelas milik satu user (keluar atau dikeluarkan). Tugas pribadi tetap. */
 export async function removeClassTasks(tx: Tx, classId: string, userId: string): Promise<void> {
