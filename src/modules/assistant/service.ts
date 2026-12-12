@@ -14,7 +14,7 @@ import {
   zonedParts,
 } from '../../lib/time.js';
 import { listInformation } from '../information/service.js';
-import { listSchedule, toScheduleDto } from '../schedule/service.js';
+import { listSchedule } from '../schedule/service.js';
 import { TASK_ORDER, taskSummary } from '../tasks/service.js';
 import { detectIntent, type Intent } from './intent.js';
 
@@ -99,7 +99,7 @@ async function scheduleFor(
   label: 'hari ini' | 'besok',
 ): Promise<AssistantReply['reply']> {
   const day = zonedParts(startOfLocalDate(dateStr, user.timezone), user.timezone).weekday;
-  const rows = (await listSchedule(user.id, day)).map(toScheduleDto);
+  const rows = await listSchedule(user.id, day);
   const dayLabel = `${label} (${dayName(day)})`;
   if (!rows.length) {
     return {

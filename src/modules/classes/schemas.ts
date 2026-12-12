@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { optText, reqText } from '../../lib/fields.js';
+import { colorField, dayField, END_AFTER_START, optText, reqText, timeField } from '../../lib/fields.js';
 
 const classFields = {
   name: reqText(60, 'Nama kelas'),
@@ -36,5 +36,36 @@ export const memberActionSchema = z.object({
 });
 export const deleteClassSchema = z.object({ confirmName: reqText(60, 'Nama kelas') });
 
+const meetingSchema = z
+  .object({
+    dayOfWeek: dayField,
+    startTime: timeField('Jam mulai'),
+    endTime: timeField('Jam selesai'),
+    room: optText(60, 'Ruang'),
+  })
+  .refine((v) => v.endTime > v.startTime, { path: ['endTime'], message: END_AFTER_START });
+
+const courseFields = {
+  name: reqText(80, 'Nama mata kuliah'),
+  code: optText(20, 'Kode mata kuliah'),
+  lecturer: optText(100, 'Dosen'),
+  color: colorField.optional(),
+  meetings: z.array(meetingSchema, { error: 'Jadwal tidak valid' }).max(7, 'Maksimal 7 pertemuan per minggu'),
+};
+
+export const createCourseSchema = z.object({ ...courseFields, meetings: courseFields.meetings.default([]) });
+export const updateCourseSchema = z
+  .object({ ...courseFields, archived: z.boolean({ error: 'Harus true/false' }) })
+  .partial()
+  .strict();
+export const pjsSchema = z.object({
+  userIds: z
+    .array(z.uuid('Anggota tidak valid'), { error: 'Pilih anggota' })
+    .max(5, 'Maksimal 5 PJ per mata kuliah')
+    .transform((ids) => [...new Set(ids)]),
+});
+
+export type CreateCourseInput = z.output<typeof createCourseSchema>;
+export type UpdateCourseInput = z.output<typeof updateCourseSchema>;
 export type CreateClassInput = z.output<typeof createClassSchema>;
 export type UpdateClassInput = z.output<typeof updateClassSchema>;

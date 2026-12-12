@@ -151,3 +151,14 @@ export async function joinAs(app: Express, cls: TestClass, name = 'Anggota Uji')
   if (res.status !== 200) throw new Error(`gabung gagal: ${res.status} ${JSON.stringify(res.body)}`);
   return member;
 }
+
+export async function createCourseIn(
+  cls: TestClass,
+  overrides: Record<string, unknown> = {},
+): Promise<{ id: string; name: string }> {
+  const res = await cls.kosma.agent
+    .post(`/api/classes/${cls.id}/courses`)
+    .send({ name: 'Basis Data', ...overrides });
+  if (res.status !== 201) throw new Error(`mata kuliah gagal: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body.course;
+}

@@ -36,6 +36,9 @@ export interface CalendarEvent {
   priority?: string;
   color?: string;
   room?: string | null;
+  /** Terisi bila pertemuan berasal dari kelas yang diikuti. */
+  classId?: string | null;
+  courseId?: string | null;
 }
 
 const TYPE_ORDER: Record<CalendarEventType, number> = {
@@ -87,13 +90,15 @@ export async function monthEvents(
     for (const c of byDay.get(isoWeekday(d)) ?? []) {
       events.push({
         date: d,
-        time: c.startTime.slice(0, 5),
-        endTime: c.endTime.slice(0, 5),
+        time: c.startTime,
+        endTime: c.endTime,
         title: c.course,
         type: 'class',
         refId: c.id,
         color: c.color,
         room: c.room,
+        classId: c.classId,
+        courseId: c.courseId,
       });
     }
   }

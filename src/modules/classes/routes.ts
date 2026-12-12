@@ -3,13 +3,17 @@ import type { Env } from '../../config/env.js';
 import { parseOrThrow } from '../../lib/validate.js';
 import { currentUser, requireAuth } from '../../middleware/auth.js';
 import type { RateLimiters } from '../../middleware/rate-limit.js';
-import { requireKosma, requireMember } from './access.js';
+import { requireCourse, requireKosma, requireMember, type ClassAccess } from './access.js';
+import { courseView, createCourse, deleteCourse, listCourses, setPjs, updateCourse } from './courses.js';
 import {
   createClassSchema,
+  createCourseSchema,
   deleteClassSchema,
   joinSchema,
   memberActionSchema,
+  pjsSchema,
   updateClassSchema,
+  updateCourseSchema,
 } from './schemas.js';
 import {
   approveMember,
@@ -29,6 +33,10 @@ import {
 
 export function classesRouter(env: Env, limits: RateLimiters): Router {
   const router = Router();
+  const detail = async (access: ClassAccess, userId: string) => ({
+    ...(await classDetail(access, env)),
+    courses: await listCourses(access.cls.id, userId),
+  });
 
   // Publik: dibuka dari tautan ajakan sebelum login.
   router.get('/classes/preview/:code', limits.classPreview, async (req, res) => {
@@ -43,8 +51,8 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
 
   router.post('/classes', async (req, res) => {
     const input = parseOrThrow(createClassSchema, req.body);
-    const access = await createClass(currentUser(req), input, env);
-    res.status(201).json({ class: await classDetail(access, env) });
+    const user = currentUser(req);
+    res.status(201).json({ class: await detail(await createClass(user, input, env), user.id) });
   });
 
   router.post('/classes/join', limits.classJoinIp, limits.classJoinUser, async (req, res) => {
@@ -53,14 +61,15 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
   });
 
   router.get('/classes/:id', async (req, res) => {
-    const access = await requireMember(currentUser(req).id, req.params.id);
-    res.json({ class: await classDetail(access, env) });
+    const userId = currentUser(req).id;
+    res.json({ class: await detail(await requireMember(userId, req.params.id), userId) });
   });
 
   router.patch('/classes/:id', async (req, res) => {
-    const access = await requireKosma(currentUser(req).id, req.params.id);
+    const userId = currentUser(req).id;
+    const access = await requireKosma(userId, req.params.id);
     const cls = await updateClass(access.cls, parseOrThrow(updateClassSchema, req.body));
-    res.json({ class: await classDetail({ ...access, cls }, env) });
+    res.json({ class: await detail({ ...access, cls }, userId) });
   });
 
   router.delete('/classes/:id', async (req, res) => {
@@ -70,8 +79,9 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
   });
 
   router.post('/classes/:id/code/regenerate', async (req, res) => {
-    const access = await requireKosma(currentUser(req).id, req.params.id);
-    res.json({ class: await classDetail({ ...access, cls: await regenerateCode(access.cls) }, env) });
+    const userId = currentUser(req).id;
+    const access = await requireKosma(userId, req.params.id);
+    res.json({ class: await detail({ ...access, cls: await regenerateCode(access.cls) }, userId) });
   });
 
   router.post('/classes/:id/leave', async (req, res) => {
@@ -96,6 +106,47 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
   router.delete('/classes/:id/members/:userId', async (req, res) => {
     await removeMember(await requireKosma(currentUser(req).id, req.params.id), req.params.userId);
     res.status(204).end();
+  });
+
+  // ---------- Mata kuliah ----------
+
+  router.post('/classes/:id/courses', async (req, res) => {
+    const { cls } = await requireKosma(currentUser(req).id, req.params.id);
+    const course = await createCourse(cls.id, parseOrThrow(createCourseSchema, req.body));
+    res.status(201).json({ course: await courseView(course, currentUser(req).id) });
+  });
+
+  router.get('/classes/:id/courses/:courseId', async (req, res) => {
+    const userId = currentUser(req).id;
+    const { cls, role, course, canManage } = await requireCourse(userId, req.params.id, req.params.courseId);
+    res.json({
+      class: { id: cls.id, name: cls.name, role },
+      course: { ...(await courseView(course, userId)), canManage },
+    });
+  });
+
+  router.patch('/classes/:id/courses/:courseId', async (req, res) => {
+    const userId = currentUser(req).id;
+    await requireKosma(userId, req.params.id);
+    const { course } = await requireCourse(userId, req.params.id, req.params.courseId);
+    const updated = await updateCourse(course, parseOrThrow(updateCourseSchema, req.body));
+    res.json({ course: await courseView(updated, userId) });
+  });
+
+  router.delete('/classes/:id/courses/:courseId', async (req, res) => {
+    const userId = currentUser(req).id;
+    await requireKosma(userId, req.params.id);
+    const { course } = await requireCourse(userId, req.params.id, req.params.courseId);
+    await deleteCourse(course.id);
+    res.status(204).end();
+  });
+
+  router.put('/classes/:id/courses/:courseId/pjs', async (req, res) => {
+    const userId = currentUser(req).id;
+    await requireKosma(userId, req.params.id);
+    const { course } = await requireCourse(userId, req.params.id, req.params.courseId);
+    await setPjs(course, parseOrThrow(pjsSchema, req.body).userIds);
+    res.json({ course: await courseView(course, userId) });
   });
 
   return router;

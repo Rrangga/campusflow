@@ -1,7 +1,14 @@
 import { and, asc, eq, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '../../db/client.js';
-import { classSchedules, type ClassSchedule } from '../../db/schema.js';
+import {
+  classCourseMeetings,
+  classCourses,
+  classes,
+  classMembers,
+  classSchedules,
+  type ClassSchedule,
+} from '../../db/schema.js';
 import { notFound, validationError } from '../../lib/errors.js';
 import { colorField, dayField, END_AFTER_START, optText, reqText, timeField } from '../../lib/fields.js';
 import { localDateString, timeToMinutes, zonedParts } from '../../lib/time.js';
@@ -56,6 +63,10 @@ export interface ScheduleDto {
   lecturer: string | null;
   className: string | null;
   color: string;
+  /** 'class' = pertemuan dari kelas yang diikuti: digabung saat dibaca dan hanya bisa diubah kosma. */
+  source: 'personal' | 'class';
+  classId: string | null;
+  courseId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -71,6 +82,9 @@ export function toScheduleDto(s: ClassSchedule): ScheduleDto {
     lecturer: s.lecturer,
     className: s.className,
     color: s.color,
+    source: 'personal',
+    classId: null,
+    courseId: null,
     createdAt: s.createdAt.toISOString(),
     updatedAt: s.updatedAt.toISOString(),
   };
@@ -78,14 +92,58 @@ export function toScheduleDto(s: ClassSchedule): ScheduleDto {
 
 const ORDER = [asc(classSchedules.dayOfWeek), asc(classSchedules.startTime), asc(classSchedules.createdAt)];
 
-export async function listSchedule(userId: string, day?: number): Promise<ClassSchedule[]> {
+/** Pertemuan mata kuliah dari semua kelas yang diikuti user (anggota aktif). */
+async function classMeetings(userId: string, day?: number): Promise<ScheduleDto[]> {
+  const rows = await getDb()
+    .select({ meeting: classCourseMeetings, course: classCourses, className: classes.name })
+    .from(classCourseMeetings)
+    .innerJoin(classCourses, eq(classCourses.id, classCourseMeetings.courseId))
+    .innerJoin(classes, eq(classes.id, classCourses.classId))
+    .innerJoin(classMembers, eq(classMembers.classId, classes.id))
+    .where(
+      and(
+        eq(classMembers.userId, userId),
+        eq(classMembers.status, 'active'),
+        eq(classCourses.archived, false),
+        day ? eq(classCourseMeetings.dayOfWeek, day) : undefined,
+      ),
+    );
+  return rows.map(({ meeting, course, className }) => ({
+    id: meeting.id,
+    course: course.name,
+    dayOfWeek: meeting.dayOfWeek,
+    startTime: meeting.startTime.slice(0, 5),
+    endTime: meeting.endTime.slice(0, 5),
+    room: meeting.room,
+    lecturer: course.lecturer,
+    className,
+    color: course.color,
+    source: 'class',
+    classId: course.classId,
+    courseId: course.id,
+    createdAt: course.createdAt.toISOString(),
+    updatedAt: course.updatedAt.toISOString(),
+  }));
+}
+
+/** Jadwal pribadi digabung dengan pertemuan kelas, urut hari lalu jam mulai. */
+export async function listSchedule(userId: string, day?: number): Promise<ScheduleDto[]> {
   const conds: SQL[] = [eq(classSchedules.userId, userId)];
   if (day) conds.push(eq(classSchedules.dayOfWeek, day));
-  return getDb()
-    .select()
-    .from(classSchedules)
-    .where(and(...conds))
-    .orderBy(...ORDER);
+  const [own, shared] = await Promise.all([
+    getDb()
+      .select()
+      .from(classSchedules)
+      .where(and(...conds))
+      .orderBy(...ORDER),
+    classMeetings(userId, day),
+  ]);
+  return [...own.map(toScheduleDto), ...shared].sort(
+    (a, b) =>
+      a.dayOfWeek - b.dayOfWeek ||
+      a.startTime.localeCompare(b.startTime) ||
+      a.course.localeCompare(b.course, 'id'),
+  );
 }
 
 export async function getSchedule(userId: string, id: string): Promise<ClassSchedule> {
@@ -158,7 +216,7 @@ export async function todaySchedule(
       state = 'next';
       nextAssigned = true;
     } else state = 'later';
-    return { ...toScheduleDto(r), state };
+    return { ...r, state };
   });
   return { date: localDateString(now, tz), dayOfWeek: p.weekday, classes };
 }

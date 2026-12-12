@@ -22,8 +22,7 @@ export function scheduleRouter(): Router {
 
   router.get('/schedule', async (req, res) => {
     const { day } = parseOrThrow(listScheduleQuery, req.query);
-    const rows = await listSchedule(currentUser(req).id, day);
-    res.json({ schedule: rows.map(toScheduleDto) });
+    res.json({ schedule: await listSchedule(currentUser(req).id, day) });
   });
 
   router.get('/schedule/today', async (req, res) => {
