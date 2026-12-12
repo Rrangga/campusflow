@@ -349,7 +349,7 @@ Dikerjakan di branch `kelas` (bercabang dari `redesign`), satu task satu commit.
 - [x] **KLS-11** Frontend Mata kuliah
 - [x] **KLS-12** Integrasi Tugas, Beranda, Jadwal/Kalender, Pengingat
 - [x] **KLS-13** AI backend
-- [ ] **KLS-14** AI frontend
+- [x] **KLS-14** AI frontend
 - [ ] **KLS-15** Seed demo, smoke, scenarios
 - [ ] **KLS-16** Konfigurasi & DEPLOYMENT
 - [ ] **KLS-17** QA

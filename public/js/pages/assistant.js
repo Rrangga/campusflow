@@ -15,7 +15,7 @@ function addEntry(question) {
   const card = el('article', 'card stack-sm qa');
   const answer = el('div', 'stack-sm');
   answer.append(el('p', 'text-2', 'Mencari jawaban…'));
-  card.append(el('h3', null, question), answer);
+  card.append(el('b', null, question), answer);
   $('#chatMessages').prepend(card);
   return answer;
 }

@@ -113,6 +113,19 @@ const lazyPage = (page, load, fn) =>
 lazyPage('kelas', () => import('./pages/classes/main.js'), 'renderClasses');
 lazyPage('kelas-detail', () => import('./pages/classes/main.js'), 'renderClassDetail');
 lazyPage('matkul', () => import('./pages/classes/course.js'), 'renderCourse');
+/** Asisten AI bila tersedia di server; selain itu asisten berbasis aturan. */
+onPage('assistant', async (params) => {
+  let ai = Boolean(state.meta?.ai);
+  if (ai)
+    try {
+      await (await import('./pages/chat.js')).renderChat(params);
+    } catch {
+      ai = false;
+      toast('Chat AI belum bisa dimuat, jadi asisten dasar yang ditampilkan.');
+    }
+  $('#aiChat').hidden = !ai;
+  $('#ruleAssistant').hidden = ai;
+});
 lazyPage('admin', () => import('./pages/admin/main.js'), 'renderAdmin');
 
 initModals();
