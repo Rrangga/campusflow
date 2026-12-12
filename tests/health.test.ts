@@ -16,4 +16,17 @@ describe('GET /healthz', () => {
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
+
+  it('CSP tetap hanya origin sendiri walau login Google dan AI aktif', async () => {
+    const app = createTestApp({
+      GOOGLE_CLIENT_ID: 'id-uji',
+      GOOGLE_CLIENT_SECRET: 'rahasia-uji',
+      ANTHROPIC_API_KEY: 'kunci-uji',
+    });
+    expect((await request(app).get('/api/meta')).body).toMatchObject({ googleLogin: true, ai: true });
+    const csp = (await request(app).get('/')).headers['content-security-policy'];
+    expect(csp).toContain("script-src 'self';");
+    expect(csp).toContain("connect-src 'self';");
+    expect(csp).not.toMatch(/https?:|unsafe|\*/);
+  });
 });
