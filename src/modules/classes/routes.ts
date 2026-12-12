@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import type { Env } from '../../config/env.js';
+import { localDateString } from '../../lib/time.js';
 import { parseOrThrow } from '../../lib/validate.js';
 import { currentUser, requireAuth } from '../../middleware/auth.js';
 import type { RateLimiters } from '../../middleware/rate-limit.js';
@@ -10,8 +11,17 @@ import {
   requireMember,
   type ClassAccess,
 } from './access.js';
+import {
+  attendanceHistory,
+  attendanceOn,
+  confirmAttendance,
+  reportAttendance,
+  verifyAttendance,
+} from './attendance.js';
 import { courseView, createCourse, deleteCourse, listCourses, setPjs, updateCourse } from './courses.js';
 import {
+  attendanceQuery,
+  attendanceSchema,
   createClassSchema,
   createCourseSchema,
   createPostSchema,
@@ -139,9 +149,12 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
     const access = await requireCourse(userId, req.params.id, req.params.courseId);
     const { cls, role, course, canManage } = access;
     const { before } = parseOrThrow(feedQuery, req.query);
+    const today = localDateString(new Date());
+    const [report = null] = await attendanceOn([course.id], today, userId);
     res.json({
       class: { id: cls.id, name: cls.name, role },
       course: { ...(await courseView(course, userId)), canManage },
+      attendance: { today, report },
       ...(await listPosts(access, userId, before)),
     });
   });
@@ -199,6 +212,36 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
   router.get(`${posts}/:postId/progress`, async (req, res) => {
     const access = await requireCourseManager(currentUser(req).id, req.params.id, req.params.courseId);
     res.json({ progress: await postProgress(access, req.params.postId) });
+  });
+
+  // ---------- Kehadiran dosen ----------
+
+  const attendance = '/classes/:id/courses/:courseId/attendance';
+
+  router.get(attendance, async (req, res) => {
+    const userId = currentUser(req).id;
+    const { course } = await requireCourse(userId, req.params.id, req.params.courseId);
+    const { limit } = parseOrThrow(attendanceQuery, req.query);
+    res.json({ reports: await attendanceHistory(course.id, userId, limit) });
+  });
+
+  router.post(attendance, async (req, res) => {
+    const user = currentUser(req);
+    const access = await requireCourse(user.id, req.params.id, req.params.courseId);
+    const result = await reportAttendance(access, user, parseOrThrow(attendanceSchema, req.body));
+    res.status(result.created ? 201 : 200).json({ report: result.report });
+  });
+
+  router.post(`${attendance}/:reportId/confirm`, async (req, res) => {
+    const userId = currentUser(req).id;
+    const access = await requireCourse(userId, req.params.id, req.params.courseId);
+    res.json({ report: await confirmAttendance(access, userId, req.params.reportId) });
+  });
+
+  router.post(`${attendance}/:reportId/verify`, async (req, res) => {
+    const userId = currentUser(req).id;
+    const access = await requireCourseManager(userId, req.params.id, req.params.courseId);
+    res.json({ report: await verifyAttendance(access, userId, req.params.reportId) });
   });
 
   return router;

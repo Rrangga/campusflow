@@ -1,5 +1,14 @@
 import { z } from 'zod';
-import { colorField, dayField, END_AFTER_START, optText, reqText, timeField } from '../../lib/fields.js';
+import {
+  colorField,
+  dateField,
+  dayField,
+  END_AFTER_START,
+  optText,
+  reqText,
+  timeField,
+} from '../../lib/fields.js';
+import { attendanceStatus } from '../../db/schema.js';
 import { taskFields } from '../tasks/schemas.js';
 
 const classFields = {
@@ -116,6 +125,14 @@ export const updatePostSchema = z
 
 export const feedQuery = z.object({ before: z.uuid('Halaman tidak valid').optional() });
 
+export const attendanceSchema = z.object({
+  meetingDate: dateField,
+  status: z.enum(attendanceStatus.enumValues, { error: 'Pilih status kehadiran' }),
+  note: optText(200, 'Catatan'),
+});
+export const attendanceQuery = z.object({ limit: z.coerce.number().int().min(1).max(50).default(10) });
+
+export type AttendanceInput = z.output<typeof attendanceSchema>;
 export type CreatePostInput = z.output<typeof createPostSchema>;
 export type UpdatePostInput = z.output<typeof updatePostSchema>;
 export type CreateCourseInput = z.output<typeof createCourseSchema>;

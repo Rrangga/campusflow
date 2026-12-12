@@ -3,17 +3,10 @@ import { z } from 'zod';
 import { getDb } from '../../db/client.js';
 import { agendas, type Agenda } from '../../db/schema.js';
 import { notFound } from '../../lib/errors.js';
-import { timeField } from '../../lib/fields.js';
-import { parseDateString } from '../../lib/time.js';
+import { dateField, timeField } from '../../lib/fields.js';
 
 export const AGENDA_NOT_FOUND = 'Agenda tidak ditemukan.';
 export const AGENDA_TYPES = ['exam', 'presentation', 'other'] as const;
-
-export const dateField = z
-  .string({ error: 'Tanggal wajib diisi' })
-  .trim()
-  .min(1, 'Tanggal wajib diisi')
-  .refine((v) => parseDateString(v) !== null, 'Format tanggal tidak valid (YYYY-MM-DD)');
 
 const title = z
   .string({ error: 'Judul agenda wajib diisi' })

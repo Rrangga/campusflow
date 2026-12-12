@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseDateString } from './time.js';
 
 /** Teks wajib dengan pesan galat berbahasa Indonesia. */
 export const reqText = (max: number, label: string) =>
@@ -38,3 +39,9 @@ export const colorField = z
   .transform((v) => v.toLowerCase());
 
 export const END_AFTER_START = 'Jam selesai harus setelah jam mulai';
+
+export const dateField = z
+  .string({ error: 'Tanggal wajib diisi' })
+  .trim()
+  .min(1, 'Tanggal wajib diisi')
+  .refine((v) => parseDateString(v) !== null, 'Format tanggal tidak valid (YYYY-MM-DD)');
