@@ -363,5 +363,66 @@ ok(
   );
 }
 
+// TK: kelas, penugasan, kehadiran (docs/TESTING.md bagian Sprint Kelas)
+{
+  const K = await newUser('Kosma Uji');
+  const P = await newUser('PJ Uji');
+  const M = await newUser('Anggota Uji');
+  const L = await newUser('Orang Luar');
+  const kelas = { name: 'IF-5A Uji', university: 'Uji', faculty: 'Uji', studyProgram: 'Uji' };
+  const cls = (await K.c.req('POST', '/api/classes', kelas)).json.class;
+  const url = `/api/classes/${cls.id}`;
+  for (const x of [P, M]) await x.c.req('POST', '/api/classes/join', { code: cls.joinCode });
+  const members = (await K.c.req('GET', `${url}/members`)).json.members;
+  ok('TK05', members.length === 3, `${members.length} anggota setelah dua orang bergabung lewat kode`);
+  ok('TK15', (await L.c.req('GET', url)).status === 404, 'bukan anggota → 404');
+  const course = (
+    await K.c.req('POST', `${url}/courses`, {
+      name: 'Basis Data',
+      meetings: [{ dayOfWeek: 1, startTime: '08:00', endTime: '09:40' }],
+    })
+  ).json.course;
+  const cUrl = `${url}/courses/${course.id}`;
+  await K.c.req('PUT', `${cUrl}/pjs`, { userIds: [P.r.json.user.id] });
+  const schedule = async (u) => (await u.c.req('GET', '/api/schedule')).json.schedule.map((s) => s.source);
+  ok(
+    'TK05',
+    (await schedule(M)).join() === 'class' && (await schedule(L)).length === 0,
+    'jadwal kelas hanya muncul di anggota',
+  );
+  const post = { kind: 'assignment', title: 'ERD TK', body: 'Kerjakan', dueAt: iso(48 * H) };
+  ok('TK08', (await M.c.req('POST', `${cUrl}/posts`, post)).status === 403, 'anggota biasa memposting → 403');
+  const created = await P.c.req('POST', `${cUrl}/posts`, post);
+  const task = (await M.c.req('GET', '/api/tasks')).json.tasks[0];
+  ok('TK09', created.status === 201 && task?.title === 'ERD TK', 'penugasan PJ menjadi tugas anggota');
+  const notes = (await M.c.req('GET', '/api/notifications')).json.items.filter((n) =>
+    n.title.startsWith('Tugas baru · Basis Data'),
+  );
+  ok('TK09', notes.length === 1, 'tepat satu notifikasi tugas baru');
+  await L.c.req('POST', '/api/classes/join', { code: cls.joinCode });
+  ok(
+    'TK10',
+    (await L.c.req('GET', '/api/tasks')).json.tasks.length === 1,
+    'anggota baru ikut menerima tugas',
+  );
+  const own = await M.c.req('PATCH', `/api/tasks/${task.id}`, { title: 'Diubah' });
+  const st = await M.c.req('PATCH', `/api/tasks/${task.id}`, { status: 'doing' });
+  ok('TK11', own.status === 403 && st.status === 200, `ubah isi ${own.status}, ubah status ${st.status}`);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+  const rep = (await M.c.req('POST', `${cUrl}/attendance`, { meetingDate: today, status: 'terlambat' })).json
+    .report;
+  ok('TK12', rep.verified === false, 'laporan anggota belum terverifikasi');
+  const ver = (await P.c.req('POST', `${cUrl}/attendance/${rep.id}/verify`)).json.report;
+  ok('TK13', ver.verified === true, 'PJ memverifikasi');
+  await M.c.req('POST', `${url}/leave`);
+  ok(
+    'TK14',
+    (await M.c.req('GET', '/api/tasks')).json.tasks.length === 0,
+    'keluar kelas → tugas turunan hilang',
+  );
+  await K.c.req('DELETE', url, { confirmName: kelas.name });
+  for (const x of [K, P, M, L]) await x.c.req('DELETE', '/api/me', { password: x.u.password });
+}
+
 console.log(failed ? `\n${failed} cek GAGAL` : `\nSemua ${results.length} cek lulus`);
 process.exitCode = failed ? 1 : 0;

@@ -350,7 +350,7 @@ Dikerjakan di branch `kelas` (bercabang dari `redesign`), satu task satu commit.
 - [x] **KLS-12** Integrasi Tugas, Beranda, Jadwal/Kalender, Pengingat
 - [x] **KLS-13** AI backend
 - [x] **KLS-14** AI frontend
-- [ ] **KLS-15** Seed demo, smoke, scenarios
+- [x] **KLS-15** Seed demo, smoke, scenarios
 - [ ] **KLS-16** Konfigurasi & DEPLOYMENT
 - [ ] **KLS-17** QA
 - [ ] **KLS-18** Dokumentasi

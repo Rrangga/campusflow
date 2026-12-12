@@ -1,23 +1,48 @@
 /**
- * Data demo: akun demo@campusflow.local (NIM 1200000001) + tugas, jadwal, agenda contoh.
- * Idempoten: hanya akun demo yang dihapus lalu dibuat ulang (cascade ke datanya).
+ * Data demo: akun demo@campusflow.local (NIM 1200000001) + tugas, jadwal, agenda contoh, lalu kelas
+ * IF-5A yang diurus kosma@campusflow.local dengan mata kuliah, PJ, posting, dan kehadiran dosen.
+ * Idempoten: hanya akun dan kelas demo yang dihapus lalu dibuat ulang (cascade ke datanya).
  * Jalankan: npm run db:seed:demo (dev) atau `node dist/db/seed-demo.js` di container.
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { eq, or } from 'drizzle-orm';
+import { and, eq, inArray, or } from 'drizzle-orm';
 import { loadDotEnv } from '../config/env.js';
-import { addDays, localDateString, parseDateString, zonedTimeToUtc } from '../lib/time.js';
+import { addDays, isoWeekday, localDateString, parseDateString, zonedTimeToUtc } from '../lib/time.js';
 import { hashPassword } from '../modules/auth/password.js';
-import { closeDb, getDb, initDb } from './client.js';
+import { requireCourse } from '../modules/classes/access.js';
+import { confirmAttendance, reportAttendance } from '../modules/classes/attendance.js';
+import { createCourse, setPjs } from '../modules/classes/courses.js';
+import { createPost } from '../modules/classes/posts.js';
+import { createClassSchema } from '../modules/classes/schemas.js';
+import { createClass, joinClass } from '../modules/classes/service.js';
+import { closeDb, getDb, initDb, type Tx } from './client.js';
 import { DEFAULT_CONSENT_TEXT } from '../modules/surveys/schemas.js';
-import { agendas, classSchedules, surveys, tasks, users, type SurveyQuestion } from './schema.js';
+import {
+  agendas,
+  classes,
+  classMembers,
+  classSchedules,
+  surveys,
+  tasks,
+  users,
+  type SurveyQuestion,
+  type User,
+} from './schema.js';
 
 export const DEMO_EMAIL = 'demo@campusflow.local';
 export const DEMO_NIM = '1200000001';
 export const DEMO_ADMIN_EMAIL = 'admin@campusflow.local';
 export const DEMO_ADMIN_NIM = '1200000000';
 export const DEMO_CLASS = 'IF-5A';
+export const DEMO_KOSMA_EMAIL = 'kosma@campusflow.local';
+/** Kosma lalu tiga anggota; akun demo utama ikut bergabung dan menjadi PJ. */
+const DEMO_CLASSMATES = [
+  { name: 'Rani Pratiwi', nim: '1200000002', email: DEMO_KOSMA_EMAIL },
+  { name: 'Budi Santoso', nim: '1200000003', email: 'budi@campusflow.local' },
+  { name: 'Cici Permata', nim: '1200000004', email: 'cici@campusflow.local' },
+  { name: 'Dodi Firmansyah', nim: '1200000005', email: 'dodi@campusflow.local' },
+];
 export const DEMO_SURVEY_TITLE = 'Survei Pengelolaan Waktu Belajar Mahasiswa';
 
 /** Pertanyaan contoh dari variabel proposal Bab 2.1 (SPRINT_ADMIN §8). */
@@ -86,38 +111,50 @@ function wib(dateStr: string, time: string): Date {
   return zonedTimeToUtc(p.year, p.month, p.day, h, m, 0, TZ);
 }
 
+type NewUser = typeof users.$inferInsert;
+
+/** Hapus lalu buat ulang akun demo; menolak bila NIM-nya dipakai akun sungguhan. */
+async function recreateUser(
+  tx: Tx,
+  input: Pick<NewUser, 'name' | 'nim' | 'email' | 'passwordHash'> & Partial<NewUser>,
+): Promise<User> {
+  const nim = input.nim as string;
+  const existing = await tx
+    .select({ id: users.id, email: users.email })
+    .from(users)
+    .where(or(eq(users.email, input.email), eq(users.nim, nim)));
+  const foreign = existing.find((u) => u.email !== input.email);
+  if (foreign)
+    throw new Error(`NIM ${nim} sudah dipakai akun lain (${foreign.email}); seed demo dibatalkan.`);
+  if (existing.length) await tx.delete(users).where(eq(users.email, input.email));
+  const [user] = await tx
+    .insert(users)
+    .values({
+      studyProgram: 'Teknik Informatika',
+      faculty: 'Fakultas Sains dan Teknologi',
+      university: 'Universitas Contoh',
+      timezone: TZ,
+      onboardedAt: new Date(),
+      ...input,
+    })
+    .returning();
+  return user!;
+}
+
 export async function seedDemo(password: string, now = new Date()): Promise<{ userId: string }> {
   if (password.length < 8) throw new Error('DEMO_PASSWORD minimal 8 karakter.');
   const db = getDb();
   const passwordHash = await hashPassword(password);
 
   return db.transaction(async (tx) => {
-    const existing = await tx
-      .select({ id: users.id, email: users.email, nim: users.nim })
-      .from(users)
-      .where(or(eq(users.email, DEMO_EMAIL), eq(users.nim, DEMO_NIM)));
-    const foreign = existing.find((u) => u.email !== DEMO_EMAIL);
-    if (foreign) {
-      throw new Error(`NIM ${DEMO_NIM} sudah dipakai akun lain (${foreign.email}); seed demo dibatalkan.`);
-    }
-    if (existing.length) await tx.delete(users).where(eq(users.email, DEMO_EMAIL));
-
-    const [user] = await tx
-      .insert(users)
-      .values({
-        name: 'Mahasiswa Demo',
-        nim: DEMO_NIM,
-        email: DEMO_EMAIL,
-        passwordHash,
-        studyProgram: 'Teknik Informatika',
-        classGroup: DEMO_CLASS,
-        faculty: 'Fakultas Sains dan Teknologi',
-        university: 'Universitas Contoh',
-        semester: 5,
-        timezone: TZ,
-      })
-      .returning({ id: users.id });
-    const userId = user!.id;
+    const user = await recreateUser(tx, {
+      name: 'Mahasiswa Demo',
+      nim: DEMO_NIM,
+      email: DEMO_EMAIL,
+      passwordHash,
+      semester: 5,
+    });
+    const userId = user.id;
 
     const today = localDateString(now, TZ);
     const day = (n: number) => addDays(today, n);
@@ -197,63 +234,17 @@ export async function seedDemo(password: string, now = new Date()): Promise<{ us
       },
     ]);
 
-    await tx.insert(classSchedules).values([
-      {
-        userId,
-        course: 'Basis Data',
-        dayOfWeek: 1,
-        startTime: '08:00',
-        endTime: '09:40',
-        room: 'Gedung A 204',
-        lecturer: 'Dosen Basis Data',
-        className: 'IF-5A',
-        color: '#4b83ff',
-      },
-      {
-        userId,
-        course: 'Jaringan Komputer',
-        dayOfWeek: 2,
-        startTime: '10:00',
-        endTime: '11:40',
-        room: 'Lab Jaringan',
-        lecturer: 'Dosen Jaringan',
-        className: 'IF-5A',
-        color: '#3fb8c9',
-      },
-      {
-        userId,
-        course: 'Web Semantik',
-        dayOfWeek: 3,
-        startTime: '13:00',
-        endTime: '14:40',
-        room: 'Gedung B 301',
-        lecturer: 'Dosen Web Semantik',
-        className: 'IF-5A',
-        color: '#8d75ed',
-      },
-      {
-        userId,
-        course: 'Sistem Terdistribusi',
-        dayOfWeek: 4,
-        startTime: '08:00',
-        endTime: '09:40',
-        room: 'Gedung B 302',
-        lecturer: 'Dosen Sistem Terdistribusi',
-        className: 'IF-5A',
-        color: '#f2a04d',
-      },
-      {
-        userId,
-        course: 'Etika Profesi',
-        dayOfWeek: 5,
-        startTime: '09:00',
-        endTime: '10:40',
-        room: 'Gedung A 101',
-        lecturer: 'Dosen Etika Profesi',
-        className: 'IF-5A',
-        color: '#39b98a',
-      },
-    ]);
+    // Mata kuliah kelas muncul otomatis; jadwal pribadi hanya yang di luar kelas.
+    await tx.insert(classSchedules).values({
+      userId,
+      course: 'Etika Profesi',
+      dayOfWeek: 5,
+      startTime: '09:00',
+      endTime: '10:40',
+      room: 'Gedung A 101',
+      lecturer: 'Dosen Etika Profesi',
+      color: '#a86a12',
+    });
 
     await tx.insert(agendas).values([
       {
@@ -277,6 +268,143 @@ export async function seedDemo(password: string, now = new Date()): Promise<{ us
   });
 }
 
+/** Pertemuan terakhir pada hari itu (paling lama 6 hari lalu, masih dalam rentang lapor). */
+const lastOn = (today: string, dayOfWeek: number) =>
+  addDays(today, -((isoWeekday(today) - dayOfWeek + 7) % 7));
+
+/** Kelas IF-5A lewat service yang sama dengan API, dijalankan setelah seedDemo(). */
+export async function seedClassDemo(password: string, now = new Date()): Promise<{ classId: string }> {
+  const passwordHash = await hashPassword(password);
+  const db = getDb();
+  const [demo] = await db.select().from(users).where(eq(users.email, DEMO_EMAIL)).limit(1);
+  if (!demo) throw new Error('Akun demo belum ada; jalankan seedDemo() lebih dulu.');
+
+  const [kosma, budi, cici, dodi] = (await db.transaction(async (tx) => {
+    // Kelas tidak ikut terhapus bersama akun kosma, jadi buang dulu kelas demo yang lama.
+    const owned = await tx
+      .select({ id: classMembers.classId })
+      .from(classMembers)
+      .innerJoin(users, eq(users.id, classMembers.userId))
+      .where(and(eq(users.email, DEMO_KOSMA_EMAIL), eq(classMembers.role, 'kosma')));
+    if (owned.length)
+      await tx.delete(classes).where(
+        inArray(
+          classes.id,
+          owned.map((o) => o.id),
+        ),
+      );
+    const created: User[] = [];
+    for (const mate of DEMO_CLASSMATES) created.push(await recreateUser(tx, { ...mate, passwordHash }));
+    return created;
+  })) as [User, User, User, User];
+
+  const limits = { CLASS_MAX_PER_USER: 5, CLASS_MAX_OWNED: 3, CLASS_MAX_MEMBERS: 200 };
+  const { cls } = await createClass(
+    kosma,
+    createClassSchema.parse({
+      name: DEMO_CLASS,
+      university: 'Universitas Contoh',
+      faculty: 'Fakultas Sains dan Teknologi',
+      studyProgram: 'Teknik Informatika',
+      term: 'Semester 5',
+      description: 'Kelas contoh. Info resmi dari PJ ada di tiap mata kuliah.',
+    }),
+    limits,
+  );
+  for (const member of [demo, budi, cici, dodi]) await joinClass(member, cls.joinCode, limits);
+
+  const course = (
+    name: string,
+    code: string,
+    lecturer: string,
+    dayOfWeek: number,
+    start: string,
+    end: string,
+    room: string,
+    color: string,
+  ) =>
+    createCourse(cls.id, {
+      name,
+      code,
+      lecturer,
+      color,
+      meetings: [{ dayOfWeek, startTime: start, endTime: end, room }],
+    });
+  const basdat = await course(
+    'Basis Data',
+    'IF301',
+    'Dosen Basis Data',
+    1,
+    '08:00',
+    '09:40',
+    'Gedung A 204',
+    '#3a5a78',
+  );
+  const jarkom = await course(
+    'Jaringan Komputer',
+    'IF302',
+    'Dosen Jaringan',
+    2,
+    '10:00',
+    '11:40',
+    'Lab Jaringan',
+    '#3f6b4a',
+  );
+  await course('Web Semantik', 'IF303', 'Dosen Web Semantik', 3, '13:00', '14:40', 'Gedung B 301', '#8a4f6b');
+  await course(
+    'Sistem Terdistribusi',
+    'IF304',
+    'Dosen Sistem Terdistribusi',
+    4,
+    '08:00',
+    '09:40',
+    'Gedung B 302',
+    '#a86a12',
+  );
+  await setPjs(basdat, [demo.id]);
+  await setPjs(jarkom, [budi.id]);
+
+  const at = (user: User, courseId: string) => requireCourse(user.id, cls.id, courseId);
+  const today = localDateString(now, TZ);
+  await createPost(await at(demo, basdat.id), demo.id, {
+    kind: 'info',
+    title: 'Format laporan praktikum',
+    body: 'Laporan memakai template jurusan: cover, tujuan, langkah kerja, hasil, dan kesimpulan.\nKumpulkan dalam satu PDF.',
+    links: [],
+    pinned: true,
+  });
+  await createPost(await at(budi, jarkom.id), budi.id, {
+    kind: 'info',
+    title: 'Praktikum pindah ke Lab 2',
+    body: 'Mulai minggu ini praktikum di Lab 2 lantai 3. Bawa kabel LAN sendiri bila ada.',
+    links: [],
+    pinned: false,
+  });
+  await createPost(await at(demo, basdat.id), demo.id, {
+    kind: 'assignment',
+    title: 'Normalisasi tabel peminjaman',
+    body: 'Normalisasikan tabel peminjaman perpustakaan dari bentuk tidak normal sampai 3NF. Tuliskan ketergantungan fungsional di setiap langkah.',
+    links: [],
+    pinned: false,
+    dueAt: wib(addDays(today, 4), '23:59'),
+    priority: 'high',
+  });
+
+  // Laporan PJ langsung terverifikasi; laporan anggota menunggu PJ dan sudah dikonfirmasi satu orang.
+  await reportAttendance(await at(budi, jarkom.id), budi, {
+    meetingDate: lastOn(today, 2),
+    status: 'hadir',
+    note: null,
+  });
+  const { report } = await reportAttendance(await at(cici, basdat.id), cici, {
+    meetingDate: lastOn(today, 1),
+    status: 'terlambat',
+    note: 'Kuliah mulai 08.30',
+  });
+  await confirmAttendance(await at(dodi, basdat.id), dodi.id, report.id);
+  return { classId: cls.id };
+}
+
 /**
  * Akun peneliti demo + 1 formulir contoh NONAKTIF. Idempoten: akunnya dibuat ulang; formulir contoh hanya dibuat bila belum ada formulir dengan judul yang sama (jawabannya tidak disentuh).
  */
@@ -285,33 +413,14 @@ export async function seedAdminDemo(password: string): Promise<{ adminId: string
   const db = getDb();
   const passwordHash = await hashPassword(password);
   const adminId = await db.transaction(async (tx) => {
-    const existing = await tx
-      .select({ id: users.id, email: users.email })
-      .from(users)
-      .where(or(eq(users.email, DEMO_ADMIN_EMAIL), eq(users.nim, DEMO_ADMIN_NIM)));
-    const foreign = existing.find((u) => u.email !== DEMO_ADMIN_EMAIL);
-    if (foreign) {
-      throw new Error(
-        `NIM ${DEMO_ADMIN_NIM} sudah dipakai akun lain (${foreign.email}); seed admin dibatalkan.`,
-      );
-    }
-    for (const u of existing) {
-      await tx.delete(users).where(eq(users.id, u.id));
-    }
-    const [admin] = await tx
-      .insert(users)
-      .values({
-        name: 'Peneliti Demo',
-        nim: DEMO_ADMIN_NIM,
-        email: DEMO_ADMIN_EMAIL,
-        passwordHash,
-        role: 'admin',
-        studyProgram: 'Teknik Informatika',
-        university: 'Universitas Contoh',
-        timezone: TZ,
-      })
-      .returning({ id: users.id });
-    return admin!.id;
+    const admin = await recreateUser(tx, {
+      name: 'Peneliti Demo',
+      nim: DEMO_ADMIN_NIM,
+      email: DEMO_ADMIN_EMAIL,
+      passwordHash,
+      role: 'admin',
+    });
+    return admin.id;
   });
 
   const [found] = await db
@@ -352,6 +461,10 @@ if (isMain) {
   try {
     await seedDemo(password);
     console.log(`[seed-demo] akun demo siap: ${DEMO_EMAIL} / NIM ${DEMO_NIM} (password dari DEMO_PASSWORD)`);
+    await seedClassDemo(password);
+    console.log(
+      `[seed-demo] kelas ${DEMO_CLASS} siap: kosma ${DEMO_KOSMA_EMAIL}, akun demo menjadi PJ Basis Data`,
+    );
     await seedAdminDemo(password);
     console.log(
       `[seed-demo] peneliti demo siap: ${DEMO_ADMIN_EMAIL} / NIM ${DEMO_ADMIN_NIM}; formulir contoh nonaktif.`,

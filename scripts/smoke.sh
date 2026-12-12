@@ -8,10 +8,14 @@ BASE_URL="${BASE_URL:-http://localhost:3000}"
 BASE_URL="${BASE_URL%/}"
 USER_JAR="$(mktemp)"
 ADMIN_JAR="$(mktemp)"
+MEMBER_JAR="$(mktemp)"
 JAR="$USER_JAR"
 BODY="$(mktemp)"
-trap 'rm -f "$USER_JAR" "$ADMIN_JAR" "$BODY"' EXIT
+trap 'rm -f "$USER_JAR" "$ADMIN_JAR" "$MEMBER_JAR" "$BODY"' EXIT
 
+as_user() { JAR="$USER_JAR"; }
+as_member() { JAR="$MEMBER_JAR"; }
+as_admin() { JAR="$ADMIN_JAR"; }
 pass() { printf '  \033[32m✔\033[0m %s\n' "$1"; }
 fail() { printf '  \033[31m✘ %s\033[0m\n' "$1" >&2; [ -s "$BODY" ] && { cat "$BODY" >&2; echo >&2; }; exit 1; }
 
@@ -52,8 +56,7 @@ SUFFIX="$(date +%s)$RANDOM"
 NIM="9${SUFFIX: -11}"
 EMAIL="smoke-${SUFFIX}@example.com"
 PASS="smoke-pass-${SUFFIX}"
-CLASS="SMOKE-${SUFFIX: -8}"
-expect 201 POST /api/auth/register "{\"name\":\"Smoke Test\",\"nim\":\"$NIM\",\"email\":\"$EMAIL\",\"password\":\"$PASS\",\"classGroup\":\"$CLASS\"}" "register"
+expect 201 POST /api/auth/register "{\"name\":\"Smoke Test\",\"nim\":\"$NIM\",\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" "register"
 expect 200 GET /api/auth/me "" "me setelah register"
 [ "$(json_field user.email)" = "$EMAIL" ] && pass "me = user baru" || fail "me tidak cocok"
 expect 204 POST /api/auth/logout "" "logout"
@@ -142,47 +145,77 @@ else
 fi
 expect 204 DELETE "/api/tasks/$REMIND_TASK" "" "hapus tugas pengingat"
 
-# --- Admin: penugasan & formulir (Sprint Admin) ---
-# Butuh akun admin: SMOKE_ADMIN_EMAIL + SMOKE_ADMIN_PASSWORD (mis. akun demo admin@campusflow.local / DEMO_PASSWORD).
-expect 403 GET /api/admin/stats "" "mahasiswa → API admin 403"
+# --- Kelas (Sprint Kelas): kosma = akun smoke, anggota = akun kedua ---
+KELAS="Smoke ${SUFFIX: -8}"
+TODAY="$(TZ=Asia/Jakarta date +%Y-%m-%d)"
+expect 400 POST /api/classes '{"name":"X"}' "kelas tidak lengkap ditolak"
+expect 201 POST /api/classes "{\"name\":\"$KELAS\",\"university\":\"Uji\",\"faculty\":\"Uji\",\"studyProgram\":\"Uji\"}" "buat kelas"
+KELAS_ID="$(json_field class.id)"
+KODE="$(json_field class.joinCode)"
+[[ "$KODE" =~ ^[A-HJ-NP-Z2-9]{8}$ ]] && pass "kode kelas 8 karakter" || fail "kode kelas salah: $KODE"
+expect 201 POST "/api/classes/$KELAS_ID/courses" "{\"name\":\"Smoke Matkul\",\"meetings\":[{\"dayOfWeek\":$DOW,\"startTime\":\"08:00\",\"endTime\":\"09:40\"}]}" "kosma menambah mata kuliah"
+COURSE="/api/classes/$KELAS_ID/courses/$(json_field course.id)"
+code="$(curl -sS -o "$BODY" -w '%{http_code}' "$BASE_URL/j/$KODE")"
+[ "$code" = "200" ] && grep -q 'og:title' "$BODY" && grep -q "$KELAS" "$BODY" && pass "tautan ajakan memuat pratinjau" || fail "tautan ajakan salah: $code"
+code="$(curl -sS -o "$BODY" -w '%{http_code}' "$BASE_URL/api/classes/preview/$KODE")"
+[ "$code" = "200" ] && [ "$(json_field class.name)" = "$KELAS" ] && pass "pratinjau publik" || fail "pratinjau publik: $code"
+
+as_member
+expect 201 POST /api/auth/register "{\"name\":\"Smoke Anggota\",\"nim\":\"8${NIM:1}\",\"email\":\"anggota-$EMAIL\",\"password\":\"$PASS\"}" "register anggota"
+expect 404 GET "/api/classes/$KELAS_ID" "" "bukan anggota → 404"
+expect 200 POST /api/classes/join "{\"code\":\"$KODE\"}" "gabung dengan kode"
+expect 200 GET /api/schedule/today "" "jadwal anggota"
+grep -q 'Smoke Matkul' "$BODY" && pass "jadwal kelas muncul di anggota" || fail "jadwal kelas tidak muncul"
+expect 403 POST "$COURSE/posts" '{"kind":"info","title":"X","body":"X"}' "anggota biasa tidak bisa memposting"
+expect 201 POST "$COURSE/attendance" "{\"meetingDate\":\"$TODAY\",\"status\":\"hadir\"}" "anggota melapor kehadiran dosen"
+[ "$(json_field report.verified)" != "true" ] && pass "laporan anggota belum terverifikasi" || fail "laporan anggota langsung terverifikasi"
+REPORT_ID="$(json_field report.id)"
+
+as_user
+expect 201 POST "$COURSE/posts" "{\"kind\":\"assignment\",\"title\":\"Smoke Penugasan\",\"body\":\"Kerjakan.\",\"dueAt\":\"$DUE_LATE\"}" "kosma membuat penugasan"
+POST_ID="$(json_field post.id)"
+expect 200 POST "$COURSE/attendance/$REPORT_ID/verify" "" "kosma memverifikasi kehadiran"
+
+as_member
+expect 200 GET "$COURSE" "" "halaman mata kuliah"
+[ "$(json_field attendance.report.verified)" = "true" ] && pass "label Diverifikasi PJ" || fail "kehadiran belum terverifikasi"
+KELAS_TASK="$(json_field posts.0.assignment.task.id)"
+[ -n "$KELAS_TASK" ] && pass "penugasan menjadi tugas anggota" || fail "tugas turunan tidak ada"
+expect 403 PATCH "/api/tasks/$KELAS_TASK" '{"title":"Diubah"}' "tugas kelas tidak bisa diedit"
+expect 200 PATCH "/api/tasks/$KELAS_TASK" '{"status":"done"}' "anggota menyelesaikan tugas kelas"
+expect 200 GET /api/classes/overview "" "ringkasan kelas di Beranda"
+
+as_user
+expect 200 GET "$COURSE/posts/$POST_ID/progress" "" "progres agregat"
+[ "$(json_field progress.done)" = "1" ] && ! grep -q 'Smoke Anggota' "$BODY" && pass "progres: 1 selesai, tanpa nama" || fail "progres salah"
+
+as_member
+expect 204 POST "/api/classes/$KELAS_ID/leave" "" "anggota keluar kelas"
+expect 404 GET "/api/tasks/$KELAS_TASK" "" "tugas turunan ikut hilang"
+
+# --- Asisten AI: hanya status; chat tidak dipanggil agar tidak menimbulkan biaya ---
+expect 200 GET /api/ai/quota "" "kuota AI"
+pass "AI aktif: $(json_field enabled)"
+expect 400 POST /api/ai/messages/x/feedback '{"value":5}' "feedback AI tidak valid ditolak"
+expect 204 DELETE /api/me "{\"password\":\"$PASS\"}" "hapus akun anggota"
+
+as_user
+expect 400 DELETE "/api/classes/$KELAS_ID" '{"confirmName":"salah"}' "hapus kelas dengan nama salah ditolak"
+expect 204 DELETE "/api/classes/$KELAS_ID" "{\"confirmName\":\"$KELAS\"}" "hapus kelas"
+
+# --- Panel peneliti: formulir ---
+# Butuh akun peneliti: SMOKE_ADMIN_EMAIL + SMOKE_ADMIN_PASSWORD (mis. akun demo admin@campusflow.local / DEMO_PASSWORD).
+expect 403 GET /api/admin/stats "" "mahasiswa → API peneliti 403"
 if [ -n "${SMOKE_ADMIN_EMAIL:-}" ] && [ -n "${SMOKE_ADMIN_PASSWORD:-}" ]; then
-  as_admin() { JAR="$ADMIN_JAR"; }
-  as_user() { JAR="$USER_JAR"; }
   as_admin
-  expect 200 POST /api/auth/login "{\"identifier\":\"$SMOKE_ADMIN_EMAIL\",\"password\":\"$SMOKE_ADMIN_PASSWORD\"}" "login admin"
-  [ "$(json_field user.role)" = "admin" ] && pass "peran admin" || fail "akun SMOKE_ADMIN_EMAIL bukan admin"
-  expect 200 GET /api/admin/stats "" "statistik admin"
+  expect 200 POST /api/auth/login "{\"identifier\":\"$SMOKE_ADMIN_EMAIL\",\"password\":\"$SMOKE_ADMIN_PASSWORD\"}" "login peneliti"
+  [ "$(json_field user.role)" = "admin" ] && pass "peran peneliti" || fail "akun SMOKE_ADMIN_EMAIL bukan peneliti"
+  expect 200 GET /api/admin/stats "" "statistik formulir"
   PREV_SURVEY="$(json_field activeSurvey.id)"
-
-  ASG_DUE="$(date -u -d '+3 days' +%Y-%m-%dT10:00:00Z)"
-  TARGET="{\"type\":\"class_group\",\"value\":\"$CLASS\"}"
-  expect 200 POST /api/admin/assignments/preview "{\"target\":$TARGET}" "pratinjau penerima"
-  [ "$(json_field recipients)" = "1" ] && pass "pratinjau: 1 penerima (kelas $CLASS)" || fail "pratinjau penerima salah"
-  expect 201 POST /api/admin/assignments "{\"title\":\"Smoke Penugasan\",\"course\":\"Smoke\",\"dueAt\":\"$ASG_DUE\",\"target\":$TARGET}" "admin buat penugasan"
-  ASG_ID="$(json_field assignment.id)"
-
-  as_user
-  expect 200 GET /api/tasks "" "mahasiswa: daftar tugas"
-  ASG_TASK=""
-  if command -v jq >/dev/null; then
-    ASG_TASK="$(jq -r --arg id "$ASG_ID" '.tasks[] | select(.assignment.id==$id) | .id' "$BODY")"
-  else
-    ASG_TASK="$(python3 -c 'import json,sys
-d=json.load(open(sys.argv[1]))
-print(next((t["id"] for t in d["tasks"] if (t.get("assignment") or {}).get("id")==sys.argv[2]), ""))' "$BODY" "$ASG_ID")"
-  fi
-  [ -n "$ASG_TASK" ] && pass "mahasiswa melihat tugas dari admin" || fail "tugas dari admin tidak ada"
-  expect 403 PATCH "/api/tasks/$ASG_TASK" '{"title":"Diubah"}' "tugas admin tidak bisa diedit"
-  expect 200 PATCH "/api/tasks/$ASG_TASK" '{"status":"done"}' "mahasiswa menyelesaikan tugas admin"
-
-  as_admin
-  expect 200 GET "/api/admin/assignments/$ASG_ID" "" "rekap penugasan"
-  [ "$(json_field assignment.progress.done)" = "1" ] && pass "rekap: 1 selesai" || fail "rekap tidak berubah"
-  code="$(curl -sS -o "$BODY" -w '%{http_code};%header{content-type}' -b "$ADMIN_JAR" "$BASE_URL/api/admin/assignments/$ASG_ID/export.csv")"
-  [ "${code%%;*}" = "200" ] && [[ "$code" == *text/csv* ]] && grep -q 'Smoke Test' "$BODY" && pass "ekspor CSV rekap" || fail "ekspor CSV rekap: $code"
+  expect 404 GET /api/admin/users "" "endpoint admin lama sudah tidak ada"
 
   # Formulir: jeda 3600 detik agar popup tidak sempat muncul ke mahasiswa sungguhan saat smoke di produksi
-  expect 201 POST /api/admin/surveys '{"title":"Smoke Formulir","delaySeconds":3600,"questions":[{"id":"q1","type":"single","label":"Pilih satu","required":true,"options":["A","B"]},{"id":"q2","type":"short_text","label":"Komentar","required":false}]}' "admin buat formulir"
+  expect 201 POST /api/admin/surveys '{"title":"Smoke Formulir","delaySeconds":3600,"questions":[{"id":"q1","type":"single","label":"Pilih satu","required":true,"options":["A","B"]},{"id":"q2","type":"short_text","label":"Komentar","required":false}]}' "peneliti membuat formulir"
   SURVEY_ID="$(json_field survey.id)"
   expect 200 POST "/api/admin/surveys/$SURVEY_ID/activate" "" "aktifkan formulir"
   as_user
@@ -202,11 +235,10 @@ print(next((t["id"] for t in d["tasks"] if (t.get("assignment") or {}).get("id")
   if [ -n "$PREV_SURVEY" ]; then
     expect 200 POST "/api/admin/surveys/$PREV_SURVEY/activate" "" "pulihkan formulir aktif sebelumnya"
   fi
-  expect 204 DELETE "/api/admin/assignments/$ASG_ID" "" "hapus penugasan smoke"
-  expect 204 POST /api/auth/logout "" "logout admin"
+  expect 204 POST /api/auth/logout "" "logout peneliti"
   as_user
 else
-  pass "SMOKE_ADMIN_EMAIL/SMOKE_ADMIN_PASSWORD kosong — lewati uji admin"
+  pass "SMOKE_ADMIN_EMAIL/SMOKE_ADMIN_PASSWORD kosong — lewati uji peneliti"
 fi
 
 # --- Bersih-bersih: hapus akun smoke ---
