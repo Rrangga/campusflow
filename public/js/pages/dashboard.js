@@ -88,7 +88,7 @@ function renderWeek(tasks) {
             `<h3 class="group-label">${esc(label(k))}</h3>${list.map((t) => taskRow(t, { tz: tz() })).join('')}`,
         )
         .join('')
-    : '<p class="muted small">Tidak ada deadline dalam 7 hari ke depan.</p>';
+    : '<p class="text-2 small">Tidak ada deadline dalam 7 hari ke depan.</p>';
 }
 
 async function renderTasksBlock() {

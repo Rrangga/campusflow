@@ -1,11 +1,6 @@
 import { get, onUnauthorized, post } from './api.js';
 import { initPasswordToggles } from './forms.js';
 import { initModals } from './ui/overlay.js';
-import { initAssignments } from './pages/admin/assignments.js';
-import { initAdmin, renderAdmin } from './pages/admin/index.js';
-import { initSurveyResults } from './pages/admin/survey-results.js';
-import { initSurveys } from './pages/admin/surveys.js';
-import { initUsers } from './pages/admin/users.js';
 import { initAssistant } from './pages/assistant.js';
 import { initAuth, showAuthScreen } from './pages/auth.js';
 import { initCalendar, renderCalendar } from './pages/calendar.js';
@@ -17,7 +12,6 @@ import { fillProfileForm, initProfile } from './pages/profile.js';
 import { initSettings, renderSettings } from './pages/settings.js';
 import { initTasks, openTaskModal, refreshTaskCounts, renderTasks } from './pages/tasks.js';
 import { syncSubscription } from './push.js';
-import { initSurveyModal } from './survey-form.js';
 import { initSurveyPrompt } from './survey-prompt.js';
 import { navigate, onPage, startRouter } from './router.js';
 import { state } from './state.js';
@@ -58,7 +52,13 @@ onPage('profile', () => {
   renderSettings();
 });
 onPage('notifications', renderNotifPage);
-onPage('admin', renderAdmin);
+onPage('admin', async (params) => {
+  try {
+    (await import('./pages/admin/main.js')).renderAdmin(params);
+  } catch {
+    toast('Halaman admin belum bisa dimuat. Periksa koneksi lalu coba lagi.');
+  }
+});
 
 initModals();
 initPasswordToggles();
@@ -73,12 +73,6 @@ initInformation();
 initProfile();
 initAssistant();
 initSettings({ accountDeleted: () => signedOut() });
-initAdmin();
-initAssignments();
-initUsers();
-initSurveys();
-initSurveyResults();
-initSurveyModal();
 initSurveyPrompt();
 initAuth((user, isNew) => {
   state.user = user;
@@ -109,11 +103,14 @@ $('#topSearch').addEventListener('submit', (e) => {
 
 // --- Service worker (PWA + push) ---
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      /* tanpa SW aplikasi tetap jalan (mis. browser privat) */
-    });
-  });
+  // Ditunda sebentar: precache SW jangan berebut jaringan/CPU dengan tampilan pertama.
+  window.addEventListener('load', () =>
+    setTimeout(() => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {
+        /* tanpa SW aplikasi tetap jalan (mis. browser privat) */
+      });
+    }, 3000),
+  );
   // Klik notifikasi saat tab sudah terbuka → SW mengirim URL tujuan.
   navigator.serviceWorker.addEventListener('message', (e) => {
     if (e.data?.type !== 'notification-click' || typeof e.data.url !== 'string') return;

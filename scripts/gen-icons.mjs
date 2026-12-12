@@ -9,12 +9,12 @@ const svg = await readFile(`${dir}icon.svg`, 'utf8');
 
 const STAR =
   'M256 92c12 104 60 152 164 164-104 12-152 60-164 164-12-104-60-152-164-164 104-12 152-60 164-164z';
-const GRADIENT =
-  '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2767ed"/><stop offset="1" stop-color="#73a2ff"/></linearGradient></defs>';
+const BG = '#5A1C27';
+const STAR_FILL = '#FBF7F1';
 
 /** Latar penuh (tanpa sudut transparan) dengan bintang diskalakan ke area aman. */
 const fullBleed = (scale) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${GRADIENT}<rect width="512" height="512" fill="url(#g)"/><path fill="#fff" transform="translate(256 256) scale(${scale}) translate(-256 -256)" d="${STAR}"/></svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="${BG}"/><path fill="${STAR_FILL}" transform="translate(256 256) scale(${scale}) translate(-256 -256)" d="${STAR}"/></svg>`;
 
 /** Monokrom: bintang putih di atas transparan (Android memakai kanal alfa untuk badge). */
 const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="#fff" transform="translate(256 256) scale(1.15) translate(-256 -256)" d="${STAR}"/></svg>`;

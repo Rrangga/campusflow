@@ -139,8 +139,6 @@ export const formatDateTime = (date, tz = DEFAULT_TZ) =>
 /** "Rabu, 9 Desember 2026" */
 export const formatLongDate = (date, tz = DEFAULT_TZ) =>
   fmt({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, tz).format(new Date(date));
-/** 'YYYY-MM-DD' (tanpa jam) → "10 Des 2026" */
-export const formatDateKey = (key) => formatDate(`${key}T12:00:00Z`, 'UTC');
 /** "HH:MM(:SS)" → "08.00" */
 export const formatClock = (t) => (t ? t.slice(0, 5).replace(':', '.') : '');
 

@@ -70,7 +70,7 @@ $('#inputs').innerHTML =
         i === 6 ? ' aria-invalid="true"' : '',
         SIM[i] ? ` class="${SIM[i]}"` : '',
       ].join('');
-      const ctrlCls = ['control', cls, i === 5 ? 'is-loading' : ''].filter(Boolean).join(' ');
+      const ctrlCls = ['control', cls].filter(Boolean).join(' ');
       return `<div class="field"><label for="${id}">${label}</label><div class="${ctrlCls}">${ctl(id, a)}</div>${i === 6 ? '<small class="field-error">Periksa isian ini.</small>' : '<small class="hint">Boleh dikosongkan</small>'}</div>`;
     }).join(''),
   ).join('');
@@ -148,12 +148,11 @@ $('#choices').innerHTML =
 $('#feedback').innerHTML = `
 <div class="card">${emptyHTML('Belum ada tugas', 'Catat satu dulu, sisanya biar CampusFlow yang ingat.', actionBtn('Tambah tugas'))}</div>
 ${errorHTML('Coba muat ulang beberapa saat lagi.', 'Jadwal belum bisa dimuat')}
-<div class="alert success"><div><b>Tugas disimpan</b><p>Kamu bisa menemukannya di daftar tugas.</p></div></div>
 <div class="card"><h3>Memuat tugas</h3>${loadingHTML()}</div>
 <div class="card"><h3>Seberapa padat minggu ini?</h3><div class="scale">${[1, 2, 3, 4, 5].map((n) => `<label><input class="sr-only" type="radio" name="dev-scale" value="${n}"${n === 3 ? ' checked' : ''}>${n}</label>`).join('')}</div><div class="scale-ends"><span>Ringan</span><span>Padat</span></div></div>
 <div class="card"><nav class="pager" aria-label="Halaman"><button type="button">Sebelumnya</button><button type="button" aria-current="page">1</button><button type="button">2</button><button type="button">3</button><button type="button">Berikutnya</button></nav></div>
 <div class="card"><div class="table-wrap"><table class="table cards"><thead><tr><th>Mata kuliah</th><th class="num">Tugas</th></tr></thead><tbody><tr><td data-label="Mata kuliah">Basis Data</td><td class="num" data-label="Tugas">3</td></tr><tr><td data-label="Mata kuliah">Jaringan Komputer</td><td class="num" data-label="Tugas">2</td></tr></tbody></table></div></div>
-<div class="card"><div class="stackbar"><i class="sb-done dev-w50"></i><i class="sb-doing dev-w20"></i><i class="sb-todo dev-w30"></i></div><p class="small muted">Selesai 5 · Proses 2 · Belum 3</p></div>`;
+<div class="card"><div class="stackbar"><i class="sb-done dev-w50"></i><i class="sb-doing dev-w20"></i><i class="sb-todo dev-w30"></i></div><p class="small text-2">Selesai 5 · Proses 2 · Belum 3</p></div>`;
 
 $('#overlays').innerHTML =
   `${actionBtn('Buka modal', 'data-demo="modal"')}${actionBtn('Konfirmasi hapus', 'data-demo="confirm"', 'secondary')}${actionBtn('Tampilkan toast', 'data-demo="toast"', 'secondary')}<button type="button" class="icon-btn" data-demo="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Menu">${icon('ellipsis')}</button>`;

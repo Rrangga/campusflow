@@ -83,7 +83,7 @@ const minutes = (n) => Math.max(1, Math.round(n / 2));
  * @param {{title:string, description?:string|null, consentText:string, questions:any[]}} survey
  * @param {{ preview?: boolean, startAtForm?: boolean }} [opts] startAtForm = dibuka sendiri dari Profil
  */
-export function surveyCardHTML(survey, { preview = false, startAtForm = false } = {}) {
+function surveyCardHTML(survey, { preview = false, startAtForm = false } = {}) {
   const n = survey.questions.length;
   const banner = preview
     ? '<p class="alert note" role="note">Mode pratinjau: tampilan sama seperti yang dilihat mahasiswa. Jawaban tidak dikirim.</p>'
@@ -97,7 +97,7 @@ export function surveyCardHTML(survey, { preview = false, startAtForm = false } 
       ${banner}
       ${survey.description ? `<p>${esc(survey.description)}</p>` : ''}
       <p class="small text-2">${n} pertanyaan · ±${minutes(n)} menit</p>
-      <div class="sv-consent small text-2">${esc(survey.consentText)}</div>
+      <div class="sv-consent small text-2" tabindex="0" role="region" aria-label="Teks persetujuan">${esc(survey.consentText)}</div>
       <label class="choice sv-check" for="surveyConsent"><input type="checkbox" id="surveyConsent" name="consent" form="surveyForm"><span>${esc(CONSENT_LABEL)}</span></label>
       <div class="modal-foot">${later}<button type="button" class="btn primary" data-survey-act="start" disabled>Isi sekarang</button></div>
       ${startAtForm ? '' : '<button type="button" class="link sv-never" data-survey-act="dismiss">Jangan tampilkan lagi</button>'}
@@ -115,7 +115,7 @@ export function surveyCardHTML(survey, { preview = false, startAtForm = false } 
 }
 
 /** Tampilkan satu langkah (intro | form | done) dan pindahkan fokus. */
-export function showStep(card, step) {
+function showStep(card, step) {
   card.querySelectorAll('[data-survey-step]').forEach((el) => (el.hidden = el.dataset.surveyStep !== step));
   if (step === 'form') goTo(card, 0);
   const target = card.querySelector(`[data-survey-step="${step}"]`);
@@ -152,7 +152,7 @@ function next(card) {
 }
 
 /** Ambil jawaban dari form; jawaban kosong tidak dimasukkan. */
-export function collectAnswers(form, questions) {
+function collectAnswers(form, questions) {
   const answers = {};
   for (const q of questions) {
     const name = CSS.escape(fieldName(q));
@@ -172,7 +172,7 @@ export function collectAnswers(form, questions) {
 }
 
 /** Validasi lokal (sama dengan server) → { field: pesan }. */
-export function validateLocal(form, questions, answers) {
+function validateLocal(form, questions, answers) {
   const fields = {};
   if (!form.elements.namedItem('consent').checked) fields.consent = 'Centang persetujuan terlebih dahulu';
   for (const q of questions) {
@@ -187,7 +187,7 @@ export function validateLocal(form, questions, answers) {
 }
 
 /** Gulir ke pesan error pertama (grup radio tidak bisa difokuskan oleh showErrors). */
-export function revealFirstError(form) {
+function revealFirstError(form) {
   const slot = [...form.querySelectorAll('[data-error-for]')].find((el) => el.textContent);
   if (!slot) return;
   const box = slot.closest('.sq') ?? slot;
@@ -215,6 +215,7 @@ let current = null; // { survey, preview, handlers, openedAt, acted }
 export function openSurveyModal(survey, opts = {}) {
   const modal = document.getElementById('surveyModal');
   const card = document.getElementById('surveyCard');
+  initSurveyModal();
   card.innerHTML = surveyCardHTML(survey, opts);
   current = { survey, opts, openedAt: null, acted: false };
   openModal(modal, { focus: false });
@@ -258,7 +259,10 @@ async function onSubmit(e) {
   });
 }
 
-export function initSurveyModal() {
+let ready = false;
+function initSurveyModal() {
+  if (ready) return;
+  ready = true;
   const modal = document.getElementById('surveyModal');
   const card = document.getElementById('surveyCard');
   modal.addEventListener('click', (e) => {

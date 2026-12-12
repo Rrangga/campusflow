@@ -117,7 +117,7 @@ export async function renderTasks(params) {
       list.innerHTML = groupTasks([...tasks].sort(compare))
         .map(
           ([label, items]) =>
-            `<section aria-label="${esc(label)}"><h2 class="group-label">${esc(label)} <span class="muted">${items.length}</span></h2>${items.map((t) => taskRow(t, { tz: tz() })).join('')}</section>`,
+            `<section aria-label="${esc(label)}"><h2 class="group-label">${esc(label)} <span class="text-2">${items.length}</span></h2>${items.map((t) => taskRow(t, { tz: tz() })).join('')}</section>`,
         )
         .join('');
     }
@@ -225,7 +225,7 @@ function detailHTML(t) {
   const foot = admin
     ? `<p class="alert note small">${esc(`Dari Admin · ${t.assignment.createdByName || 'Admin'}`)}. Tugas ini hanya bisa diubah statusnya.</p>`
     : `<div class="modal-foot"><button type="button" class="btn secondary" data-detail-delete>${icon('trash-2')}Hapus</button><button type="button" class="btn primary" data-detail-edit>${icon('pencil')}Ubah tugas</button></div>`;
-  return `<div class="stack-sm"><p class="h-title">${esc(t.title)}</p><p class="muted small">${esc(taskMeta(t, tz()))}</p><div class="row">${pill(t, tz())}<span class="small text-2"><span class="dot prio-${esc(t.priority)}"></span> Prioritas ${esc(PRIORITY_LABEL[t.priority])}</span></div></div>
+  return `<div class="stack-sm"><h3>${esc(t.title)}</h3><p class="text-2 small">${esc(taskMeta(t, tz()))}</p><div class="row">${pill(t, tz())}<span class="small text-2"><span class="dot prio-${esc(t.priority)}"></span> Prioritas ${esc(PRIORITY_LABEL[t.priority])}</span></div></div>
 <div><h3 class="label" id="stepLabel">Status</h3><div class="seg" role="group" aria-labelledby="stepLabel">${steps}</div></div>
 <div class="row small text-2">${icon('bell', 'i-sm')}<span>${esc(reminderText())}</span></div>
 ${notes}${foot}`;

@@ -172,7 +172,7 @@ function editorHTML() {
     <div class="form-error" role="alert"></div>
     <div class="modal-foot"><button type="button" class="btn secondary" data-sv-back>Batal</button><button type="submit" class="btn primary"><span data-label>Simpan formulir</span></button></div>
   </form>
-  <aside aria-label="Pratinjau mobile"><p class="group-label">Pratinjau di HP</p><div class="card stack" id="svPreview" inert></div></aside></div>`;
+  <aside aria-label="Pratinjau mobile" tabindex="0"><p class="group-label">Pratinjau di HP</p><div class="card stack" id="svPreview" inert></div></aside></div>`;
 }
 
 function fromServer(s) {

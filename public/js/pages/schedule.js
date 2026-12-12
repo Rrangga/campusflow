@@ -59,7 +59,7 @@ function weekHTML(days) {
           return `<button type="button" class="wk-block" data-edit-class="${esc(c.id)}" data-color="${esc(c.color)}" data-top="${top}" data-h="${h}"><b>${esc(c.course)}</b><span>${esc(formatClock(c.startTime))}–${esc(formatClock(c.endTime))}</span>${where ? `<span>${esc(where)}</span>` : ''}</button>`;
         })
         .join('');
-      return `<div class="wk-col${d === t ? ' is-today' : ''}" aria-label="${DAYS[d - 1]}">${blocks}</div>`;
+      return `<div class="wk-col${d === t ? ' is-today' : ''}" role="group" aria-label="${DAYS[d - 1]}">${blocks}</div>`;
     })
     .join('');
   return `<div class="wk" data-cols="${days.length}" data-hours="${hours.length - 1}"><div></div>${head}<div class="wk-axis" aria-hidden="true">${axis}</div>${cols}</div>`;

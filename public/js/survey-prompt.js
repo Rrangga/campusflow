@@ -8,7 +8,6 @@
  */
 import { ApiError, get, post } from './api.js';
 import { state } from './state.js';
-import { openSurveyModal } from './survey-form.js';
 import { $, on, toast } from './utils.js';
 
 const RECHECK_MS = 10 * 60 * 1000;
@@ -87,10 +86,18 @@ function snooze() {
   return sendAction('snooze');
 }
 
-function showPopup(fromProfile) {
-  if (!survey) return;
+async function showPopup(fromProfile) {
+  if (!survey || open) return;
   open = true;
   const s = survey;
+  let openSurveyModal;
+  try {
+    ({ openSurveyModal } = await import('./survey-form.js'));
+  } catch {
+    open = false;
+    toast('Formulir belum bisa dimuat. Coba lagi.');
+    return;
+  }
   sendAction('shown');
   openSurveyModal(s, {
     startAtForm: fromProfile,

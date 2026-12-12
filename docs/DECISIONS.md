@@ -141,3 +141,12 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
   - CSS ditulis ringkas (satu aturan per baris) dan `public/css/` dikecualikan dari Prettier, karena format Prettier menambah ±35% ukuran yang dihitung oleh budget.
   - Tema: `cf_theme` = `light|dark|system` di `localStorage`, diterapkan oleh `public/js/theme-init.js` (skrip klasik sinkron di `<head>`, bukan modul) ke `<html data-theme>`, sekaligus memperbarui `meta theme-color`. Nilai lama `cf_dark=true` dibaca sebagai `dark`. Halaman memanggil `window.cfTheme.set()`.
 - **Konsekuensi:** Gaya CSS tidak diperiksa Prettier; konsistensi dijaga oleh konvensi token + komponen.
+
+## ADR-026 Sprint Redesign: kontras, pemuatan modul, ikon
+- **Konteks:** Audit RD-11 (axe, Lighthouse, budget) menemukan kombinasi token §2 yang di bawah AA untuk teks kecil dan skor Performance mobile 54–77.
+- **Keputusan:**
+  - Nilai token §2 tidak diubah. Teks kecil memakai `--meta-strong`, bukan `--meta`; teks pill "hari ini" digelapkan dengan `color-mix`; sel kalender di luar bulan/selesai tidak lagi memakai `opacity`.
+  - Modul admin (`pages/admin/main.js`) dan `survey-form.js` dimuat dengan `import()` saat dibutuhkan. Modul statis diberi `<link rel="modulepreload">` di `index.html`; daftar ini dijaga oleh `tests/pwa.test.ts`. Pendaftaran service worker ditunda 3 detik setelah `load` agar precache tidak bersaing dengan render pertama.
+  - Ikon PWA dan warna manifest mengikuti palet baru (burgundy polos, tanpa gradient). Aplikasi yang sudah terpasang memperbarui ikonnya sesuai jadwal browser masing-masing.
+  - `linear-gradient` yang tersisa hanya teknis: shimmer skeleton dan garis jam di grid jadwal.
+- **Konsekuensi:** Modul statis baru perlu ditambahkan ke daftar modulepreload secara manual; jika terlewat aplikasi tetap jalan, hanya sedikit lebih lambat.

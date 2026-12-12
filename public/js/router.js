@@ -55,7 +55,6 @@ export function navigate(page, params) {
   if (location.hash === hash) render();
   else location.hash = hash;
 }
-export const showPage = navigate;
 
 export function startRouter() {
   if (!started) {

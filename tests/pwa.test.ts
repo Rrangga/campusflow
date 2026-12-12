@@ -42,8 +42,8 @@ describe('PWA', () => {
       short_name: 'CampusFlow',
       start_url: '/#dashboard',
       display: 'standalone',
-      theme_color: '#0b1f45',
-      background_color: '#f5f7fc',
+      theme_color: '#FBF7F1',
+      background_color: '#FBF7F1',
     });
     expect(m.icons.some((i: { purpose: string }) => i.purpose === 'maskable')).toBe(true);
     for (const icon of m.icons) {
@@ -51,6 +51,14 @@ describe('PWA', () => {
       expect(r.status, icon.src).toBe(200);
       expect(r.headers['content-type']).toBe('image/png');
     }
+  });
+
+  it('modulepreload di index.html menunjuk modul yang ada dan ikut di-precache', async () => {
+    const html = await readFile(path.join(PUBLIC, 'index.html'), 'utf8');
+    const hrefs = [...html.matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]!);
+    expect(hrefs.length).toBeGreaterThan(0);
+    const shell = await precacheList();
+    for (const href of hrefs) expect(shell, href).toContain(href);
   });
 
   it('precache memuat semua modul JS dan setiap entri tersedia', async () => {
