@@ -7,6 +7,7 @@ export const PAGES = {
   tasks: 'Tugas',
   kelas: 'Kelas',
   'kelas-detail': 'Kelas',
+  matkul: 'Mata kuliah',
   calendar: 'Kalender',
   schedule: 'Jadwal',
   notifications: 'Pengingat',
@@ -16,7 +17,7 @@ export const PAGES = {
   admin: 'Panel peneliti',
 };
 /** Item navigasi yang aktif untuk halaman tanpa item sendiri. */
-const NAV_PARENT = { 'kelas-detail': 'kelas' };
+const NAV_PARENT = { 'kelas-detail': 'kelas', matkul: 'kelas' };
 /** Bottom bar HP hanya 5 item: Jadwal berada di bawah Kalender. */
 const BOTTOM_PARENT = { ...NAV_PARENT, schedule: 'calendar' };
 const FAB_PAGES = new Set(['dashboard', 'tasks']);

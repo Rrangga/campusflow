@@ -112,6 +112,7 @@ const lazyPage = (page, load, fn) =>
   });
 lazyPage('kelas', () => import('./pages/classes/main.js'), 'renderClasses');
 lazyPage('kelas-detail', () => import('./pages/classes/main.js'), 'renderClassDetail');
+lazyPage('matkul', () => import('./pages/classes/course.js'), 'renderCourse');
 lazyPage('admin', () => import('./pages/admin/main.js'), 'renderAdmin');
 
 initModals();

@@ -7,6 +7,15 @@ import { formatClock } from '../../utils.js';
 
 export const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 
+/** Status kehadiran dosen: [label, nada pill]. */
+export const ATTENDANCE = {
+  hadir: ['Hadir', 't-safe'],
+  terlambat: ['Terlambat', 't-soon'],
+  tidak_hadir: ['Tidak hadir', 't-late'],
+  online: ['Mengajar daring', 't-info'],
+  diganti_tugas: ['Mengganti kuliah dengan tugas', 't-accent'],
+};
+
 export const campusLine = (c) => [c.university, c.studyProgram, c.term].filter(Boolean).join(' · ');
 export const meetingText = (m) =>
   `${DAYS[m.dayOfWeek - 1]} ${formatClock(m.startTime)}–${formatClock(m.endTime)}${m.room ? ` · ${m.room}` : ''}`;
