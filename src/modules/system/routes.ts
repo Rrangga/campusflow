@@ -39,6 +39,7 @@ export function metaRouter(env: Env): Router {
       version: env.APP_VERSION,
       vapidPublicKey: env.VAPID_PUBLIC_KEY,
       registrationOpen: env.REGISTRATION_OPEN,
+      emailEnabled: env.EMAIL_ENABLED,
     });
   });
   return router;

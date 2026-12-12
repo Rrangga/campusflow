@@ -19,6 +19,7 @@ export const relaxedLimits: Partial<RateLimitConfig> = {
   loginPerIp: 10_000,
   loginPerIdentifier: 10_000,
   registerPerIp: 10_000,
+  passwordResetPerIp: 10_000,
   apiPerClient: 100_000,
   pushTestPerUser: 10_000,
 };

@@ -93,6 +93,21 @@ export const sessions = pgTable(
   (t) => [index('sessions_user_id_idx').on(t.userId), index('sessions_expires_at_idx').on(t.expiresAt)],
 );
 
+/** Tautan reset password sekali pakai. */
+export const passwordResets = pgTable(
+  'password_resets',
+  {
+    /** SHA-256 hex dari token di tautan. Token mentah tidak pernah disimpan. */
+    id: varchar('id', { length: 64 }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: tz('expires_at').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('password_resets_user_id_idx').on(t.userId)],
+);
+
 export const tasks = pgTable(
   'tasks',
   {

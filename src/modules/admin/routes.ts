@@ -1,7 +1,9 @@
 import { Router } from 'express';
+import type { Env } from '../../config/env.js';
 import { requireUuid } from '../../lib/ids.js';
 import { parseOrThrow } from '../../lib/validate.js';
 import { currentUser, requireAdmin, requireAuth } from '../../middleware/auth.js';
+import { createAdminResetLink } from '../auth/reset.js';
 import {
   adminOptions,
   adminStats,
@@ -23,7 +25,7 @@ export function adminGuard(): Router {
   return router;
 }
 
-export function adminRouter(): Router {
+export function adminRouter(env: Env): Router {
   const router = Router();
 
   router.get('/admin/stats', async (_req, res) => {
@@ -43,6 +45,14 @@ export function adminRouter(): Router {
     const input = parseOrThrow(patchUserSchema, req.body);
     const user = await patchUser(currentUser(req).id, id, input);
     res.json({ user: toAdminUserDto(user) });
+  });
+
+  // Tautan hanya dikembalikan sekali di sini; yang disimpan di DB cuma hash-nya.
+  router.post('/admin/users/:id/reset-link', async (req, res) => {
+    const id = requireUuid(req.params.id, USER_NOT_FOUND);
+    const link = await createAdminResetLink(env.APP_ORIGIN, id);
+    req.log.info({ actorId: currentUser(req).id, userId: id }, 'admin membuat tautan reset password');
+    res.status(201).json({ url: link.url, expiresAt: link.expiresAt.toISOString() });
   });
 
   return router;

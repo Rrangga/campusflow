@@ -4,6 +4,7 @@ import type { Logger } from 'pino';
 import { getDb } from '../../db/client.js';
 import { notifications, tasks, users, type Notification } from '../../db/schema.js';
 import { DAY_MS, HOUR_MS, addDays, formatDueShort, localDateString } from '../../lib/time.js';
+import { cleanupExpiredResets } from '../auth/reset.js';
 import { cleanupExpiredSessions } from '../auth/session.js';
 import { sendToUser } from './push.js';
 
@@ -178,9 +179,10 @@ export async function runDailyDigest(now = new Date(), logger?: Logger): Promise
   return { created: inserted.length, pushed };
 }
 
-/** Pembersihan harian (03:00 WIB): sesi kedaluwarsa + notifikasi lama. */
+/** Pembersihan harian (03:00 WIB): sesi & tautan reset kedaluwarsa + notifikasi lama. */
 export async function runCleanup(now = new Date()): Promise<{ sessions: number; notifications: number }> {
   const sessionsRemoved = await cleanupExpiredSessions(now);
+  await cleanupExpiredResets(now);
   const cutoff = new Date(now.getTime() - NOTIFICATION_RETENTION_DAYS * DAY_MS);
   const old = await getDb()
     .delete(notifications)

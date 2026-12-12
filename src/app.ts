@@ -56,7 +56,9 @@ export const CSP_DIRECTIVES = {
 export function createApp({ env, logger = defaultLogger, rateLimits }: AppOptions): Express {
   const app = express();
   // DEV_ENDPOINTS (khusus dev) melonggarkan limit registrasi agar smoke test bisa diulang.
-  const devOverrides: Partial<RateLimitConfig> = env.DEV_ENDPOINTS ? { registerPerIp: 200 } : {};
+  const devOverrides: Partial<RateLimitConfig> = env.DEV_ENDPOINTS
+    ? { registerPerIp: 200, passwordResetPerIp: 200 }
+    : {};
   const limiters = createRateLimiters({ ...defaultRateLimits, ...devOverrides, ...rateLimits });
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -123,7 +125,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   api.use(surveyRouter());
   // Admin: guard dipasang sebelum semua route admin (lihat adminGuard).
   api.use(adminGuard());
-  api.use(adminRouter());
+  api.use(adminRouter(env));
   api.use(assignmentsAdminRouter());
   api.use(surveysAdminRouter());
   // Khusus dev: JANGAN aktifkan di produksi (lihat ADR-014 / S4-09).

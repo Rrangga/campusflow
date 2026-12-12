@@ -7,7 +7,8 @@ import type { RateLimiters } from '../../middleware/rate-limit.js';
 import { syncAssignmentsSafely } from '../assignments/service.js';
 import { toPublicUser } from '../users/serialize.js';
 import { clearSessionCookie, setSessionCookie } from './cookies.js';
-import { loginSchema, registerSchema } from './schemas.js';
+import { requestResetEmail, resetPassword } from './reset.js';
+import { forgotSchema, loginSchema, registerSchema, resetSchema } from './schemas.js';
 import { authenticate, registerUser } from './service.js';
 import { createSession, deleteSessionByToken, SESSION_COOKIE } from './session.js';
 
@@ -33,6 +34,31 @@ export function authRouter(env: Env, limits: RateLimiters): Router {
     const session = await createSession(user.id, req.get('user-agent'));
     setSessionCookie(res, session.token, session.expiresAt);
     res.json({ user: toPublicUser(user) });
+  });
+
+  // Respons selalu sama, terdaftar atau tidak, dan tidak menunggu pengiriman email:
+  // isi maupun waktunya tidak boleh membocorkan akun mana yang ada.
+  router.post('/auth/forgot', limits.passwordReset, limits.forgotIdentifier, (req, res) => {
+    const { identifier } = parseOrThrow(forgotSchema, req.body);
+    if (!env.EMAIL_ENABLED) {
+      throw new AppError(
+        403,
+        'EMAIL_DISABLED',
+        'Reset lewat email belum tersedia. Minta tautan reset ke admin.',
+      );
+    }
+    requestResetEmail(env, identifier).catch((err: unknown) =>
+      req.log.error({ err }, 'gagal mengirim email reset password'),
+    );
+    res.status(202).json({ ok: true });
+  });
+
+  router.post('/auth/reset', limits.passwordReset, async (req, res) => {
+    const { token, password } = parseOrThrow(resetSchema, req.body);
+    const userId = await resetPassword(token, password);
+    req.log.info({ userId }, 'password direset lewat tautan');
+    clearSessionCookie(res);
+    res.status(204).end();
   });
 
   router.post('/auth/logout', async (req, res) => {

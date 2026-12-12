@@ -8,6 +8,7 @@ export interface RateLimitConfig {
   loginPerIp: number;
   loginPerIdentifier: number;
   registerPerIp: number;
+  passwordResetPerIp: number;
   apiPerClient: number;
   pushTestPerUser: number;
 }
@@ -17,6 +18,7 @@ export const defaultRateLimits: RateLimitConfig = {
   loginPerIp: 10,
   loginPerIdentifier: 5,
   registerPerIp: 5,
+  passwordResetPerIp: 10,
   apiPerClient: 300,
   pushTestPerUser: 5,
 };
@@ -69,6 +71,21 @@ export function createRateLimiters(cfg: RateLimitConfig) {
       windowMs: 60 * MIN,
       limit: cfg.registerPerIp,
       keyGenerator: (req) => `register:${ipKey(req)}`,
+    }),
+    /** Minta tautan reset & memakai tautan reset (berbagi kuota per IP). */
+    passwordReset: limiter(cfg.enabled, {
+      windowMs: 60 * MIN,
+      limit: cfg.passwordResetPerIp,
+      keyGenerator: (req) => `password-reset:${ipKey(req)}`,
+    }),
+    /** Maks. 3 email reset per jam untuk satu akun yang diminta, dari IP mana pun. */
+    forgotIdentifier: limiter(cfg.enabled, {
+      windowMs: 60 * MIN,
+      limit: 3,
+      keyGenerator: (req) => {
+        const id = typeof req.body?.identifier === 'string' ? req.body.identifier.trim().toLowerCase() : '';
+        return `forgot-id:${id || ipKey(req)}`;
+      },
     }),
     api: limiter(cfg.enabled, {
       windowMs: 5 * MIN,

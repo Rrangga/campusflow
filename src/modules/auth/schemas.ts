@@ -62,6 +62,10 @@ export const classGroupField = z
 export const facultyField = optionalText(100, 'Fakultas');
 export const universityField = optionalText(150, 'Universitas');
 
+export const IDENTITY_PASSWORD_MESSAGE = 'Password tidak boleh sama dengan email atau NIM';
+export const isIdentityPassword = (password: string, u: { email: string; nim: string }): boolean =>
+  [u.email, u.nim].includes(password.trim().toLowerCase());
+
 export const registerSchema = z
   .object({
     name: nameField,
@@ -75,22 +79,33 @@ export const registerSchema = z
   .superRefine((v, ctx) => {
     // Zod 4 tetap menjalankan refine walau kolom lain gagal: jaga tipe.
     if (typeof v.password !== 'string') return;
-    const pw = v.password.trim().toLowerCase();
-    if (pw === v.email || pw === v.nim) {
+    if (isIdentityPassword(v.password, v)) {
       ctx.addIssue({
         code: 'custom',
         path: ['password'],
-        message: 'Password tidak boleh sama dengan email atau NIM',
+        message: IDENTITY_PASSWORD_MESSAGE,
       });
     }
   });
 
+const identifierField = z
+  .string({ error: 'Email atau NIM wajib diisi' })
+  .trim()
+  .min(1, 'Email atau NIM wajib diisi')
+  .max(254, 'Email atau NIM terlalu panjang');
+
+export const forgotSchema = z.object({ identifier: identifierField });
+
+export const resetSchema = z.object({
+  token: z
+    .string({ error: 'Tautan tidak valid' })
+    .min(1, 'Tautan tidak valid')
+    .max(200, 'Tautan tidak valid'),
+  password: passwordField,
+});
+
 export const loginSchema = z.object({
-  identifier: z
-    .string({ error: 'Email atau NIM wajib diisi' })
-    .trim()
-    .min(1, 'Email atau NIM wajib diisi')
-    .max(254, 'Email atau NIM terlalu panjang'),
+  identifier: identifierField,
   password: z
     .string({ error: 'Password wajib diisi' })
     .min(1, 'Password wajib diisi')
