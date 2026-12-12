@@ -2,11 +2,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
-import express, { type Express } from 'express';
+import express, { type Express, type Response } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { Logger } from 'pino';
 import type { Env } from './config/env.js';
+import { assetVersion, renderIndex } from './lib/assets.js';
 import { logger as defaultLogger } from './lib/logger.js';
 import { apiNotFound, errorHandler } from './middleware/error.js';
 import { originCheck } from './middleware/origin-check.js';
@@ -137,6 +138,25 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   app.use(calendarFeedRouter(env, limiters.api));
 
   // --- Frontend statis ---
+  const version = assetVersion(PUBLIC_DIR);
+  const indexHtml = renderIndex(PUBLIC_DIR, version);
+  // npm run dev: public/ berubah tanpa restart, jadi jangan dibekukan.
+  const dev = env.NODE_ENV === 'development';
+  const sendIndex = (res: Response) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.type('html').send(dev ? renderIndex(PUBLIC_DIR, version) : indexHtml);
+  };
+  app.get('/index.html', (_req, res) => sendIndex(res));
+  // /v-<hash>/js/x.js → /js/x.js. Versi yang cocok boleh di-cache selamanya; tab lama yang masih
+  // memakai hash sebelumnya tetap dilayani, tetapi hasilnya tidak disimpan.
+  app.use((req, res, next) => {
+    const m = /^\/v-([0-9a-f]{12})(?=\/)/.exec(req.url);
+    if (m) {
+      req.url = req.url.slice(m[0].length);
+      res.locals.assetCache = m[1] === version && !dev ? 'public, max-age=31536000, immutable' : 'no-store';
+    }
+    next();
+  });
   // Katalog komponen public/dev/ (REDESIGN RD-03) hanya dilayani bila DEV_ENDPOINTS=true.
   if (!env.DEV_ENDPOINTS)
     app.use('/dev', (_req, res) => res.status(404).type('text/plain').send('Not found'));
@@ -144,6 +164,11 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
     express.static(PUBLIC_DIR, {
       index: false,
       setHeaders(res, filePath) {
+        const versioned = (res as Response).locals.assetCache as string | undefined;
+        if (versioned) {
+          res.setHeader('Cache-Control', versioned);
+          return;
+        }
         if (path.basename(filePath) === 'sw.js') {
           res.setHeader('Cache-Control', 'no-cache');
           res.setHeader('Service-Worker-Allowed', '/');
@@ -161,8 +186,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   app.get(/^(?!\/api\/).*/, (req, res, next) => {
     // Path berekstensi (mis. /js/x.js) yang tidak ada → 404, bukan index.html.
     if (path.extname(req.path) || !req.accepts('html')) return next();
-    res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
+    sendIndex(res);
   });
 
   app.use(errorHandler);

@@ -160,3 +160,8 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
   - Dependency baru `nodemailer` (sudah direncanakan di Backlog SPRINT_PLAN); SMTP sendiri terlalu rawan ditulis manual.
   - Layar masuk: jam orbit (`public/js/ui/orbit.js`) menggantikan garis orbit statis REDESIGN §5.2-1, dan kartu form dihapus. Semua isinya waktu sebenarnya, bukan data contoh. `prefers-reduced-motion` mematikan geraknya.
 - **Konsekuensi:** Admin secara teknis bisa mengambil alih akun mahasiswa lewat tautan reset; pembuatannya dicatat di log (`actorId`, `userId`) dan mahasiswa akan ter-logout. Total CSS kini 37,3 KB, melewati budget 35 KB di REDESIGN §1 sekitar 1,4 KB.
+
+## ADR-028 Aset berversi (`/v-<hash>/`) karena cache Cloudflare
+- **Konteks:** Cloudflare mengganti `no-cache` pada `.js`/`.css` menjadi `max-age=14400`. Setelah deploy, browser memakai HTML baru dengan JS/CSS lama; tombol "Lupa password?" tampil tetapi tidak bereaksi.
+- **Keputusan:** Server menulis ulang tautan aset di `index.html` ke `/v-<hash isi public>/…` (`src/lib/assets.ts`) dan melayani prefix itu dengan `immutable`. Import relatif antar-modul mewarisi prefix, jadi tetap tanpa build step. Hash lama dijawab dengan berkas terbaru dan `no-store`. Service worker menyimpan aset dengan path tanpa prefix.
+- **Konsekuensi:** Tidak perlu purge Cloudflare setelah deploy. Import antar-modul JS harus tetap relatif, bukan `/js/...`.

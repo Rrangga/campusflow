@@ -53,6 +53,29 @@ describe('PWA', () => {
     }
   });
 
+  it('index.html menunjuk aset berversi yang boleh di-cache selamanya; versi lama tidak disimpan', async () => {
+    for (const url of ['/', '/index.html', '/halaman-apa-saja']) {
+      const res = await request(app).get(url).set('Accept', 'text/html');
+      expect(res.headers['cache-control']).toBe('no-cache');
+      const links = [...res.text.matchAll(/(?:href|src)="(\/[^"#?]+\.(?:js|css|png|svg|webmanifest))"/g)].map(
+        (m) => m[1]!,
+      );
+      expect(links.length).toBeGreaterThan(10);
+      for (const link of links) expect(link).toMatch(/^\/v-[0-9a-f]{12}\//);
+      if (url !== '/') continue;
+      for (const link of links) {
+        const asset = await request(app).get(link);
+        expect(asset.status, link).toBe(200);
+        expect(asset.headers['cache-control']).toContain('immutable');
+      }
+    }
+    const stale = await request(app).get('/v-000000000000/js/main.js');
+    expect(stale.status).toBe(200);
+    expect(stale.headers['cache-control']).toBe('no-store');
+    for (const path of ['js/tidak-ada.js', 'dev/components.html'])
+      expect((await request(app).get(`/v-000000000000/${path}`)).status, path).toBe(404);
+  });
+
   it('modulepreload di index.html menunjuk modul yang ada dan ikut di-precache', async () => {
     const html = await readFile(path.join(PUBLIC, 'index.html'), 'utf8');
     const hrefs = [...html.matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]!);
@@ -78,7 +101,7 @@ describe('PWA', () => {
     expect((await request(app).get('/js/tidak-ada.js')).status).toBe(404);
     const spa = await request(app).get('/tasks').set('Accept', 'text/html');
     expect(spa.status).toBe(200);
-    expect(spa.text).toContain('<link rel="manifest" href="/manifest.webmanifest">');
+    expect(spa.text).toMatch(/<link rel="manifest" href="\/v-[0-9a-f]{12}\/manifest\.webmanifest">/);
   });
 });
 

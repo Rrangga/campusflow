@@ -4,7 +4,7 @@
  * - /api/* tidak pernah di-cache.
  * - Web Push: tampilkan notifikasi; klik → fokus tab yang ada atau buka jendela baru.
  */
-const VERSION = '2026.12.12-auth2';
+const VERSION = '2026.12.12-auth3';
 const CACHE = `campusflow-shell-${VERSION}`;
 
 const SHELL = [
@@ -101,17 +101,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Server menambahkan prefix versi /v-<hash>/ pada aset; cache offline memakai path aslinya.
+  const asset = url.pathname.replace(/^\/v-[0-9a-f]{12}(?=\/)/, '');
   // Aset statis: network-first agar selalu versi terbaru; simpan salinan untuk offline.
   event.respondWith(
     fetch(request)
       .then((res) => {
-        if (res.ok && SHELL.includes(url.pathname)) {
+        if (res.ok && SHELL.includes(asset)) {
           const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(url.pathname, copy));
+          caches.open(CACHE).then((cache) => cache.put(asset, copy));
         }
         return res;
       })
-      .catch(async () => (await caches.match(url.pathname)) || Response.error()),
+      .catch(async () => (await caches.match(asset)) || Response.error()),
   );
 });
 
