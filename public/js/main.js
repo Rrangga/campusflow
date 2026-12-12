@@ -3,6 +3,7 @@ import { initPasswordToggles } from './forms.js';
 import { initModals } from './ui/overlay.js';
 import { initAssistant } from './pages/assistant.js';
 import { initAuth, resetToken, showAuthScreen } from './pages/auth.js';
+import { intent, joinCode } from './pages/join-intent.js';
 import { initCalendar, renderCalendar } from './pages/calendar.js';
 import { initSchedule, loadSchedule, renderSchedule } from './pages/schedule.js';
 import { initDashboard, renderDashboard, renderTodayClasses } from './pages/dashboard.js';
@@ -51,12 +52,30 @@ function takeNotice() {
   if (NOTICES[notice]) toast(NOTICES[notice], 9000);
 }
 
+/** Halaman gabung kelas (layar penuh, untuk yang sudah maupun belum login). */
+async function openJoin() {
+  try {
+    const { showJoin } = await import('./pages/join.js');
+    await showJoin((hash) => {
+      history.replaceState(null, '', hash);
+      if (state.user) enter();
+      else showAuthScreen(hash === '#register' ? 'register' : 'login');
+    });
+  } catch {
+    toast('Halaman gabung belum bisa dimuat. Periksa koneksi lalu coba lagi.');
+  }
+}
+
 /** Setelah login: user baru melewati onboarding dulu. */
 function enter() {
   takeNotice();
+  // Login dari halaman gabung: kembali ke sana untuk menyelesaikannya.
+  if (!joinCode() && intent.get()) history.replaceState(null, '', `#join/${intent.get()}`);
+  if (joinCode()) return openJoin();
   if (state.user.onboarded) return showApp();
   startOnboarding((hash) => {
     history.replaceState(null, '', hash);
+    if (joinCode()) return openJoin();
     showApp();
     toast(`Selamat datang di CampusFlow, ${state.user.name.split(/\s+/)[0]}!`);
   });
@@ -80,13 +99,20 @@ onPage('profile', () => {
   renderSettings();
 });
 onPage('notifications', renderNotifPage);
-onPage('admin', async (params) => {
-  try {
-    (await import('./pages/admin/main.js')).renderAdmin(params);
-  } catch {
-    toast('Panel peneliti belum bisa dimuat. Periksa koneksi lalu coba lagi.');
-  }
-});
+/** Halaman yang modulnya dimuat saat pertama dibuka. */
+const lazyPage = (page, load, fn) =>
+  onPage(page, async (params) => {
+    let mod;
+    try {
+      mod = await load();
+    } catch {
+      return toast('Halaman ini belum bisa dimuat. Periksa koneksi lalu coba lagi.');
+    }
+    mod[fn](params);
+  });
+lazyPage('kelas', () => import('./pages/classes/main.js'), 'renderClasses');
+lazyPage('kelas-detail', () => import('./pages/classes/main.js'), 'renderClassDetail');
+lazyPage('admin', () => import('./pages/admin/main.js'), 'renderAdmin');
 
 initModals();
 initPasswordToggles();
@@ -150,7 +176,12 @@ if ('serviceWorker' in navigator) {
 
 // --- Boot ---
 // Tautan reset dibuka di tab yang sudah memuat aplikasi (hanya hash yang berubah).
-window.addEventListener('hashchange', () => resetToken() && location.reload());
+window.addEventListener('hashchange', () => {
+  if (resetToken()) location.reload();
+  else if (joinCode()) openJoin();
+  // Kembali (tombol Back) dari halaman gabung ke aplikasi.
+  else if (state.user?.onboarded && $('#app').classList.contains('hidden')) showApp();
+});
 async function boot() {
   const [meta, me] = await Promise.allSettled([get('/meta'), get('/auth/me', { allow401: true })]);
   if (meta.status === 'fulfilled') state.meta = meta.value;
@@ -158,7 +189,8 @@ async function boot() {
   else if (me.status === 'fulfilled') {
     state.user = me.value.user;
     enter();
-  } else {
+  } else if (joinCode()) openJoin();
+  else {
     showAuthScreen(location.hash === '#register' ? 'register' : 'login');
     if (me.reason?.status !== 401) toast(me.reason?.message || 'Gagal memuat aplikasi.');
   }

@@ -2,11 +2,12 @@ import { post } from '../api.js';
 import { clearErrors, fieldValue, handleFormError, showErrors, withBusy } from '../forms.js';
 import { state } from '../state.js';
 import { $, $$, toast } from '../utils.js';
+import { intent } from './join-intent.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let onAuthenticated = () => {};
 
-const VIEWS = ['login', 'register', 'forgot', 'reset', 'onboarding', 'path'];
+const VIEWS = ['login', 'register', 'forgot', 'reset', 'onboarding', 'path', 'join'];
 /** Alasan gagal dari callback Google: `/#masuk?error=…`. */
 const GOOGLE_ERRORS = {
   google: 'Masuk dengan Google gagal atau dibatalkan. Coba lagi, atau masuk dengan password.',
@@ -31,9 +32,12 @@ export function selectAuthTab(tab) {
     b.setAttribute('aria-selected', String(b.dataset.authTab === view)),
   );
   VIEWS.forEach((v) => ($(`#${v}Form`).hidden = v !== view));
+  $('#googleBtn').href = intent.get()
+    ? `/api/auth/google/start?next=${encodeURIComponent(`/#join/${intent.get()}`)}`
+    : '/api/auth/google/start';
   if (view === 'forgot') showForgot();
   const first = $$('input', $(`#${view}Form`)).find((i) => i.offsetParent);
-  (first ?? $(`#${view}Title`)).focus({ preventScroll: true });
+  (first ?? $(`#${view}Title`))?.focus({ preventScroll: true });
 }
 
 /** Siapkan layar lupa password; sent = permintaan email sudah diterima. */

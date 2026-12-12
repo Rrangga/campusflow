@@ -32,6 +32,7 @@
   <link rel="modulepreload" href="/js/state.js">
   <link rel="modulepreload" href="/js/pages/auth.js">
   <link rel="modulepreload" href="/js/pages/onboarding.js">
+  <link rel="modulepreload" href="/js/pages/join-intent.js">
   <link rel="modulepreload" href="/js/pages/calendar.js">
   <link rel="modulepreload" href="/js/ui/confirm.js">
   <link rel="modulepreload" href="/js/ui/feedback.js">
@@ -111,6 +112,7 @@
           <div class="card flush"><button type="button" class="set-row" data-path="create"><span><b>Buat kelas</b><small>Saya kosma dan ingin mengatur kelas</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=2#chevron-right"/></svg></button><button type="button" class="set-row" data-path="join" aria-expanded="false" aria-controls="pathJoin"><span><b>Gabung dengan kode</b><small>Saya punya kode atau tautan dari kosma</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=2#chevron-right"/></svg></button><button type="button" class="set-row" data-path="solo"><span><b>Pakai sendiri</b><small>Catat tugas dan jadwal pribadi dulu</small></span><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=2#chevron-right"/></svg></button></div>
           <div id="pathJoin" class="stack" hidden><div class="field"><label for="pathCode">Kode atau tautan kelas</label><input id="pathCode" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200" placeholder="ABCD2345"><small class="field-error" data-error-for="code"></small></div><button class="btn primary full" type="submit"><span data-label>Lihat kelas</span></button></div>
         </form>
+        <form id="joinForm" aria-labelledby="joinTitle" novalidate hidden><div id="joinBody" class="stack"></div></form>
         <p class="auth-legal small text-2"><a class="link small" href="/privasi">Privasi</a> · <a class="link small" href="/ketentuan">Ketentuan</a></p>
       </div>
     </main>
@@ -119,7 +121,7 @@
   <div id="app" class="app hidden">
     <aside class="sidebar" aria-label="Navigasi samping">
       <a class="wordmark" href="#dashboard" data-page="dashboard"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#star4"/></svg>CampusFlow</a>
-      <nav class="side-nav" aria-label="Menu utama"><a class="nav-item" href="#dashboard" data-page="dashboard"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#house"/></svg><span>Beranda</span></a><a class="nav-item" href="#tasks" data-page="tasks"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#list"/></svg><span>Tugas</span><span class="count" id="taskNavCount"></span></a><a class="nav-item" href="#calendar" data-page="calendar"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#calendar"/></svg><span>Kalender</span></a><a class="nav-item" href="#schedule" data-page="schedule"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#clock"/></svg><span>Jadwal</span></a><a class="nav-item" href="#notifications" data-page="notifications"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#bell"/></svg><span>Pengingat</span></a></nav>
+      <nav class="side-nav" aria-label="Menu utama"><a class="nav-item" href="#dashboard" data-page="dashboard"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#house"/></svg><span>Beranda</span></a><a class="nav-item" href="#tasks" data-page="tasks"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#list"/></svg><span>Tugas</span><span class="count" id="taskNavCount"></span></a><a class="nav-item" href="#kelas" data-page="kelas"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#users"/></svg><span>Kelas</span></a><a class="nav-item" href="#calendar" data-page="calendar"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#calendar"/></svg><span>Kalender</span></a><a class="nav-item" href="#schedule" data-page="schedule"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#clock"/></svg><span>Jadwal</span></a><a class="nav-item" href="#notifications" data-page="notifications"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#bell"/></svg><span>Pengingat</span></a></nav>
       <div class="admin-only" hidden><p class="side-label" id="adminNavLabel">Peneliti</p><nav class="side-nav" aria-labelledby="adminNavLabel"><a class="nav-item" href="#admin" data-page="admin"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#shield"/></svg><span>Formulir</span></a></nav></div>
       <div class="side-user"><a class="side-me" href="#profile" data-page="profile"><span class="avatar" data-user-initials aria-hidden="true"></span><span class="grow"><b id="sideName"></b><small id="sideRole">Mahasiswa</small></span></a><button id="logoutBtn" type="button" class="icon-btn" aria-label="Keluar"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#log-out"/></svg></button></div>
     </aside>
@@ -147,6 +149,12 @@
         </div>
       </section>
 
+      <section id="page-kelas" class="page">
+        <div class="page-head" id="classActions" hidden><p class="text-2">Kelas yang kamu ikuti.</p><div class="row"><button type="button" class="btn secondary" data-class-join>Gabung</button><button type="button" class="btn primary" data-class-new><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#plus"/></svg><span>Buat kelas</span></button></div></div>
+        <div id="classList" aria-live="polite"></div>
+      </section>
+      <section id="page-kelas-detail" class="page"><div id="classDetail"></div></section>
+
       <section id="page-assistant" class="page">
         <div class="settings stack">
           <p class="text-2">Tanya soal tugas, jadwal, dan pengumuman milikmu. Jawaban disusun dari datamu dengan aturan tetap, bukan AI.</p>
@@ -168,6 +176,7 @@
       </section>
 
       <section id="page-calendar" class="page">
+        <nav class="seg mob-only cal-switch" aria-label="Kalender atau jadwal"><a href="#calendar" aria-current="page">Kalender</a><a href="#schedule">Jadwal</a></nav>
         <div class="page-head"><div class="row cal-nav"><button type="button" id="prevMonth" class="icon-btn" aria-label="Bulan sebelumnya"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#chevron-left"/></svg></button><h2 id="monthLabel" aria-live="polite"></h2><button type="button" id="nextMonth" class="icon-btn" aria-label="Bulan berikutnya"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#chevron-right"/></svg></button><button type="button" id="todayMonth" class="btn ghost sm">Hari ini</button></div><button type="button" id="addAgendaBtn" class="btn primary"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#plus"/></svg><span>Tambah agenda</span></button></div>
         <div class="cols cal-cols">
           <div><div class="cal-grid" id="calendarGrid"></div><p class="cal-legend small"><span class="k-deadline">Deadline</span><span class="k-class">Kuliah</span><span class="k-agenda">Agenda</span></p></div>
@@ -177,6 +186,7 @@
       </section>
 
       <section id="page-schedule" class="page">
+        <nav class="seg mob-only cal-switch" aria-label="Kalender atau jadwal"><a href="#calendar">Kalender</a><a href="#schedule" aria-current="page">Jadwal</a></nav>
         <div class="page-head"><p class="text-2" id="scheduleInfo"></p><button type="button" id="addClassBtn" class="btn primary"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#plus"/></svg><span>Tambah kelas</span></button></div>
         <div class="choices mob-only day-chips" id="dayChips" role="group" aria-label="Pilih hari"></div>
         <div id="weekGrid"></div>
@@ -253,7 +263,7 @@
       </section>
       </main>
     </div>
-    <nav class="bottom-nav" aria-label="Navigasi utama"><a class="bottom-item" href="#dashboard" data-page="dashboard"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#house"/></svg><span>Beranda</span></a><a class="bottom-item" href="#tasks" data-page="tasks"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#list"/></svg><span>Tugas</span></a><a class="bottom-item" href="#calendar" data-page="calendar"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#calendar"/></svg><span>Kalender</span></a><a class="bottom-item" href="#schedule" data-page="schedule"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#clock"/></svg><span>Jadwal</span></a><a class="bottom-item" href="#profile" data-page="profile"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#user"/></svg><span>Profil</span></a></nav>
+    <nav class="bottom-nav" aria-label="Navigasi utama"><a class="bottom-item" href="#dashboard" data-page="dashboard"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#house"/></svg><span>Beranda</span></a><a class="bottom-item" href="#tasks" data-page="tasks"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#list"/></svg><span>Tugas</span></a><a class="bottom-item" href="#kelas" data-page="kelas"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#users"/></svg><span>Kelas</span></a><a class="bottom-item" href="#calendar" data-page="calendar"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#calendar"/></svg><span>Kalender</span></a><a class="bottom-item" href="#profile" data-page="profile"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#user"/></svg><span>Profil</span></a></nav>
     <button type="button" class="fab" id="fab" aria-label="Tambah tugas" hidden><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#plus"/></svg></button>
   </div>
 
@@ -295,6 +305,9 @@
       <div class="form-error" role="alert"></div>
       <div class="modal-foot"><button type="button" class="btn secondary" data-close-modal>Batal</button><button type="submit" class="btn primary"><span data-label>Simpan agenda</span></button></div>
     </form></div></div>
+  <div id="sheet" class="modal drawer hidden" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card">
+    <div class="modal-head"><h2 id="sheetTitle">Form</h2><button type="button" class="icon-btn" data-close-modal aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#x"/></svg></button></div>
+    <div id="sheetBody"></div></div></div>
   <div id="surveyModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="surveyTitle"><div class="modal-backdrop" data-survey-act="close"></div><div class="modal-card wide" id="surveyCard"></div></div>
   <div id="responseModal" class="modal drawer hidden" role="dialog" aria-modal="true" aria-labelledby="responseModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card">
     <div class="modal-head"><h2 id="responseModalTitle">Detail jawaban</h2><button type="button" class="icon-btn" data-close-modal aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#x"/></svg></button></div>

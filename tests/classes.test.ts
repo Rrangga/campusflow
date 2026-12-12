@@ -283,6 +283,14 @@ describe('anggota & kosma', () => {
     expect((await m.agent.get(`/api/classes/${cls.id}`)).status).toBe(404);
   });
 
+  it('permintaan yang menunggu bisa dibatalkan sendiri; bukan anggota 404', async () => {
+    const cls = await createClassWith(app, { joinMode: 'approval' });
+    const m = await joinAs(app, cls);
+    expect((await m.agent.post(`/api/classes/${cls.id}/leave`)).status).toBe(204);
+    expect((await m.agent.post(`/api/classes/${cls.id}/leave`)).status).toBe(404);
+    expect((await m.agent.get('/api/classes')).body.classes).toEqual([]);
+  });
+
   it('hapus kelas butuh nama yang sama', async () => {
     const cls = await createClassWith(app);
     const wrong = await cls.kosma.agent.delete(`/api/classes/${cls.id}`).send({ confirmName: 'if-5a' });

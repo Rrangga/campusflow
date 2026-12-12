@@ -53,3 +53,4 @@ export const get = (path, opts) => api(path, { ...opts, method: 'GET' });
 export const post = (path, body, opts) => api(path, { ...opts, method: 'POST', body });
 export const patch = (path, body, opts) => api(path, { ...opts, method: 'PATCH', body });
 export const remove = (path, body, opts) => api(path, { ...opts, method: 'DELETE', body });
+export const put = (path, body, opts) => api(path, { ...opts, method: 'PUT', body });

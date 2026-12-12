@@ -113,8 +113,7 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
   });
 
   router.post('/classes/:id/leave', async (req, res) => {
-    const user = currentUser(req);
-    await leaveClass(await requireMember(user.id, req.params.id), user.id);
+    await leaveClass(req.params.id, currentUser(req).id);
     res.status(204).end();
   });
 

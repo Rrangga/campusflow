@@ -18,7 +18,7 @@ import { requireUuid } from '../../lib/ids.js';
 import { deleteAssignments, removeClassTasks, syncClassAssignmentsSafely } from '../assignments/service.js';
 import { insertNotifications, pushInBackground } from '../notifications/notify.js';
 import { isUniqueViolation } from '../auth/service.js';
-import type { ClassAccess } from './access.js';
+import { CLASS_NOT_FOUND, type ClassAccess } from './access.js';
 import {
   CODE_ALPHABET,
   CODE_LENGTH,
@@ -319,11 +319,6 @@ async function dropMember(tx: Tx, classId: string, userId: string): Promise<void
     .where(and(eq(classMembers.classId, classId), eq(classMembers.userId, userId)));
 }
 
-export async function leaveClass({ cls, role }: ClassAccess, userId: string): Promise<void> {
-  if (role === 'kosma') throw conflict('Pindahkan peran kosma ke anggota lain sebelum keluar dari kelas.');
-  await getDb().transaction((tx) => dropMember(tx, cls.id, userId));
-}
-
 async function getMember(db: DbLike, classId: string, rawUserId: unknown): Promise<ClassMember> {
   const userId = requireUuid(rawUserId, MEMBER_NOT_FOUND);
   const [row] = await db
@@ -333,6 +328,21 @@ async function getMember(db: DbLike, classId: string, rawUserId: unknown): Promi
     .limit(1);
   if (!row) throw notFound(MEMBER_NOT_FOUND);
   return row;
+}
+
+/** Keluar dari kelas, atau batalkan permintaan gabung yang masih menunggu. */
+export async function leaveClass(rawClassId: unknown, userId: string): Promise<void> {
+  const classId = requireUuid(rawClassId, CLASS_NOT_FOUND);
+  await getDb().transaction(async (tx) => {
+    const [member] = await tx
+      .select({ role: classMembers.role })
+      .from(classMembers)
+      .where(and(eq(classMembers.classId, classId), eq(classMembers.userId, userId)));
+    if (!member) throw notFound(CLASS_NOT_FOUND);
+    if (member.role === 'kosma')
+      throw conflict('Pindahkan peran kosma ke anggota lain sebelum keluar dari kelas.');
+    await dropMember(tx, classId, userId);
+  });
 }
 
 /** Keluarkan anggota atau tolak permintaan gabung. */
