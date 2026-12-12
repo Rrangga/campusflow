@@ -1,6 +1,6 @@
 import { get, patch, post, remove } from '../api.js';
 import { confirmDialog } from '../ui/confirm.js';
-import { clearErrors, handleFormError, showErrors, withBusy } from '../forms.js';
+import { clearErrors, fieldValue, handleFormError, showErrors, withBusy } from '../forms.js';
 import { closeModal, openModal } from '../ui/overlay.js';
 import {
   currentSubscription,
@@ -28,6 +28,7 @@ export function initSettings({ accountDeleted }) {
     renderTheme();
   });
 
+  $('#googleUnlink').addEventListener('click', unlinkGoogle);
   const pwForm = $('#passwordForm');
   pwForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -35,14 +36,21 @@ export function initSettings({ accountDeleted }) {
     const currentPassword = pwForm.elements.namedItem('currentPassword').value;
     const newPassword = pwForm.elements.namedItem('newPassword').value;
     const fields = {};
-    if (!currentPassword) fields.currentPassword = 'Password saat ini wajib diisi';
+    const first = !state.user.hasPassword;
+    if (!first && !currentPassword) fields.currentPassword = 'Password saat ini wajib diisi';
     if (newPassword.length < 8) fields.newPassword = 'Password minimal 8 karakter';
     if (Object.keys(fields).length) return showErrors(pwForm, fields);
     await withBusy(pwForm.querySelector('button[type=submit]'), async () => {
       try {
-        await post('/me/password', { currentPassword, newPassword });
+        await post('/me/password', first ? { newPassword } : { currentPassword, newPassword });
         pwForm.reset();
-        toast('Password berhasil diganti. Perangkat lain telah keluar.');
+        state.user = { ...state.user, hasPassword: true };
+        renderAccount();
+        toast(
+          first
+            ? 'Password dibuat. Sekarang kamu bisa masuk dengan email dan password.'
+            : 'Password berhasil diganti. Perangkat lain telah keluar.',
+        );
       } catch (err) {
         handleFormError(pwForm, err);
       }
@@ -54,16 +62,22 @@ export function initSettings({ accountDeleted }) {
   $('#deleteAccountBtn').addEventListener('click', () => {
     delForm.reset();
     clearErrors(delForm);
+    $('#deletePasswordField').hidden = !state.user.hasPassword;
+    $('#deleteEmailField').hidden = state.user.hasPassword;
     openModal(modal);
   });
   delForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     clearErrors(delForm);
     const password = delForm.elements.namedItem('password').value;
-    if (!password) return showErrors(delForm, { password: 'Password wajib diisi' });
+    const confirmEmail = fieldValue(delForm, 'confirmEmail').toLowerCase();
+    const byPassword = state.user.hasPassword;
+    if (byPassword && !password) return showErrors(delForm, { password: 'Password wajib diisi' });
+    if (!byPassword && confirmEmail !== state.user.email)
+      return showErrors(delForm, { confirmEmail: 'Email tidak sama dengan email akunmu' });
     await withBusy(delForm.querySelector('button[type=submit]'), async () => {
       try {
-        await remove('/me', { password });
+        await remove('/me', byPassword ? { password } : { confirmEmail });
         closeModal(modal);
         onAccountDeleted();
         toast('Akun dan seluruh datamu telah dihapus.');
@@ -72,6 +86,53 @@ export function initSettings({ accountDeleted }) {
       }
     });
   });
+}
+
+// ---------- Akun: password & Google ----------
+
+let googleEmail = null;
+
+function renderAccount() {
+  const { hasPassword } = state.user;
+  $('#passwordTitle').textContent = hasPassword ? 'Ganti password' : 'Buat password';
+  $('#passwordHint').textContent = hasPassword
+    ? 'Setelah diganti, perangkat lain akan keluar otomatis.'
+    : 'Akunmu belum punya password. Buat satu supaya bisa masuk tanpa Google.';
+  $('#currentPasswordField').hidden = !hasPassword;
+  $('#googleStatus').textContent = googleEmail
+    ? `Tertaut ke ${googleEmail}`
+    : `Belum tertaut. Masuk dengan Google memakai ${state.user.email} untuk menautkan.`;
+  $('#googleUnlink').hidden = !googleEmail || !hasPassword;
+}
+
+async function refreshAccount() {
+  googleEmail = null;
+  renderAccount();
+  const row = $('#googleRow');
+  try {
+    const { items } = await get('/me/identities');
+    googleEmail = items.find((i) => i.provider === 'google')?.email ?? null;
+    row.hidden = !googleEmail && !state.meta?.googleLogin;
+    renderAccount();
+  } catch {
+    row.hidden = true;
+  }
+}
+
+async function unlinkGoogle() {
+  const ok = await confirmDialog({
+    title: 'Lepas akun Google?',
+    message: 'Setelah dilepas, masuk memakai email dan passwordmu.',
+    confirmLabel: 'Lepas',
+  });
+  if (!ok) return;
+  try {
+    await remove('/me/identities/google');
+    toast('Akun Google dilepas.');
+  } catch (err) {
+    toast(err.message || 'Gagal melepas akun Google.');
+  }
+  await refreshAccount();
 }
 
 // ---------- Notifikasi ----------
@@ -342,6 +403,7 @@ function renderTheme() {
 /** Dipanggil setiap halaman Profil dibuka (bagian pengaturan). */
 export function renderSettings() {
   clearErrors($('#passwordForm'));
+  refreshAccount();
   renderTheme();
   refreshNotifSection();
   renderFeed();

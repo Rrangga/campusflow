@@ -23,12 +23,12 @@ export function initials(name) {
 }
 
 let toastTimer;
-export function toast(msg) {
+export function toast(msg, ms = 3000) {
   const t = $('#toast');
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 
 export function debounce(fn, ms = 250) {

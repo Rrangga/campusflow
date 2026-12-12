@@ -45,7 +45,7 @@ export function startOrbit(svg) {
     return `<g class="o-day"><circle cx="${x}" cy="${y}" r="4"/><text x="${lx}" y="${ly}" dy=".35em">${d}</text></g>`;
   }).join(
     '',
-  )}<circle class="o-sec" r="5"/><g class="o-star"><circle r="24"/><use href="/icons/sprite.svg?v=1#star4" x="-17" y="-17" width="34" height="34"/></g><text class="o-time" x="${C.x}" y="${C.y + 12}"></text><text class="o-date" x="${C.x}" y="${C.y + 44}"></text>`;
+  )}<circle class="o-sec" r="5"/><g class="o-star"><circle r="24"/><use href="/icons/sprite.svg?v=2#star4" x="-17" y="-17" width="34" height="34"/></g><text class="o-time" x="${C.x}" y="${C.y + 12}"></text><text class="o-date" x="${C.x}" y="${C.y + 44}"></text>`;
   const el = (s) => svg.querySelector(s);
   const days = svg.querySelectorAll('.o-day');
 

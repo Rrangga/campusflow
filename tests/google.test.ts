@@ -293,6 +293,8 @@ describe('stub Google khusus dev', () => {
     expect(start.headers.location).toBe('/api/dev/google-stub?next=%2F%23join%2FABCDEFGH');
     expect((await agent.get(start.headers.location!)).headers.location).toBe('/#join/ABCDEFGH');
     expect((await agent.get('/api/auth/me')).body.user.email).toBe('google-demo@example.com');
+    const direct = await agentFor(dev).get('/api/dev/google-stub?email=baru@example.com');
+    expect(direct.headers.location).toBe('/#onboarding');
 
     const prod = createTestApp();
     expect((await request(prod).get('/api/dev/google-stub')).status).toBe(404);

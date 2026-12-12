@@ -6,6 +6,7 @@ import { initAuth, resetToken, showAuthScreen } from './pages/auth.js';
 import { initCalendar, renderCalendar } from './pages/calendar.js';
 import { initSchedule, loadSchedule, renderSchedule } from './pages/schedule.js';
 import { initDashboard, renderDashboard, renderTodayClasses } from './pages/dashboard.js';
+import { initOnboarding, startOnboarding } from './pages/onboarding.js';
 import { initInformation, renderInformation } from './pages/information.js';
 import { initNotifications, renderNotifPage } from './pages/notifications.js';
 import { fillProfileForm, initProfile } from './pages/profile.js';
@@ -32,6 +33,33 @@ function showApp() {
   fillProfileForm();
   renderAll();
   startRouter();
+}
+
+const NOTICES = {
+  'password-disabled':
+    'Password lama akun ini dinonaktifkan karena emailnya belum pernah diverifikasi. Buat password baru di Profil.',
+};
+
+/** Pesan sekali tayang dari server di dalam hash (`?notice=…`), lalu dibersihkan dari alamat. */
+function takeNotice() {
+  const [page, qs] = location.hash.split('?');
+  const params = new URLSearchParams(qs ?? '');
+  const notice = params.get('notice');
+  if (!notice) return;
+  params.delete('notice');
+  history.replaceState(null, '', (params.size ? `${page}?${params}` : page) || location.pathname);
+  if (NOTICES[notice]) toast(NOTICES[notice], 9000);
+}
+
+/** Setelah login: user baru melewati onboarding dulu. */
+function enter() {
+  takeNotice();
+  if (state.user.onboarded) return showApp();
+  startOnboarding((hash) => {
+    history.replaceState(null, '', hash);
+    showApp();
+    toast(`Selamat datang di CampusFlow, ${state.user.name.split(/\s+/)[0]}!`);
+  });
 }
 
 function signedOut(message) {
@@ -74,10 +102,10 @@ initProfile();
 initAssistant();
 initSettings({ accountDeleted: () => signedOut() });
 initSurveyPrompt();
-initAuth((user, isNew) => {
+initOnboarding();
+initAuth((user) => {
   state.user = user;
-  showApp();
-  if (isNew) toast(`Selamat datang di CampusFlow, ${user.name.split(/\s+/)[0]}!`);
+  enter();
 });
 
 onUnauthorized(() => {
@@ -129,7 +157,7 @@ async function boot() {
   if (resetToken()) showAuthScreen('reset');
   else if (me.status === 'fulfilled') {
     state.user = me.value.user;
-    showApp();
+    enter();
   } else {
     showAuthScreen(location.hash === '#register' ? 'register' : 'login');
     if (me.reason?.status !== 401) toast(me.reason?.message || 'Gagal memuat aplikasi.');

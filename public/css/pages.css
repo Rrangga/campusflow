@@ -7,6 +7,7 @@
 .auth-art>div{display:none}
 .auth-main{flex:1;display:flex;justify-content:center;padding:var(--s6) var(--s4) var(--s12);background:var(--bg);border-radius:20px 20px 0 0}
 .auth-card{display:flex;flex-direction:column;gap:var(--s6);width:100%;max-width:400px}
+.auth-card>[role=tabpanel]{display:contents}
 .auth-card form{display:flex;flex-direction:column;gap:var(--s4)}
 .auth-card form>*{animation:rise .45s var(--ease) both}
 .auth-card form>:nth-child(2){animation-delay:.04s}.auth-card form>:nth-child(3){animation-delay:.08s}.auth-card form>:nth-child(4){animation-delay:.12s}.auth-card form>:nth-child(n+5){animation-delay:.16s}
@@ -16,10 +17,16 @@
 .auth .seg>*{position:relative;flex-basis:0;background:none}
 .auth .seg::before{content:"";position:absolute;inset:3px auto 3px 3px;width:calc(50% - 4px);border-radius:6px;background:var(--selected);transition:transform .32s var(--ease)}
 .auth[data-view=register] .seg::before{transform:translateX(calc(100% + 2px))}
+.or{display:flex;align-items:center;gap:var(--s3);color:var(--meta-strong)}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.auth-legal{text-align:center}
+.legal{display:flex;flex-direction:column;gap:var(--s4);max-width:680px;margin:0 auto;padding:var(--s8) var(--s4) var(--s12)}
+.legal h2{margin-bottom:var(--s2)}
+.legal ul{display:grid;gap:var(--s2);padding-left:var(--s5);list-style:disc}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 /* Jam orbit */
 .orbit{width:100%;max-height:230px;overflow:visible;transition:max-height .4s var(--ease),opacity .3s}
-.auth[data-view=register] .orbit{max-height:0;opacity:0}
+.auth:is([data-view=register],[data-view=onboarding],[data-view=path],[data-view=join]) .orbit{max-height:0;opacity:0}
 .orbit ellipse,.o-past{fill:none;stroke:currentColor;stroke-width:1.5;stroke-opacity:.28}
 .orbit ellipse{stroke-dasharray:1;animation:draw 1.4s var(--ease) both}
 .o-past{stroke-width:3;stroke-opacity:.9;stroke-linecap:round}
@@ -35,7 +42,7 @@
 .auth{flex-direction:row}
 .auth-art{flex:0 0 50%;justify-content:space-between;gap:var(--s6);padding:var(--s12)}
 .auth-art>div{display:block}
-.orbit,.auth[data-view=register] .orbit{max-height:56vh;opacity:1}
+.auth[data-view] .orbit{max-height:56vh!important;opacity:1!important}
 .orbit text{font-size:19px}
 .auth-sub{margin-top:var(--s2);font-size:17px;opacity:.85}
 .auth-main{align-items:center;padding:var(--s8);border-radius:0}

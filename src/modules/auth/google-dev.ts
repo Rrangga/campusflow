@@ -17,7 +17,7 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const querySchema = z.object({
   email: emailField.default('google-demo@example.com'),
   name: z.string().trim().min(1).max(100).default('Mahasiswa Google'),
-  next: z.unknown().transform(safeNext),
+  next: z.unknown().optional().transform(safeNext),
 });
 
 /**

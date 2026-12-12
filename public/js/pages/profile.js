@@ -36,14 +36,14 @@ export function initProfile() {
     const name = fieldValue(form, 'name');
     const nim = fieldValue(form, 'nim');
     if (!name) fields.name = 'Nama wajib diisi';
-    if (!/^\d{6,20}$/.test(nim)) fields.nim = 'NIM harus berupa 6–20 digit angka';
+    if (nim && !/^\d{6,20}$/.test(nim)) fields.nim = 'NIM harus berupa 6–20 digit angka';
     if (Object.keys(fields).length) return showErrors(form, fields);
     const semester = fieldValue(form, 'semester');
     await withBusy(form.querySelector('button[type=submit]'), async () => {
       try {
         const { user } = await patch('/me', {
           name,
-          nim,
+          nim: nim || undefined,
           studyProgram: fieldValue(form, 'studyProgram') || null,
           faculty: fieldValue(form, 'faculty') || null,
           university: fieldValue(form, 'university') || null,

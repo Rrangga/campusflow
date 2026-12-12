@@ -1,5 +1,5 @@
 /** Ikon dari sprite Lucide. Naikkan versi ?v= bila sprite.svg berubah (di-cache 30 hari). */
-const SPRITE = '/icons/sprite.svg?v=1';
+const SPRITE = '/icons/sprite.svg?v=2';
 
 /** @param {string} name id simbol, mis. 'bell' @param {string} [cls] kelas tambahan, mis. 'i-sm' */
 export const icon = (name, cls = '') =>

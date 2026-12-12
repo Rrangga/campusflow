@@ -339,7 +339,7 @@ Dikerjakan di branch `kelas` (bercabang dari `redesign`), satu task satu commit.
 - [x] **KLS-01** Migrasi `0003_kelas`, skema, env baru, flag `/api/meta`
 - [x] **KLS-02** Pembersihan admin lama
 - [x] **KLS-03** Login Google (backend), password/NIM opsional, onboarding, `/privasi` & `/ketentuan`
-- [ ] **KLS-04** Frontend: tombol Google, onboarding, pengaturan akun
+- [x] **KLS-04** Frontend: tombol Google, onboarding, pengaturan akun
 - [ ] **KLS-05** Kelas (backend)
 - [ ] **KLS-06** Mata kuliah, pertemuan, PJ, jadwal gabungan
 - [ ] **KLS-07** Posting info & penugasan

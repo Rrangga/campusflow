@@ -1,19 +1,18 @@
 import { post } from '../api.js';
-import {
-  clearErrors,
-  fieldValue,
-  fillSemesterOptions,
-  handleFormError,
-  showErrors,
-  withBusy,
-} from '../forms.js';
+import { clearErrors, fieldValue, handleFormError, showErrors, withBusy } from '../forms.js';
 import { state } from '../state.js';
 import { $, $$, toast } from '../utils.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let onAuthenticated = () => {};
 
-const VIEWS = ['login', 'register', 'forgot', 'reset'];
+const VIEWS = ['login', 'register', 'forgot', 'reset', 'onboarding', 'path'];
+/** Alasan gagal dari callback Google: `/#masuk?error=…`. */
+const GOOGLE_ERRORS = {
+  google: 'Masuk dengan Google gagal atau dibatalkan. Coba lagi, atau masuk dengan password.',
+  closed: 'Pendaftaran akun baru sedang ditutup. Akun yang sudah ada tetap bisa masuk.',
+  disabled: 'Akun ini dinonaktifkan. Hubungi pengelola.',
+};
 const RESET_HASH = '#reset?token=';
 
 /** Token dari tautan reset yang sedang dibuka, atau '' bila bukan tautan reset. */
@@ -25,14 +24,16 @@ export function selectAuthTab(tab) {
   // Meninggalkan form reset: buang token dari alamat dan riwayat.
   if (view !== 'reset' && resetToken()) history.replaceState(null, '', location.pathname);
   $('#loginScreen').dataset.view = view;
-  $('#loginScreen .seg').hidden = view === 'forgot' || view === 'reset';
+  const entry = view === 'login' || view === 'register';
+  $('#loginScreen .seg').hidden = !entry;
+  $('#googleBox').hidden = !entry || !state.meta?.googleLogin;
   $$('[role=tab][data-auth-tab]').forEach((b) =>
     b.setAttribute('aria-selected', String(b.dataset.authTab === view)),
   );
   VIEWS.forEach((v) => ($(`#${v}Form`).hidden = v !== view));
   if (view === 'forgot') showForgot();
   const first = $$('input', $(`#${view}Form`)).find((i) => i.offsetParent);
-  (first ?? $('#forgotTitle')).focus({ preventScroll: true });
+  (first ?? $(`#${view}Title`)).focus({ preventScroll: true });
 }
 
 /** Siapkan layar lupa password; sent = permintaan email sudah diterima. */
@@ -50,9 +51,24 @@ function showForgot(sent = false) {
   form.querySelector('[type=submit]').hidden = sent || !byEmail;
 }
 
-export function showAuthScreen(tab = 'login') {
+/** Tampilkan satu panel layar penuh (dipakai juga oleh onboarding dan halaman gabung kelas). */
+export function showAuthView(view) {
   $('#app').classList.add('hidden');
   $('#loginScreen').classList.remove('hidden');
+  selectAuthTab(view);
+  // Hiasan: dimuat terpisah agar form tidak menunggunya.
+  import('../ui/orbit.js').then((m) => m.startOrbit($('#authOrbit'))).catch(() => {});
+}
+
+/** Ambil alasan gagal login Google dari alamat lalu bersihkan alamatnya. */
+function takeGoogleError() {
+  if (!location.hash.startsWith('#masuk')) return '';
+  const reason = new URLSearchParams(location.hash.split('?')[1] ?? '').get('error');
+  history.replaceState(null, '', location.pathname);
+  return reason ? (GOOGLE_ERRORS[reason] ?? GOOGLE_ERRORS.google) : '';
+}
+
+export function showAuthScreen(tab = 'login') {
   VIEWS.forEach((v) => {
     $(`#${v}Form`).reset();
     clearErrors($(`#${v}Form`));
@@ -60,9 +76,9 @@ export function showAuthScreen(tab = 'login') {
   const closed = Boolean(state.meta && !state.meta.registrationOpen);
   $('#registrationClosed').hidden = !closed;
   $('#registerForm button[type=submit]').disabled = closed;
-  selectAuthTab(tab);
-  // Hiasan: dimuat terpisah agar form tidak menunggunya.
-  import('../ui/orbit.js').then((m) => m.startOrbit($('#authOrbit'))).catch(() => {});
+  showAuthView(tab);
+  const error = takeGoogleError();
+  if (error) $('#loginForm .form-error').textContent = error;
 }
 
 function validateLogin(form) {
@@ -75,24 +91,20 @@ function validateLogin(form) {
 function validateRegister(form) {
   const fields = {};
   const name = fieldValue(form, 'name');
-  const nim = fieldValue(form, 'nim');
   const email = fieldValue(form, 'email').toLowerCase();
   const password = form.elements.namedItem('password').value;
   if (!name) fields.name = 'Nama wajib diisi';
-  if (!nim) fields.nim = 'NIM wajib diisi';
-  else if (!/^\d{6,20}$/.test(nim)) fields.nim = 'NIM harus berupa 6–20 digit angka';
   if (!email) fields.email = 'Email wajib diisi';
   else if (!EMAIL_RE.test(email)) fields.email = 'Format email tidak valid';
   if (!password) fields.password = 'Password wajib diisi';
   else if (password.length < 8) fields.password = 'Password minimal 8 karakter';
-  else if ([email, nim].includes(password.trim().toLowerCase()))
-    fields.password = 'Password tidak boleh sama dengan email atau NIM';
+  else if (password.trim().toLowerCase() === email)
+    fields.password = 'Password tidak boleh sama dengan email';
   return fields;
 }
 
 export function initAuth(callback) {
   onAuthenticated = callback;
-  fillSemesterOptions($('#regSemester'));
   $$('[data-auth-tab]').forEach((b) => b.addEventListener('click', () => selectAuthTab(b.dataset.authTab)));
 
   const loginForm = $('#loginForm');
@@ -111,7 +123,7 @@ export function initAuth(callback) {
           },
           { allow401: true },
         );
-        onAuthenticated(user, false);
+        onAuthenticated(user);
       } catch (err) {
         handleFormError(loginForm, err);
       }
@@ -159,19 +171,14 @@ export function initAuth(callback) {
     clearErrors(regForm);
     const fields = validateRegister(regForm);
     if (Object.keys(fields).length) return showErrors(regForm, fields);
-    const semester = fieldValue(regForm, 'semester');
     await withBusy(regForm.querySelector('button[type=submit]'), async () => {
       try {
         const { user } = await post('/auth/register', {
           name: fieldValue(regForm, 'name'),
-          nim: fieldValue(regForm, 'nim'),
           email: fieldValue(regForm, 'email'),
           password: regForm.elements.namedItem('password').value,
-          studyProgram: fieldValue(regForm, 'studyProgram') || null,
-          semester: semester ? Number(semester) : null,
-          classGroup: fieldValue(regForm, 'classGroup') || null,
         });
-        onAuthenticated(user, true);
+        onAuthenticated(user);
       } catch (err) {
         handleFormError(regForm, err);
       }
