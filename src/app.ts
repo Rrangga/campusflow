@@ -20,6 +20,7 @@ import { googleStubRouter } from './modules/auth/google-dev.js';
 import { googleRouter, type GoogleClient } from './modules/auth/google.js';
 import { authRouter } from './modules/auth/routes.js';
 import { calendarFeedRouter, calendarRouter } from './modules/calendar/routes.js';
+import { inviteRouter } from './modules/classes/invite.js';
 import { classesRouter } from './modules/classes/routes.js';
 import { informationRouter } from './modules/information/routes.js';
 import { devRouter } from './modules/notifications/dev-routes.js';
@@ -149,11 +150,13 @@ export function createApp({ env, logger = defaultLogger, rateLimits, googleClien
   const indexHtml = renderIndex(PUBLIC_DIR, version);
   // npm run dev: public/ berubah tanpa restart, jadi jangan dibekukan.
   const dev = env.NODE_ENV === 'development';
+  const index = () => (dev ? renderIndex(PUBLIC_DIR, version) : indexHtml);
   const sendIndex = (res: Response) => {
     res.setHeader('Cache-Control', 'no-cache');
-    res.type('html').send(dev ? renderIndex(PUBLIC_DIR, version) : indexHtml);
+    res.type('html').send(index());
   };
   app.use(legalRouter(env, `/v-${version}`));
+  app.use(inviteRouter(env, limiters.api, index));
   app.get('/index.html', (_req, res) => sendIndex(res));
   // /v-<hash>/js/x.js → /js/x.js. Versi yang cocok boleh di-cache selamanya; tab lama yang masih
   // memakai hash sebelumnya tetap dilayani, tetapi hasilnya tidak disimpan.

@@ -344,7 +344,7 @@ Dikerjakan di branch `kelas` (bercabang dari `redesign`), satu task satu commit.
 - [x] **KLS-06** Mata kuliah, pertemuan, PJ, jadwal gabungan
 - [x] **KLS-07** Posting info & penugasan
 - [x] **KLS-08** Kehadiran dosen
-- [ ] **KLS-09** `GET /j/:code`
+- [x] **KLS-09** `GET /j/:code`
 - [ ] **KLS-10** Frontend Kelas
 - [ ] **KLS-11** Frontend Mata kuliah
 - [ ] **KLS-12** Integrasi Tugas, Beranda, Jadwal/Kalender, Pengingat
