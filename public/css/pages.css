@@ -50,7 +50,7 @@
 /* Beranda */
 .dash{display:flex;flex-direction:column;gap:var(--s8)}
 .dash-col{display:contents}
-#dFocus{order:1}#dStats{order:2}#dSched{order:3}#dWeek{order:4}#dashboardBanners{order:5}
+#dFocus{order:1}#dClass{order:2}#dStats{order:3}#dSched{order:4}#dWeek{order:5}#dashboardBanners{order:6}
 .dash .stats{grid-template-columns:1fr 1fr}
 .progress{display:flex;align-items:center;gap:var(--s4);margin-top:var(--s5);padding-top:var(--s5);border-top:1px solid var(--line)}
 .progress p{margin-bottom:var(--s2);font-size:13px;color:var(--text-2)}
@@ -82,7 +82,8 @@
 .cal-legend span::before{content:"";display:inline-block;width:12px;height:2px;margin-right:6px;vertical-align:middle;background:var(--k)}
 .ev-list,.wk-list{padding:var(--s2)}
 button.sched{width:100%;text-align:left}
-button.sched:hover{background:var(--rose)}
+a.sched{color:inherit;text-decoration:none}
+a.sched:hover,button.sched:hover{background:var(--rose)}
 @media (min-width:834px){
 .cal-grid{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
 .cal-cell{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;gap:4px;min-height:108px;padding:var(--s2);border-top:1px solid var(--line);border-right:1px solid var(--line);border-radius:0;text-align:left}
@@ -91,7 +92,7 @@ button.sched:hover{background:var(--rose)}
 .cal-num{flex:none;font-size:13px}
 .cal-ev{width:auto;height:auto;padding-left:6px;border-left:2px solid var(--k);border-radius:0;background:none;font-size:12px;line-height:1.35;white-space:nowrap;text-overflow:ellipsis}
 .cal-ev+.cal-ev+.cal-ev{display:none}
-.cal-more{display:block;font-size:12px;color:var(--meta-strong)}
+.cal-more{display:block;font-size:12px;color:var(--text-2)}
 }
 @media (min-width:1200px){.cal-cols{grid-template-columns:minmax(0,1fr) 340px}}
 .cal-grid>.skel{grid-column:1/-1;min-height:300px}
@@ -109,7 +110,7 @@ button.sched:hover{background:var(--rose)}
 .wk-axis,.wk-col{height:calc(var(--rows) * 56px);overflow:hidden}
 .wk-col{position:relative;border-left:1px solid var(--line);background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 56px}
 .wk-col.is-today{background-color:var(--surface-2)}
-.wk-block{position:absolute;left:4px;right:4px;display:flex;flex-direction:column;gap:2px;padding:6px 8px;overflow:hidden;font-size:12px;color:var(--text-2);text-align:left;background:color-mix(in srgb,var(--c) 14%,var(--surface));border-left:3px solid var(--c);border-radius:6px}
+.wk-block{position:absolute;left:4px;right:4px;display:flex;flex-direction:column;gap:2px;padding:6px 8px;overflow:hidden;font-size:12px;color:var(--text-2);text-align:left;text-decoration:none;background:color-mix(in srgb,var(--c) 14%,var(--surface));border-left:3px solid var(--c);border-radius:6px}
 .wk-block:hover{background:color-mix(in srgb,var(--c) 22%,var(--surface))}
 .wk-block b{font-size:13px;font-weight:600;color:var(--text);line-height:1.3}
 .swatches{display:flex;flex-wrap:wrap;gap:var(--s1)}

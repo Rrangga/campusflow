@@ -1,19 +1,24 @@
 import { get } from '../api.js';
 import { state } from '../state.js';
+import { navigate } from '../router.js';
 import { actionBtn, emptyHTML, errorHTML, loadingHTML } from '../ui/feedback.js';
 import { taskRow } from '../ui/task-row.js';
 import {
   $,
+  ATTENDANCE,
   addDays,
+  clock,
+  courseUrl,
   dateKey,
   esc,
   formatClock,
   formatLongDate,
   greeting,
   on,
+  shortDate,
   shortDateKey,
 } from '../utils.js';
-import { initBanners, renderBanners } from './banners.js';
+import { banner, dismissed, initBanners, renderBanners } from './banners.js';
 import { handleTaskAction, openTaskModal, refreshTaskCounts, rememberTasks } from './tasks.js';
 
 const tz = () => state.user?.timezone || 'Asia/Jakarta';
@@ -26,12 +31,24 @@ const CLASS_TAG = {
   done: ['Selesai', 't-done'],
 };
 
-/** Baris jadwal; `editable` → tombol yang membuka form kelas (halaman Jadwal). */
+/** Keterangan asal pertemuan: kelas yang diikuti diberi awalan "Kelas". */
+export const classTag = (c) =>
+  c.source === 'class' && !/^kelas\b/i.test(c.className) ? `Kelas ${c.className}` : c.className;
+
+/**
+ * Baris jadwal. Pertemuan dari kelas hanya dibaca: menuju halaman mata kuliahnya.
+ * `editable` → jadwal pribadi menjadi tombol pembuka form (halaman Jadwal).
+ */
 export function schedRow(c, editable = false) {
   const tag = CLASS_TAG[c.state];
-  const meta = [c.room, c.className, c.lecturer].filter(Boolean).join(' · ');
-  const el = editable ? 'button' : 'div';
-  const attrs = editable ? ` type="button" data-edit-class="${esc(c.id)}"` : '';
+  const meta = [c.room, classTag(c), c.lecturer].filter(Boolean).join(' · ');
+  const shared = c.source === 'class';
+  const el = shared ? 'a' : editable ? 'button' : 'div';
+  const attrs = shared
+    ? ` href="${esc(courseUrl(c.classId, c.courseId))}"`
+    : editable
+      ? ` type="button" data-edit-class="${esc(c.id)}"`
+      : '';
   return `<${el}${attrs} class="sched${c.state === 'ongoing' ? ' is-now' : ''}" data-color="${esc(c.color)}"><span class="sched-time">${esc(formatClock(c.startTime))}<small>${esc(formatClock(c.endTime))}</small></span><span class="sched-bar"></span><span><span class="sched-name">${esc(c.course)}</span>${meta ? `<span class="sched-meta">${esc(meta)}</span>` : ''}</span>${tag ? `<span class="pill ${tag[1]}">${tag[0]}</span>` : '<span></span>'}</${el}>`;
 }
 
@@ -120,9 +137,9 @@ export async function renderTodayClasses() {
   try {
     const { classes } = await get('/schedule/today');
     box.innerHTML = classes.length
-      ? classes.map(schedRow).join('')
+      ? classes.map((c) => schedRow(c)).join('')
       : emptyHTML(
-          'Tidak ada kelas hari ini',
+          'Tidak ada kuliah hari ini',
           'Atur jadwal mingguanmu agar muncul di sini.',
           '<a class="btn secondary" href="#schedule">Atur jadwal</a>',
         );
@@ -132,12 +149,60 @@ export async function renderTodayClasses() {
   }
 }
 
+const INVITE_KEY = 'cf_class_invite_dismissed';
+
+/** Baris kehadiran dosen hari ini satu mata kuliah. */
+function todayRow(t) {
+  const [label, tone] = t.report ? ATTENDANCE[t.report.status] : ['Belum ada laporan', 't-done'];
+  const note = t.report && (t.report.verified ? 'Diverifikasi PJ' : 'Belum diverifikasi PJ');
+  return `<a class="set-row" href="${esc(courseUrl(t.classId, t.courseId))}"><span><b>${esc(t.courseName)}</b>${note ? `<small>${note}</small>` : ''}</span><span class="pill ${tone}">${esc(t.report ? `Dosen ${label.toLowerCase()}` : label)}</span></a>`;
+}
+
+function postRow(p) {
+  const meta = p.dueAt
+    ? `Deadline ${shortDate(p.dueAt, tz())} · ${clock(p.dueAt, tz())}`
+    : shortDate(p.createdAt, tz());
+  return `<a class="set-row" href="${esc(courseUrl(p.classId, p.courseId, p.id))}"><span><b>${esc(p.title)}</b><small>${esc(`${p.courseName} · ${meta}`)}</small></span><span class="pill ${p.dueAt ? 't-accent' : 't-info'}">${p.dueAt ? 'Penugasan' : 'Info'}</span></a>`;
+}
+
+/** Kartu "Kelas saya"; mahasiswa tanpa kelas mendapat ajakan yang bisa ditutup. */
+async function renderMyClasses() {
+  const box = $('#dClass');
+  let o;
+  try {
+    o = await get('/classes/overview');
+  } catch {
+    box.replaceChildren(); // kartu pelengkap: Beranda tetap utuh
+    return;
+  }
+  if (!o.classCount) {
+    box.replaceChildren();
+    if (!dismissed(INVITE_KEY))
+      box.append(
+        banner({
+          id: 'classInvite',
+          title: 'Kuliah bareng sekelas?',
+          text: 'Buat atau gabung kelas agar jadwal, info, dan penugasan masuk otomatis.',
+          primary: 'Buat atau gabung kelas',
+          dismissKey: INVITE_KEY,
+          onPrimary: () => navigate('kelas'),
+        }),
+      );
+    return;
+  }
+  const group = (title, rows) =>
+    rows.length ? `<h3 class="group-label">${title}</h3><div class="card flush">${rows.join('')}</div>` : '';
+  const body =
+    group('Dosen hari ini', o.today.map(todayRow)) + group('Info & penugasan terbaru', o.posts.map(postRow));
+  box.innerHTML = `<section aria-labelledby="classHeading"><div class="sec-head"><h2 id="classHeading">Kelas saya</h2><a class="btn ghost sm" href="#kelas">Lihat kelas</a></div>${body || '<p class="text-2 small">Belum ada info atau pertemuan hari ini.</p>'}</section>`;
+}
+
 export async function renderDashboard() {
   renderHeader();
   for (const id of ['#focusList', '#statsBody', '#todayClasses']) $(id).innerHTML = loadingHTML();
   $('#weekList').innerHTML = '';
   renderBanners();
-  await Promise.all([renderTasksBlock(), renderTodayClasses()]);
+  await Promise.all([renderTasksBlock(), renderTodayClasses(), renderMyClasses()]);
 }
 
 export function initDashboard() {

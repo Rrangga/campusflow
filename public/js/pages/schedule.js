@@ -4,8 +4,8 @@ import { state } from '../state.js';
 import { confirmDialog } from '../ui/confirm.js';
 import { actionBtn, emptyHTML, errorHTML, loadingHTML } from '../ui/feedback.js';
 import { closeModal, openModal } from '../ui/overlay.js';
-import { $, dateKey, emit, esc, formatClock, on, toast } from '../utils.js';
-import { applyColors, schedRow } from './dashboard.js';
+import { $, courseUrl, dateKey, emit, esc, formatClock, on, toast } from '../utils.js';
+import { applyColors, classTag, schedRow } from './dashboard.js';
 
 const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 /** Warna kelas yang ditawarkan form (REDESIGN §5.2). */
@@ -55,8 +55,13 @@ function weekHTML(days) {
         .map((c) => {
           const top = ((minutes(c.startTime) - from * 60) / 60) * HOUR_PX;
           const h = ((minutes(c.endTime) - minutes(c.startTime)) / 60) * HOUR_PX;
-          const where = [c.room, c.className].filter(Boolean).join(' · ');
-          return `<button type="button" class="wk-block" data-edit-class="${esc(c.id)}" data-color="${esc(c.color)}" data-top="${top}" data-h="${h}"><b>${esc(c.course)}</b><span>${esc(formatClock(c.startTime))}–${esc(formatClock(c.endTime))}</span>${where ? `<span>${esc(where)}</span>` : ''}</button>`;
+          const where = [c.room, classTag(c)].filter(Boolean).join(' · ');
+          const shared = c.source === 'class';
+          const el = shared ? 'a' : 'button';
+          const attrs = shared
+            ? `href="${esc(courseUrl(c.classId, c.courseId))}"`
+            : `type="button" data-edit-class="${esc(c.id)}"`;
+          return `<${el} ${attrs} class="wk-block" data-color="${esc(c.color)}" data-top="${top}" data-h="${h}"><b>${esc(c.course)}</b><span>${esc(formatClock(c.startTime))}–${esc(formatClock(c.endTime))}</span>${where ? `<span>${esc(where)}</span>` : ''}</${el}>`;
         })
         .join('');
       return `<div class="wk-col${d === t ? ' is-today' : ''}" role="group" aria-label="${DAYS[d - 1]}">${blocks}</div>`;
@@ -71,7 +76,7 @@ function dayHTML() {
   return `<div class="card flush wk-list">${
     list.length
       ? list.map((c) => schedRow(c, true)).join('')
-      : emptyHTML(`Tidak ada kelas hari ${DAYS[day - 1]}`, 'Pilih hari lain atau tambah kelas.')
+      : emptyHTML(`Tidak ada kuliah hari ${DAYS[day - 1]}`, 'Pilih hari lain atau tambah jadwal.')
   }</div>`;
 }
 
@@ -86,14 +91,14 @@ function drawChips() {
 function draw() {
   const box = $('#weekGrid');
   const total = schedule.length;
-  $('#scheduleInfo').textContent = total ? `${total} kelas setiap minggu` : '';
+  $('#scheduleInfo').textContent = total ? `${total} pertemuan setiap minggu` : '';
   $('#dayChips').hidden = !total;
   $('#addClassBtn').hidden = !total;
   if (!total) {
     box.innerHTML = emptyHTML(
       'Belum ada jadwal kuliah',
-      'Tambahkan kelas mingguanmu agar muncul di Beranda dan Kalender.',
-      actionBtn('Tambah kelas', 'data-add-class'),
+      'Tambahkan sendiri, atau gabung kelas agar jadwalnya terisi otomatis.',
+      actionBtn('Tambah jadwal', 'data-add-class'),
     );
     return;
   }
@@ -126,7 +131,7 @@ export function openClassModal(c = null) {
   const form = $('#classForm');
   form.reset();
   clearErrors(form);
-  $('#classModalTitle').textContent = c ? 'Ubah kelas' : 'Tambah kelas';
+  $('#classModalTitle').textContent = c ? 'Ubah jadwal' : 'Tambah jadwal';
   const set = (k, v) => (form.elements.namedItem(k).value = v);
   set('id', c?.id ?? '');
   set('dayOfWeek', String(c?.dayOfWeek ?? day ?? todayDow()));
@@ -165,7 +170,7 @@ async function submitClass(e) {
       if (id) await patch(`/schedule/${encodeURIComponent(id)}`, body);
       else await post('/schedule', body);
       closeModal($('#classModal'));
-      toast(id ? 'Jadwal diperbarui.' : 'Kelas ditambahkan.');
+      toast(id ? 'Jadwal diperbarui.' : 'Jadwal ditambahkan.');
       emit('schedule:changed');
     } catch (err) {
       handleFormError(form, err);
@@ -177,7 +182,7 @@ async function deleteClass() {
   const form = $('#classForm');
   const id = fieldValue(form, 'id');
   const ok = await confirmDialog({
-    title: 'Hapus kelas ini?',
+    title: 'Hapus jadwal ini?',
     message: `"${fieldValue(form, 'course')}" akan dihapus dari jadwal mingguan.`,
     confirmLabel: 'Hapus',
   });
@@ -185,7 +190,7 @@ async function deleteClass() {
   try {
     await remove(`/schedule/${encodeURIComponent(id)}`);
     closeModal($('#classModal'));
-    toast('Kelas dihapus.');
+    toast('Jadwal dihapus.');
     emit('schedule:changed');
   } catch (err) {
     toast(err.message);

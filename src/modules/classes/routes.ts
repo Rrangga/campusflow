@@ -34,6 +34,7 @@ import {
   updateCourseSchema,
   updatePostSchema,
 } from './schemas.js';
+import { classOverview } from './overview.js';
 import {
   createPost,
   deletePost,
@@ -75,6 +76,10 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
 
   router.get('/classes', async (req, res) => {
     res.json({ classes: await listClasses(currentUser(req).id) });
+  });
+
+  router.get('/classes/overview', async (req, res) => {
+    res.json(await classOverview(currentUser(req)));
   });
 
   router.post('/classes', async (req, res) => {

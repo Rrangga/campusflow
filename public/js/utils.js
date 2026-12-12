@@ -195,3 +195,16 @@ export const PRIORITY_LABEL = { low: 'Rendah', medium: 'Sedang', high: 'Tinggi' 
 const bus = new EventTarget();
 export const on = (name, fn) => bus.addEventListener(name, (e) => fn(e.detail));
 export const emit = (name, detail) => bus.dispatchEvent(new CustomEvent(name, { detail }));
+
+/** Status kehadiran dosen: [label, nada pill]. */
+export const ATTENDANCE = {
+  hadir: ['Hadir', 't-safe'],
+  terlambat: ['Terlambat', 't-soon'],
+  tidak_hadir: ['Tidak hadir', 't-late'],
+  online: ['Mengajar daring', 't-info'],
+  diganti_tugas: ['Mengganti kuliah dengan tugas', 't-accent'],
+};
+
+/** Alamat halaman mata kuliah, opsional langsung ke satu posting. */
+export const courseUrl = (classId, id, postId) =>
+  `#matkul?kelas=${encodeURIComponent(classId)}&id=${encodeURIComponent(id)}${postId ? `&post=${encodeURIComponent(postId)}` : ''}`;

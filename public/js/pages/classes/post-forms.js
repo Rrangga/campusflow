@@ -4,8 +4,7 @@ import { fieldValue, showErrors } from '../../forms.js';
 import { state } from '../../state.js';
 import { icon } from '../../ui/icon.js';
 import { errorSlot, field, openSheet, segField } from '../../ui/sheet.js';
-import { $$, addDays, dateKey, emit, esc, timeKey, toast, zonedToIso } from '../../utils.js';
-import { ATTENDANCE } from './common.js';
+import { ATTENDANCE, $$, addDays, dateKey, emit, esc, timeKey, toast, zonedToIso } from '../../utils.js';
 
 const linkRow = (l, i) =>
   `<div class="card stack-sm meeting" data-link><div class="row"><b class="grow small">Tautan ${i + 1}</b><button type="button" class="icon-btn" data-link-remove="${i}" aria-label="Hapus tautan ${i + 1}">${icon('trash-2')}</button></div>${field({ name: `links.${i}.label`, text: 'Nama', value: l.label, max: 40, placeholder: 'Slide pertemuan 5' })}${field({ name: `links.${i}.url`, text: 'Alamat', value: l.url, max: 300, type: 'url', placeholder: 'https://' })}</div>`;

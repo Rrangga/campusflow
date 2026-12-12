@@ -9,6 +9,7 @@ import { icon } from '../../ui/icon.js';
 import { openMenu } from '../../ui/menu.js';
 import { pill } from '../../ui/task-row.js';
 import {
+  ATTENDANCE,
   $,
   clock,
   emit,
@@ -19,7 +20,7 @@ import {
   shortDateKey,
   toast,
 } from '../../utils.js';
-import { ATTENDANCE, meetingText } from './common.js';
+import { meetingText } from './common.js';
 import { openAttendanceForm, openPostForm } from './post-forms.js';
 
 const enc = encodeURIComponent;

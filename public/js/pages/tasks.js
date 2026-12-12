@@ -13,6 +13,7 @@ import {
   PRIORITY_LABEL,
   STATUS_LABEL,
   addDays,
+  courseUrl,
   dateKey,
   debounce,
   emit,
@@ -223,7 +224,7 @@ function detailHTML(t) {
     ? `<div><h3 class="label">Catatan</h3><p class="text-2 pre">${esc(t.description)}</p></div>`
     : '';
   const foot = assigned
-    ? `<p class="alert note small">${esc(`Dari kelas · ${t.assignment.courseName}`)}. Tugas ini hanya bisa diubah statusnya.</p>`
+    ? `<p class="alert note small">${esc(`Dari kelas · ${t.assignment.courseName}`)}. Tugas ini hanya bisa diubah statusnya.</p>${t.assignment.postId ? `<a class="btn secondary" data-close-modal href="${esc(courseUrl(t.assignment.classId, t.assignment.courseId, t.assignment.postId))}">Lihat instruksi lengkap</a>` : ''}`
     : `<div class="modal-foot"><button type="button" class="btn secondary" data-detail-delete>${icon('trash-2')}Hapus</button><button type="button" class="btn primary" data-detail-edit>${icon('pencil')}Ubah tugas</button></div>`;
   return `<div class="stack-sm"><h3>${esc(t.title)}</h3><p class="text-2 small">${esc(taskMeta(t, tz()))}</p><div class="row">${pill(t, tz())}<span class="small text-2"><span class="dot prio-${esc(t.priority)}"></span> Prioritas ${esc(PRIORITY_LABEL[t.priority])}</span></div></div>
 <div><h3 class="label" id="stepLabel">Status</h3><div class="seg" role="group" aria-labelledby="stepLabel">${steps}</div></div>

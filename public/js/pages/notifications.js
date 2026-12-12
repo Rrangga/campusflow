@@ -48,7 +48,7 @@ function render() {
             `<button type="button" class="notif${n.readAt ? '' : ' unread'}" data-notif="${esc(n.id)}"><span><b>${esc(n.title)}</b>${n.body ? `<span>${esc(n.body)}</span>` : ''}<small>${esc(ago(n.createdAt))}${n.readAt ? '' : ' <span class="sr-only">(belum dibaca)</span>'}</small></span></button>`,
         )
         .join('')
-    : emptyHTML('Belum ada pengingat', 'Pengingat deadline akan muncul di sini.');
+    : emptyHTML('Belum ada pengingat', 'Pengingat deadline dan kabar dari kelasmu akan muncul di sini.');
   LISTS.forEach((sel) => ($(sel).innerHTML = html));
 }
 

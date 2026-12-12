@@ -6,7 +6,7 @@ import { emptyHTML, errorHTML, loadingHTML } from '../ui/feedback.js';
 import { icon } from '../ui/icon.js';
 import { openMenu } from '../ui/menu.js';
 import { closeModal, openModal } from '../ui/overlay.js';
-import { $, addDays, dateKey, emit, esc, formatClock, on, shortDateKey, toast } from '../utils.js';
+import { $, addDays, courseUrl, dateKey, emit, esc, formatClock, on, shortDateKey, toast } from '../utils.js';
 import { openTaskDetail } from './tasks.js';
 
 const DAY_SHORT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
@@ -60,11 +60,11 @@ function drawGrid() {
       .slice(0, 3)
       .map(
         (e) =>
-          `<span class="cal-ev k-${kind(e)}${e.status === 'done' ? ' is-done' : ''}">${esc(e.title)}</span>`,
+          `<span aria-hidden="true" class="cal-ev k-${kind(e)}${e.status === 'done' ? ' is-done' : ''}">${esc(e.title)}</span>`,
       )
       .join('');
-    const more = ev.length > 2 ? `<span class="cal-more">+${ev.length - 2}</span>` : '';
-    html += `<button type="button" class="${cls}" data-date="${key}" aria-label="${esc(label)}" aria-pressed="${key === selectedDate}"><span class="cal-num">${Number(key.slice(8))}</span>${items}${more}</button>`;
+    const more = ev.length > 2 ? `<span aria-hidden="true" class="cal-more">+${ev.length - 2}</span>` : '';
+    html += `<button type="button" class="${cls}" data-date="${key}" aria-pressed="${key === selectedDate}"><span class="sr-only">${esc(label)}</span><span class="cal-num" aria-hidden="true">${Number(key.slice(8))}</span>${items}${more}</button>`;
   }
   $('#calendarGrid').innerHTML = html;
 }
@@ -83,7 +83,9 @@ function eventRow(e) {
     return `<button type="button" class="sched ev k-deadline" data-open-task="${esc(e.refId)}">${body}${e.status === 'done' ? '<span class="pill t-done">Selesai</span>' : icon('chevron-right', 'i-sm')}</button>`;
   if (k === 'agenda')
     return `<div class="sched ev k-agenda">${body}<button type="button" class="icon-btn" data-agenda-menu="${esc(e.refId)}" aria-label="${esc(`Opsi agenda ${e.title}`)}">${icon('ellipsis')}</button></div>`;
-  return `<div class="sched ev k-class" data-color="${esc(e.color)}">${body}<span></span></div>`;
+  return e.classId
+    ? `<a class="sched ev k-class" href="${esc(courseUrl(e.classId, e.courseId))}" data-color="${esc(e.color)}">${body}<span class="pill t-info">Kelas</span></a>`
+    : `<div class="sched ev k-class" data-color="${esc(e.color)}">${body}<span></span></div>`;
 }
 
 function renderDay() {

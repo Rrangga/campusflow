@@ -8,9 +8,9 @@ const INSTALL_KEY = 'cf_banner_install_dismissed';
 
 let installEvent = null;
 
-const dismissed = (key) => localStorage.getItem(key) === '1';
+export const dismissed = (key) => localStorage.getItem(key) === '1';
 
-function banner({ id, title, text, primary, onPrimary, dismissKey }) {
+export function banner({ id, title, text, primary, onPrimary, dismissKey }) {
   const el = document.createElement('section');
   el.className = 'alert note';
   el.id = id;

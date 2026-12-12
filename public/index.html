@@ -145,6 +145,7 @@
           <div class="dash-col">
             <section id="dStats" class="card" aria-labelledby="statsHeading"><h2 id="statsHeading" class="sr-only">Ringkasan tugas</h2><div id="statsBody"></div></section>
             <section id="dSched" aria-labelledby="schedHeading"><div class="sec-head"><h2 id="schedHeading">Jadwal hari ini</h2><a class="btn ghost sm" href="#schedule">Lihat jadwal</a></div><div id="todayClasses" class="card flush"></div></section>
+            <div id="dClass"></div>
           </div>
         </div>
       </section>
@@ -188,7 +189,7 @@
 
       <section id="page-schedule" class="page">
         <nav class="seg mob-only cal-switch" aria-label="Kalender atau jadwal"><a href="#calendar">Kalender</a><a href="#schedule" aria-current="page">Jadwal</a></nav>
-        <div class="page-head"><p class="text-2" id="scheduleInfo"></p><button type="button" id="addClassBtn" class="btn primary"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#plus"/></svg><span>Tambah kelas</span></button></div>
+        <div class="page-head"><p class="text-2" id="scheduleInfo"></p><button type="button" id="addClassBtn" class="btn primary"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#plus"/></svg><span>Tambah jadwal</span></button></div>
         <div class="choices mob-only day-chips" id="dayChips" role="group" aria-label="Pilih hari"></div>
         <div id="weekGrid"></div>
       </section>
@@ -285,7 +286,7 @@
     <div class="modal-head"><h2 id="taskDetailTitle">Detail tugas</h2><button type="button" class="icon-btn" data-close-modal aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#x"/></svg></button></div>
     <div class="modal-body" id="taskDetailBody"></div></div></div>
   <div id="classModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="classModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card">
-    <div class="modal-head"><h2 id="classModalTitle">Tambah kelas</h2><button type="button" class="icon-btn" data-close-modal aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#x"/></svg></button></div>
+    <div class="modal-head"><h2 id="classModalTitle">Tambah jadwal</h2><button type="button" class="icon-btn" data-close-modal aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#x"/></svg></button></div>
     <form id="classForm" novalidate><input type="hidden" name="id">
       <div class="field"><label for="classCourse">Mata kuliah</label><input id="classCourse" name="course" required maxlength="80" placeholder="Misalnya, Basis Data" autocomplete="off"><small class="field-error" data-error-for="course"></small></div>
       <div class="field"><label for="classDay">Hari</label><select id="classDay" name="dayOfWeek"><option value="1">Senin</option><option value="2">Selasa</option><option value="3">Rabu</option><option value="4">Kamis</option><option value="5">Jumat</option><option value="6">Sabtu</option><option value="7">Minggu</option></select><small class="field-error" data-error-for="dayOfWeek"></small></div>
