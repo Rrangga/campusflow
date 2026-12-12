@@ -2,9 +2,20 @@ import { get, remove } from '../../api.js';
 import { confirmDialog } from '../../ui/confirm.js';
 import { closeModal, openModal } from '../../ui/overlay.js';
 import { state } from '../../state.js';
+import {
+  backBtn,
+  barHTML,
+  dateTime,
+  pagerHTML,
+  pct,
+  sizeBars,
+  statsHTML,
+  syncPager,
+  tableHTML,
+} from '../../ui/data.js';
 import { emptyHTML, errorHTML, loadingHTML } from '../../ui/feedback.js';
-import { $, $$, debounce, esc, formatDateTime, toast } from '../../utils.js';
-import { card } from './overview.js';
+import { icon } from '../../ui/icon.js';
+import { $, $$, debounce, esc, toast } from '../../utils.js';
 import { registerSurveyResults } from './surveys.js';
 
 let surveyId = null;
@@ -15,7 +26,6 @@ const table = { q: '', page: 1 };
 let seq = 0;
 
 const tz = () => state.user?.timezone || 'Asia/Jakarta';
-const pct = (n) => `${String(n).replace('.', ',')}%`;
 const num = (n) => String(n).replace('.', ',');
 
 function duration(sec) {
@@ -26,42 +36,36 @@ function duration(sec) {
   return s ? `${m} mnt ${s} dtk` : `${m} mnt`;
 }
 
-/** Bar horizontal: lebar di-set lewat JS (CSP melarang style inline). */
-function barRow(label, count, percent, extraClass = '') {
-  return `<div class="bar-row ${extraClass}"><div class="bar-label"><span>${esc(label)}</span><b>${esc(`${count} · ${pct(percent)}`)}</b></div><div class="bar-track" aria-hidden="true"><div class="bar-fill" data-w="${Number(percent) || 0}"></div></div></div>`;
-}
-
 function questionSummaryHTML(q, i) {
-  const head = `<h4><span class="survey-qno">${i + 1}.</span> ${esc(q.label)}</h4><p class="muted small-note">${esc(`${q.answered} menjawab`)}</p>`;
   let body;
   if (q.type === 'single' || q.type === 'multiple') {
-    const total = q.answered;
     body =
       Object.entries(q.counts)
-        .map(([opt, n]) => barRow(opt, n, q.percentages[opt] ?? 0))
+        .sort((a, b) => b[1] - a[1])
+        .map(([opt, n]) => barHTML(opt, n, q.percentages[opt] ?? 0))
         .join('') +
-      (q.type === 'multiple' && total
-        ? '<p class="muted small-note">Pilihan ganda: persentase dari responden yang menjawab, totalnya bisa lebih dari 100%.</p>'
+      (q.type === 'multiple' && q.answered
+        ? '<p class="small text-2">Boleh pilih lebih dari satu, jadi total bisa lebih dari 100%.</p>'
         : '');
   } else if (q.type === 'scale') {
-    const dist = Object.entries(q.distribution);
-    const ends =
-      q.minLabel || q.maxLabel
-        ? `<p class="muted small-note">${esc([q.minLabel && `1 = ${q.minLabel}`, q.maxLabel && `5 = ${q.maxLabel}`].filter(Boolean).join(' · '))}</p>`
-        : '';
-    body = `<p class="scale-avg">Rata-rata <b>${q.average === null ? '—' : esc(num(q.average))}</b> <span class="muted">dari 5</span></p>${ends}${dist
-      .map(([k, n]) => barRow(k, n, q.answered ? Math.round((n / q.answered) * 1000) / 10 : 0, 'bar-scale'))
+    const ends = { 1: q.minLabel, 5: q.maxLabel };
+    body = `<p><b class="display">${q.average === null ? '–' : esc(num(q.average))}</b> dari 5</p>${Object.entries(
+      q.distribution,
+    )
+      .map(([k, n]) =>
+        barHTML(
+          ends[k] ? `${k} · ${ends[k]}` : k,
+          n,
+          q.answered ? Math.round((n / q.answered) * 1000) / 10 : 0,
+        ),
+      )
       .join('')}`;
   } else {
     body = q.samples.length
-      ? `<ul class="text-samples">${q.samples.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>${q.answered > q.samples.length ? `<p class="muted small-note">${esc(`Menampilkan 10 jawaban terbaru dari ${q.answered}. Lihat semuanya di tabel atau ekspor CSV.`)}</p>` : ''}`
-      : '<p class="muted">Belum ada jawaban.</p>';
+      ? `<ul class="qa-items">${q.samples.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>${q.answered > q.samples.length ? `<p class="small text-2">${esc(`Menampilkan ${q.samples.length} jawaban terbaru dari ${q.answered}.`)}</p>` : ''}`
+      : '<p class="text-2">Belum ada jawaban.</p>';
   }
-  return `<section class="panel q-summary">${head}${body}</section>`;
-}
-
-function applyBarWidths(root) {
-  $$('.bar-fill[data-w]', root).forEach((el) => (el.style.width = `${Math.min(100, Number(el.dataset.w))}%`));
+  return `<section class="card stack-sm"><h3>${i + 1}. ${esc(q.label)}</h3><p class="small text-2">${esc(`${q.answered} menjawab`)}</p>${body}</section>`;
 }
 
 async function loadSummary() {
@@ -69,22 +73,17 @@ async function loadSummary() {
   box.innerHTML = loadingHTML('Menghitung ringkasan…');
   try {
     const s = await get(`/admin/surveys/${encodeURIComponent(surveyId)}/summary`);
-    $('#svStats').innerHTML =
-      card('Tampil', esc(s.shown), 'Mahasiswa yang melihat formulir', '◉', 'blue') +
-      card('Mengisi', esc(s.completed), 'Jawaban terkirim', '✓', 'teal') +
-      card('Menolak', esc(s.dismissed), `${esc(s.snoozed)} memilih "Nanti saja"`, '✕', 'orange') +
-      card('Tingkat respons', esc(pct(s.responseRate)), 'Mengisi ÷ tampil', '%', 'purple') +
-      card(
-        'Rata-rata lama mengisi',
-        esc(duration(s.avgDurationSeconds)),
-        'Dari "Isi sekarang" sampai kirim',
-        '◷',
-        'blue',
-      );
+    $('#svStats').innerHTML = statsHTML([
+      [s.shown, 'Tampil'],
+      [s.completed, 'Mengisi', 'v-safe'],
+      [s.dismissed, 'Menolak'],
+      [pct(s.responseRate), 'Respons', 'v-accent'],
+      [duration(s.avgDurationSeconds), 'Rata-rata lama mengisi'],
+    ]);
     box.innerHTML = s.completed
       ? s.questions.map(questionSummaryHTML).join('')
-      : emptyHTML('Belum ada jawaban masuk. Ringkasan per pertanyaan muncul setelah mahasiswa mengisi.');
-    applyBarWidths(box);
+      : emptyHTML('Belum ada jawaban', 'Ringkasan per pertanyaan muncul setelah mahasiswa mengisi.');
+    sizeBars(box);
   } catch (err) {
     box.innerHTML = errorHTML(err.message || 'Gagal memuat ringkasan.');
   }
@@ -110,17 +109,17 @@ async function loadTable() {
     }
     $('#svRespCount').textContent = `${res.total} jawaban${table.q ? ' cocok' : ''}`;
     wrap.innerHTML = responses.length
-      ? `<div class="table-wrap"><table class="data-table resp-table"><thead><tr><th scope="col">Nama</th><th scope="col">NIM</th><th scope="col">Kelas</th><th scope="col">Dikirim</th><th scope="col">Lama</th><th scope="col"><span class="visually-hidden">Aksi</span></th></tr></thead><tbody>${responses
-          .map(
+      ? tableHTML(
+          ['Nama', 'Kelas', 'Dikirim', 'Lama mengisi'],
+          responses.map(
             (r) =>
-              `<tr><td><button type="button" class="link-button" data-resp="${esc(r.id)}">${esc(r.user.name)}</button></td><td>${esc(r.user.nim)}</td><td>${esc(r.user.classGroup || '—')}</td><td>${esc(formatDateTime(r.createdAt, tz()))}</td><td>${esc(duration(r.durationSeconds))}</td><td><div class="user-actions"><button type="button" class="btn ghost small" data-resp="${esc(r.id)}">Detail</button><button type="button" class="btn ghost small danger-text" data-resp-delete="${esc(r.id)}">Hapus</button></div></td></tr>`,
-          )
-          .join('')}</tbody></table></div>`
-      : emptyHTML(table.q ? 'Tidak ada jawaban yang cocok dengan pencarian.' : 'Belum ada jawaban.');
-    $('#svPager').hidden = pages <= 1;
-    $('#svPageInfo').textContent = `Halaman ${table.page} dari ${pages}`;
-    $('#svPager [data-page-step="-1"]').disabled = table.page <= 1;
-    $('#svPager [data-page-step="1"]').disabled = table.page >= pages;
+              `<tr><td><button type="button" class="link" data-resp="${esc(r.id)}">${esc(r.user.name)}</button><small>${esc(r.user.nim)}</small></td><td data-label="Kelas">${esc(r.user.classGroup || '–')}</td><td data-label="Dikirim">${esc(dateTime(r.createdAt, tz()))}</td><td data-label="Lama mengisi">${esc(duration(r.durationSeconds))}</td></tr>`,
+          ),
+        )
+      : table.q
+        ? emptyHTML('Tidak ada yang cocok', 'Coba nama atau NIM lain.')
+        : emptyHTML('Belum ada jawaban');
+    syncPager('svPager', table.page, pages);
   } catch (err) {
     if (n === seq) wrap.innerHTML = errorHTML(err.message || 'Gagal memuat jawaban.');
   }
@@ -143,13 +142,12 @@ async function showDetail(id) {
       `/admin/surveys/${encodeURIComponent(surveyId)}/responses/${encodeURIComponent(id)}`,
     );
     const meta = [r.user.nim, r.user.classGroup, r.user.studyProgram].filter(Boolean).join(' · ');
-    body.innerHTML = `<p class="resp-who"><b>${esc(r.user.name)}</b><span class="muted">${esc(meta)}</span><span class="muted">${esc(`Dikirim ${formatDateTime(r.createdAt, tz())} · lama mengisi ${duration(r.durationSeconds)}`)}</span></p>
-      <ol class="resp-answers">${questions
-        .map((q) => {
-          const a = answerText(q, r.answers[q.id]);
-          return `<li><span class="resp-q">${esc(q.label)}</span>${a === null ? '<span class="muted">(tidak dijawab)</span>' : `<span class="resp-a">${esc(a)}</span>`}</li>`;
-        })
-        .join('')}</ol>`;
+    body.innerHTML = `<div><h3>${esc(r.user.name)}</h3><p class="small text-2">${esc(meta)}</p><p class="small text-2">${esc(`${dateTime(r.createdAt, tz())} · lama mengisi ${duration(r.durationSeconds)}`)}</p></div>${questions
+      .map((q) => {
+        const a = answerText(q, r.answers[q.id]);
+        return `<div><p class="small text-2">${esc(q.label)}</p><p class="pre">${a === null ? '(tidak dijawab)' : esc(a)}</p></div>`;
+      })
+      .join('')}`;
   } catch (err) {
     body.innerHTML = errorHTML(err.message);
   }
@@ -183,22 +181,21 @@ async function renderResults(id, box) {
   try {
     ({ survey: s } = await get(`/admin/surveys/${encodeURIComponent(id)}`));
   } catch (err) {
-    box.innerHTML = `<button type="button" class="text-button back-link" data-sv-back>← Semua formulir</button>${errorHTML(err.message)}`;
+    box.innerHTML = `${backBtn('data-sv-back', 'Semua formulir')}${errorHTML(err.message)}`;
     return;
   }
   questions = s.questions;
   const base = `/api/admin/surveys/${encodeURIComponent(id)}/export.csv`;
-  box.innerHTML = `<button type="button" class="text-button back-link" data-sv-back>← Semua formulir</button>
-    <section class="panel survey-results-head"><div class="assign-head"><div><span class="eyebrow">HASIL RESPONDEN</span><h2>${esc(s.title)}</h2><p class="muted">${esc(`${s.isActive ? 'Aktif' : 'Nonaktif'} · ${s.questions.length} pertanyaan`)}</p></div>
-      <div class="assign-actions"><a class="btn ghost small" href="${base}" download>⇩ Ekspor CSV</a><a class="btn ghost small" href="${base}?anonymous=true" download>⇩ Ekspor CSV (anonim)</a><button type="button" class="btn ghost small" data-sv-edit="${esc(s.id)}">Edit formulir</button></div></div>
-      <p class="muted small-note">CSV anonim tanpa nama, NIM, dan email (ID diganti R001, R002, …). Simpan file ekspor di tempat yang aman.</p></section>
-    <div class="stats-grid stats-5" id="svStats" aria-live="polite"></div>
-    <h3 class="results-heading">Ringkasan per pertanyaan</h3>
-    <div id="svSummary" class="q-summary-grid"></div>
-    <h3 class="results-heading">Jawaban per responden</h3>
-    <div class="panel resp-toolbar"><label for="svRespQ">Cari nama atau NIM</label><input id="svRespQ" type="search" maxlength="100" autocomplete="off" placeholder="Ketik nama atau NIM" value="${esc(table.q)}"><span class="muted small-note" id="svRespCount" aria-live="polite"></span></div>
-    <div id="svResponses"></div>
-    <nav class="pager" id="svPager" aria-label="Halaman jawaban" hidden><button type="button" class="btn ghost small" data-page-step="-1">‹ Sebelumnya</button><span id="svPageInfo"></span><button type="button" class="btn ghost small" data-page-step="1">Berikutnya ›</button></nav>`;
+  box.innerHTML = `${backBtn('data-sv-back', 'Semua formulir')}
+    <div class="page-head"><div><h2>${esc(s.title)}</h2><p class="small">${esc(`${s.isActive ? 'Aktif' : 'Nonaktif'} · ${s.questions.length} pertanyaan`)}</p></div>
+      <div class="choices"><a class="btn secondary" href="${base}" download>${icon('file-down')}Ekspor CSV</a><a class="btn secondary" href="${base}?anonymous=true" download>Ekspor CSV (anonim)</a><button type="button" class="btn ghost" data-sv-edit="${esc(s.id)}">Ubah</button></div></div>
+    <div class="card" id="svStats" aria-live="polite"></div>
+    <div class="seg fit section" role="tablist" aria-label="Tampilan hasil"><button type="button" role="tab" data-sv-tab="sum" aria-selected="true" aria-controls="svSummary">Ringkasan</button><button type="button" role="tab" data-sv-tab="resp" aria-selected="false" aria-controls="svPeople">Per responden</button></div>
+    <div id="svSummary" class="sum-grid" role="tabpanel" aria-label="Ringkasan"></div>
+    <div id="svPeople" role="tabpanel" aria-label="Per responden" hidden>
+      <div class="control lead">${icon('search')}<label for="svRespQ" class="sr-only">Cari responden</label><input id="svRespQ" type="search" maxlength="100" autocomplete="off" placeholder="Cari nama atau NIM" value="${esc(table.q)}"></div>
+      <p class="small text-2" id="svRespCount" aria-live="polite"></p>
+      <div id="svResponses"></div>${pagerHTML('svPager', 'Halaman jawaban')}</div>`;
   loadSummary();
   loadTable();
 }
@@ -225,8 +222,11 @@ export function initSurveyResults() {
     }
     const d = e.target.closest('[data-resp]');
     if (d) return showDetail(d.dataset.resp);
-    const del = e.target.closest('[data-resp-delete]');
-    if (del) return deleteResponse(del.dataset.respDelete);
+    const tab = e.target.closest('[data-sv-tab]');
+    if (!tab) return;
+    $$('[data-sv-tab]', box).forEach((b) => b.setAttribute('aria-selected', String(b === tab)));
+    $('#svSummary').hidden = tab.dataset.svTab !== 'sum';
+    $('#svPeople').hidden = tab.dataset.svTab !== 'resp';
   });
   $('#responseDelete').addEventListener('click', () => detailId && deleteResponse(detailId));
   // Navigasi keluar dari hasil → kosongkan cache agar tidak bocor ke formulir lain.

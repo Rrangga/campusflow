@@ -1,7 +1,10 @@
 import { get, patch } from '../../api.js';
 import { confirmDialog } from '../../ui/confirm.js';
 import { state } from '../../state.js';
+import { menuBtn, pagerHTML, syncPager, tableHTML } from '../../ui/data.js';
 import { emptyHTML, errorHTML, loadingHTML } from '../../ui/feedback.js';
+import { icon } from '../../ui/icon.js';
+import { openMenu } from '../../ui/menu.js';
 import { $, debounce, esc, on, toast } from '../../utils.js';
 import { registerAdminTab } from './index.js';
 
@@ -16,16 +19,15 @@ function option(value, label, selected) {
 
 async function buildShell() {
   const box = $('#adminUsers');
-  box.innerHTML = `<div class="section-heading"><div><h2>Pengguna</h2><p class="muted">Kelola peran dan status akun. Admin tidak bisa melihat tugas pribadi mahasiswa.</p></div></div>
-    <form class="panel user-filters" id="userFilters" role="search" novalidate>
-      <div class="user-filter-search"><label for="userQ">Cari</label><input id="userQ" name="q" type="search" maxlength="100" autocomplete="off" placeholder="Nama, NIM, atau email"></div>
-      <div><label for="userClass">Kelas</label><select id="userClass" name="classGroup"><option value="">Semua kelas</option></select></div>
-      <div><label for="userProgram">Program studi</label><select id="userProgram" name="studyProgram"><option value="">Semua prodi</option></select></div>
-      <div><label for="userRole">Peran</label><select id="userRole" name="role">${option('', 'Semua peran')}${option('student', 'Mahasiswa')}${option('admin', 'Admin')}</select></div>
+  box.innerHTML = `<div class="page-head"><p>Kelola peran dan status akun. Tugas pribadi mahasiswa tidak terlihat oleh admin.</p></div>
+    <form class="filters" id="userFilters" role="search" novalidate>
+      <div class="control lead">${icon('search')}<label for="userQ" class="sr-only">Cari pengguna</label><input id="userQ" name="q" type="search" maxlength="100" autocomplete="off" placeholder="Nama, NIM, atau email"></div>
+      <label for="userClass" class="sr-only">Kelas</label><select id="userClass" name="classGroup"><option value="">Semua kelas</option></select>
+      <label for="userProgram" class="sr-only">Program studi</label><select id="userProgram" name="studyProgram"><option value="">Semua prodi</option></select>
+      <label for="userRole" class="sr-only">Peran</label><select id="userRole" name="role">${option('', 'Semua peran')}${option('student', 'Mahasiswa')}${option('admin', 'Admin')}</select>
     </form>
-    <p class="muted user-count" id="userCount" aria-live="polite"></p>
-    <div id="userTable"></div>
-    <nav class="pager" id="userPager" aria-label="Halaman daftar pengguna" hidden><button type="button" class="btn ghost small" data-page-step="-1">‹ Sebelumnya</button><span id="userPageInfo"></span><button type="button" class="btn ghost small" data-page-step="1">Berikutnya ›</button></nav>`;
+    <p class="small text-2" id="userCount" aria-live="polite"></p>
+    <div id="userTable"></div>${pagerHTML('userPager', 'Halaman daftar pengguna')}`;
   built = true;
   try {
     const opts = await get('/admin/options');
@@ -38,22 +40,7 @@ async function buildShell() {
 
 function rowHTML(u) {
   const self = u.id === state.user?.id;
-  const isAdmin = u.role === 'admin';
-  const roleBtn = isAdmin
-    ? `<button type="button" class="btn ghost small" data-user-role="student" data-user="${esc(u.id)}"${self ? ' disabled' : ''}>Cabut admin</button>`
-    : `<button type="button" class="btn ghost small" data-user-role="admin" data-user="${esc(u.id)}"${u.isActive ? '' : ' disabled'}>Jadikan admin</button>`;
-  const activeBtn = u.isActive
-    ? `<button type="button" class="btn ghost small danger-text" data-user-active="false" data-user="${esc(u.id)}"${self ? ' disabled' : ''}>Nonaktifkan</button>`
-    : `<button type="button" class="btn ghost small" data-user-active="true" data-user="${esc(u.id)}">Aktifkan</button>`;
-  return `<tr class="${u.isActive ? '' : 'user-inactive'}">
-    <td data-label="Nama"><b>${esc(u.name)}</b>${self ? ' <span class="muted">(kamu)</span>' : ''}<small class="user-email">${esc(u.email)}</small></td>
-    <td data-label="NIM">${esc(u.nim)}</td>
-    <td data-label="Kelas">${esc(u.classGroup || '—')}</td>
-    <td data-label="Prodi">${esc(u.studyProgram || '—')}</td>
-    <td data-label="Peran"><span class="role-tag role-${esc(u.role)}">${isAdmin ? 'Admin' : 'Mahasiswa'}</span></td>
-    <td data-label="Status"><span class="status-chip ${u.isActive ? 'status-done' : 'status-off'}">${u.isActive ? 'Aktif' : 'Nonaktif'}</span></td>
-    <td data-label="Aksi"><div class="user-actions">${roleBtn}${activeBtn}</div></td>
-  </tr>`;
+  return `<tr class="${u.isActive ? '' : 'is-off'}"><td>${esc(u.name)}${self ? ' (kamu)' : ''}<small>${esc(u.email)}</small></td><td data-label="NIM">${esc(u.nim)}</td><td data-label="Kelas">${esc(u.classGroup || '–')}</td><td data-label="Prodi">${esc(u.studyProgram || '–')}</td><td><span class="pill ${u.role === 'admin' ? 't-accent' : 't-done'}">${u.role === 'admin' ? 'Admin' : 'Mahasiswa'}</span> <span class="pill ${u.isActive ? 't-safe' : 't-late'}">${u.isActive ? 'Aktif' : 'Nonaktif'}</span></td><td class="t-act">${self ? '' : menuBtn('data-user', u.id, `Opsi ${u.name}`)}</td></tr>`;
 }
 
 async function load() {
@@ -74,12 +61,9 @@ async function load() {
     }
     $('#userCount').textContent = `${res.total} pengguna ditemukan`;
     table.innerHTML = users.length
-      ? `<div class="table-wrap user-table-wrap"><table class="data-table user-table"><thead><tr><th scope="col">Nama</th><th scope="col">NIM</th><th scope="col">Kelas</th><th scope="col">Prodi</th><th scope="col">Peran</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Aksi</span></th></tr></thead><tbody>${users.map(rowHTML).join('')}</tbody></table></div>`
-      : emptyHTML('Tidak ada pengguna yang cocok dengan filter.');
-    $('#userPager').hidden = pages <= 1;
-    $('#userPageInfo').textContent = `Halaman ${filters.page} dari ${pages}`;
-    $('#userPager [data-page-step="-1"]').disabled = filters.page <= 1;
-    $('#userPager [data-page-step="1"]').disabled = filters.page >= pages;
+      ? tableHTML(['Nama', 'NIM', 'Kelas', 'Prodi', 'Peran dan status', ''], users.map(rowHTML))
+      : emptyHTML('Tidak ada yang cocok', 'Ubah kata kunci atau filter.');
+    syncPager('userPager', filters.page, pages);
   } catch (err) {
     if (seq !== loadSeq) return;
     $('#userCount').textContent = '';
@@ -114,26 +98,36 @@ const ACTIONS = {
   }),
 };
 
-async function act(button) {
-  const u = users.find((x) => x.id === button.dataset.user);
-  if (!u) return;
-  const key = button.dataset.userRole
-    ? `role:${button.dataset.userRole}`
-    : `active:${button.dataset.userActive}`;
+async function act(u, key) {
   const copy = ACTIONS[key](u);
   if (!(await confirmDialog(copy))) return;
-  const body = button.dataset.userRole
-    ? { role: button.dataset.userRole }
-    : { isActive: button.dataset.userActive === 'true' };
-  button.disabled = true;
+  const [field, value] = key.split(':');
   try {
-    await patch(`/admin/users/${encodeURIComponent(u.id)}`, body);
+    await patch(
+      `/admin/users/${encodeURIComponent(u.id)}`,
+      field === 'role' ? { role: value } : { isActive: value === 'true' },
+    );
     toast(copy.done);
     await load();
   } catch (err) {
     toast(err.message);
-    button.disabled = false;
   }
+}
+
+function userMenu(btn) {
+  const u = users.find((x) => x.id === btn.dataset.user);
+  if (!u) return;
+  const items = [];
+  if (u.role === 'admin')
+    items.push({ label: 'Cabut admin', icon: 'shield', danger: true, run: () => act(u, 'role:student') });
+  else if (u.isActive)
+    items.push({ label: 'Jadikan admin', icon: 'shield', run: () => act(u, 'role:admin') });
+  items.push(
+    u.isActive
+      ? { label: 'Nonaktifkan', icon: 'lock', danger: true, run: () => act(u, 'active:false') }
+      : { label: 'Aktifkan', icon: 'circle-check', run: () => act(u, 'active:true') },
+  );
+  openMenu(btn, items);
 }
 
 const onSearch = debounce(() => {
@@ -177,7 +171,7 @@ export function initUsers() {
     }
     if (e.target.closest('[data-retry]')) return load();
     const btn = e.target.closest('[data-user]');
-    if (btn) act(btn);
+    if (btn) userMenu(btn);
   });
   // Logout → filter & opsi dibangun ulang agar akun berikutnya tidak mewarisinya.
   on('session:ended', () => {

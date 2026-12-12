@@ -4,6 +4,7 @@
  */
 import { clearErrors, handleFormError, showErrors, withBusy } from './forms.js';
 import { closeModal, openModal } from './ui/overlay.js';
+import { icon } from './ui/icon.js';
 import { esc } from './utils.js';
 
 /** Sama dengan DEFAULT_CONSENT_TEXT di server (dicek oleh test). */
@@ -22,27 +23,28 @@ export const TYPE_LABEL = {
 
 const fieldName = (q) => `answers.${q.id}`;
 const reqMark = (q) =>
-  q.required
-    ? ' <span class="req" aria-hidden="true">*</span><span class="visually-hidden">(wajib)</span>'
-    : ' <span class="optional">(opsional)</span>';
+  q.required ? ' <span class="sr-only">(wajib)</span>' : ' <span class="opt">(opsional)</span>';
 
-function questionHTML(q, i) {
+function questionHTML(q, i, total, prefix = 'sq') {
   const name = esc(fieldName(q));
-  const base = `sq${i}`;
+  const base = `${prefix}${i}`;
   const err = `<small class="field-error" data-error-for="${name}" id="${base}-err"></small>`;
-  const legend = `<legend><span class="survey-qno">${i + 1}.</span> ${esc(q.label)}${reqMark(q)}</legend>`;
+  const no = `<span class="small text-2 sq-no">Pertanyaan ${i + 1} dari ${total}</span>`;
+  const legend = `<legend class="label">${no}${esc(q.label)}${reqMark(q)}</legend>`;
+  const wrap = (inner) =>
+    `<fieldset class="field sq" data-qid="${esc(q.id)}" data-req="${q.required ? 1 : ''}" aria-describedby="${base}-err">${legend}${inner}${err}</fieldset>`;
   switch (q.type) {
     case 'single':
     case 'multiple': {
       const type = q.type === 'single' ? 'radio' : 'checkbox';
-      const hint = q.type === 'multiple' ? '<p class="survey-hint">Boleh pilih lebih dari satu.</p>' : '';
+      const hint = q.type === 'multiple' ? '<small class="hint">Boleh pilih lebih dari satu.</small>' : '';
       const opts = (q.options ?? [])
         .map(
           (o, j) =>
-            `<label class="survey-choice" for="${base}-${j}"><input type="${type}" id="${base}-${j}" name="${name}" value="${esc(o)}"> <span>${esc(o)}</span></label>`,
+            `<label class="choice" for="${base}-${j}"><input type="${type}" id="${base}-${j}" name="${name}" value="${esc(o)}"><span>${esc(o)}</span></label>`,
         )
         .join('');
-      return `<fieldset class="survey-q" data-qid="${esc(q.id)}" aria-describedby="${base}-err">${legend}${hint}<div class="survey-choices">${opts}</div>${err}</fieldset>`;
+      return wrap(`${hint}<div class="sq-opts">${opts}</div>`);
     }
     case 'scale': {
       const min = q.scaleMin ?? 1;
@@ -50,60 +52,103 @@ function questionHTML(q, i) {
       const items = [];
       for (let n = min; n <= max; n++)
         items.push(
-          `<label class="scale-item" for="${base}-${n}"><input type="radio" id="${base}-${n}" name="${name}" value="${n}"><span>${n}</span></label>`,
+          `<label for="${base}-${n}"><input type="radio" class="sr-only" id="${base}-${n}" name="${name}" value="${n}">${n}</label>`,
         );
       const ends =
         q.minLabel || q.maxLabel
-          ? `<div class="scale-ends"><span>${esc(q.minLabel ? `${min} = ${q.minLabel}` : '')}</span><span>${esc(q.maxLabel ? `${max} = ${q.maxLabel}` : '')}</span></div>`
+          ? `<div class="scale-ends"><span>${esc(q.minLabel ?? '')}</span><span>${esc(q.maxLabel ?? '')}</span></div>`
           : '';
-      return `<fieldset class="survey-q" data-qid="${esc(q.id)}" aria-describedby="${base}-err">${legend}<div class="scale-row">${items.join('')}</div>${ends}${err}</fieldset>`;
+      return wrap(`<div><div class="scale">${items.join('')}</div>${ends}</div>`);
     }
     case 'long_text':
-      return `<div class="survey-q" data-qid="${esc(q.id)}"><label class="survey-q-label" for="${base}"><span class="survey-qno">${i + 1}.</span> ${esc(q.label)}${reqMark(q)}</label><textarea id="${base}" name="${name}" rows="4" maxlength="${LONG_TEXT_MAX}"></textarea>${err}</div>`;
+      return wrap(
+        `<label for="${base}" class="sr-only">${esc(q.label)}</label><textarea id="${base}" name="${name}" rows="4" maxlength="${LONG_TEXT_MAX}"></textarea>`,
+      );
     default:
-      return `<div class="survey-q" data-qid="${esc(q.id)}"><label class="survey-q-label" for="${base}"><span class="survey-qno">${i + 1}.</span> ${esc(q.label)}${reqMark(q)}</label><input id="${base}" name="${name}" maxlength="${SHORT_TEXT_MAX}" autocomplete="off">${err}</div>`;
+      return wrap(
+        `<label for="${base}" class="sr-only">${esc(q.label)}</label><input id="${base}" name="${name}" maxlength="${SHORT_TEXT_MAX}" autocomplete="off">`,
+      );
   }
 }
 
+/** Pratinjau statis di samping editor admin. */
+export const questionsPreviewHTML = (questions) =>
+  questions.map((q, i) => questionHTML(q, i, questions.length, 'pv')).join('');
+
+const minutes = (n) => Math.max(1, Math.round(n / 2));
+
 /**
- * Isi .modal-card untuk formulir. Tiga langkah: intro (persetujuan + tombol), form, selesai.
+ * Isi .modal-card untuk formulir. Tiga langkah: undangan (persetujuan), pertanyaan, terima kasih.
+ * Mobile: satu pertanyaan per layar; desktop: semua pertanyaan digulir.
  * @param {{title:string, description?:string|null, consentText:string, questions:any[]}} survey
- * @param {{ preview?: boolean, startAtForm?: boolean }} [opts]
+ * @param {{ preview?: boolean, startAtForm?: boolean }} [opts] startAtForm = dibuka sendiri dari Profil
  */
 export function surveyCardHTML(survey, { preview = false, startAtForm = false } = {}) {
+  const n = survey.questions.length;
   const banner = preview
-    ? '<p class="preview-banner" role="note">Mode pratinjau — tampilan ini sama seperti yang dilihat mahasiswa. Jawaban tidak dikirim.</p>'
+    ? '<p class="alert note" role="note">Mode pratinjau: tampilan sama seperti yang dilihat mahasiswa. Jawaban tidak dikirim.</p>'
     : '';
-  const desc = survey.description ? `<p class="survey-desc">${esc(survey.description)}</p>` : '';
-  const consent = `<div class="consent-box"><b>Persetujuan</b><p>${esc(survey.consentText)}</p></div>`;
-  return `<div class="modal-heading"><div><span class="eyebrow">FORMULIR RESPONDEN</span><h2 id="surveyTitle">${esc(survey.title)}</h2></div><button type="button" class="icon-btn" data-survey-act="close" aria-label="Tutup">×</button></div>
-    ${banner}
-    <div data-survey-step="intro"${startAtForm ? ' hidden' : ''}>
-      ${desc}${consent}
-      <p class="muted survey-meta">${survey.questions.length} pertanyaan · sekitar ${Math.max(1, Math.round(survey.questions.length / 2))} menit</p>
-      <div class="survey-intro-actions">
-        <button type="button" class="btn primary" data-survey-act="start">Isi sekarang</button>
-        <button type="button" class="btn ghost" data-survey-act="snooze">Nanti saja</button>
-        <button type="button" class="text-button" data-survey-act="dismiss">Jangan tampilkan lagi</button>
-      </div>
+  const close = `<button type="button" class="icon-btn" data-survey-act="close" aria-label="Tutup">${icon('x')}</button>`;
+  const later = startAtForm
+    ? '<button type="button" class="btn secondary" data-survey-act="close">Batal</button>'
+    : '<button type="button" class="btn secondary" data-survey-act="snooze">Nanti saja</button>';
+  return `<div data-survey-step="intro" class="stack">
+      <div class="modal-head"><div><p class="caption">${esc(survey.title)}</p><h2 id="surveyTitle">Bantu kami ${minutes(n)} menit?</h2></div>${close}</div>
+      ${banner}
+      ${survey.description ? `<p>${esc(survey.description)}</p>` : ''}
+      <p class="small text-2">${n} pertanyaan · ±${minutes(n)} menit</p>
+      <div class="sv-consent small text-2">${esc(survey.consentText)}</div>
+      <label class="choice sv-check" for="surveyConsent"><input type="checkbox" id="surveyConsent" name="consent" form="surveyForm"><span>${esc(CONSENT_LABEL)}</span></label>
+      <div class="modal-foot">${later}<button type="button" class="btn primary" data-survey-act="start" disabled>Isi sekarang</button></div>
+      ${startAtForm ? '' : '<button type="button" class="link sv-never" data-survey-act="dismiss">Jangan tampilkan lagi</button>'}
     </div>
-    <form data-survey-step="form" class="survey-form" novalidate${startAtForm ? '' : ' hidden'}>
-      ${startAtForm ? `${desc}${consent}` : ''}
-      <label class="consent-check" for="surveyConsent"><input type="checkbox" id="surveyConsent" name="consent"> <span>${esc(CONSENT_LABEL)}</span></label>
+    <form data-survey-step="form" id="surveyForm" class="sv-form" novalidate hidden>
+      <div class="modal-head"><h2 tabindex="-1">${esc(survey.title)}</h2>${close}</div>
+      ${banner}
       <small class="field-error" data-error-for="consent"></small>
-      ${survey.questions.map(questionHTML).join('')}
+      <div class="bar sv-bar"><i></i></div>
+      ${survey.questions.map((q, i) => questionHTML(q, i, n)).join('')}
       <div class="form-error" role="alert"></div>
-      <div class="modal-actions"><button type="button" class="btn ghost" data-survey-act="snooze">Nanti saja</button><button type="submit" class="btn primary"><span data-label>Kirim jawaban</span></button></div>
+      <div class="modal-foot"><button type="button" class="btn secondary sv-prev" data-survey-act="prev">Kembali</button><button type="button" class="btn primary sv-next" data-survey-act="next">Lanjut</button><button type="submit" class="btn primary sv-submit"><span data-label>Kirim jawaban</span></button></div>
     </form>
-    <div data-survey-step="done" hidden><div class="survey-done"><span class="survey-done-icon" aria-hidden="true">✓</span><h3 tabindex="-1">Terima kasih!</h3><p class="muted">${preview ? 'Pratinjau selesai: semua jawaban valid. Tidak ada data yang dikirim.' : 'Jawabanmu sudah tersimpan. Formulir ini tidak akan muncul lagi.'}</p><button type="button" class="btn primary" data-survey-act="close">Tutup</button></div></div>`;
+    <div data-survey-step="done" class="empty sv-done" hidden>${icon('circle-check')}<h3 tabindex="-1">Terima kasih!</h3><p>${preview ? 'Pratinjau selesai: semua jawaban valid. Tidak ada data yang dikirim.' : 'Jawabanmu sudah tersimpan. Formulir ini tidak akan muncul lagi.'}</p><button type="button" class="btn primary" data-survey-act="close">Tutup</button></div>`;
 }
 
 /** Tampilkan satu langkah (intro | form | done) dan pindahkan fokus. */
 export function showStep(card, step) {
   card.querySelectorAll('[data-survey-step]').forEach((el) => (el.hidden = el.dataset.surveyStep !== step));
+  if (step === 'form') goTo(card, 0);
   const target = card.querySelector(`[data-survey-step="${step}"]`);
-  const focusable = target?.querySelector('h3, input, button');
-  focusable?.focus();
+  target?.querySelector(step === 'intro' ? 'input' : 'h3, h2[tabindex]')?.focus();
+}
+
+/** Mobile: tampilkan pertanyaan ke-i saja (CSS menyembunyikan .is-off di bawah 834px). */
+function goTo(card, i) {
+  const qs = [...card.querySelectorAll('.sq')];
+  const last = qs.length - 1;
+  const idx = Math.max(0, Math.min(i, last));
+  card.dataset.q = String(idx);
+  qs.forEach((q, j) => q.classList.toggle('is-off', j !== idx));
+  card.querySelector('.sv-bar i').style.width = `${qs.length ? ((idx + 1) / qs.length) * 100 : 100}%`;
+  card.querySelector('.sv-prev').disabled = idx === 0;
+  card.querySelector('.sv-next').classList.toggle('is-last', idx === last || !qs.length);
+  card.querySelector('.sv-submit').classList.toggle('is-last', idx === last || !qs.length);
+  card.scrollTop = 0;
+}
+
+/** "Lanjut" di mobile: cek pertanyaan wajib yang sedang tampil. */
+function next(card) {
+  const i = Number(card.dataset.q || 0);
+  const q = card.querySelectorAll('.sq')[i];
+  if (q?.dataset.req) {
+    const filled = [...q.querySelectorAll('input, textarea')].some((el) =>
+      el.type === 'radio' || el.type === 'checkbox' ? el.checked : el.value.trim(),
+    );
+    const slot = q.querySelector('.field-error');
+    slot.textContent = filled ? '' : 'Wajib diisi';
+    if (!filled) return;
+  }
+  goTo(card, i + 1);
 }
 
 /** Ambil jawaban dari form; jawaban kosong tidak dimasukkan. */
@@ -145,7 +190,11 @@ export function validateLocal(form, questions, answers) {
 export function revealFirstError(form) {
   const slot = [...form.querySelectorAll('[data-error-for]')].find((el) => el.textContent);
   if (!slot) return;
-  const box = slot.closest('.survey-q, .consent-check') ?? slot;
+  const box = slot.closest('.sq') ?? slot;
+  const card = document.getElementById('surveyCard');
+  const qs = [...card.querySelectorAll('.sq')];
+  if (qs.includes(box)) goTo(card, qs.indexOf(box));
+  else if (slot.dataset.errorFor === 'consent') return showStep(card, 'intro');
   box.scrollIntoView({ block: 'center', behavior: 'smooth' });
   const input = box.querySelector('input, textarea');
   input?.focus({ preventScroll: true });
@@ -167,10 +216,9 @@ export function openSurveyModal(survey, opts = {}) {
   const modal = document.getElementById('surveyModal');
   const card = document.getElementById('surveyCard');
   card.innerHTML = surveyCardHTML(survey, opts);
-  current = { survey, opts, openedAt: opts.startAtForm ? Date.now() : null, acted: false };
-  openModal(modal);
-  card.scrollTop = 0;
-  if (opts.startAtForm) opts.onStart?.();
+  current = { survey, opts, openedAt: null, acted: false };
+  openModal(modal, { focus: false });
+  showStep(card, 'intro');
 }
 
 function finish(kind) {
@@ -187,6 +235,8 @@ async function onSubmit(e) {
   if (!current) return;
   const form = e.target;
   const { survey, opts } = current;
+  // Mobile: Enter di pertanyaan yang belum terakhir = "Lanjut" (tombol kirim sedang disembunyikan).
+  if (!form.querySelector('.sv-submit').offsetParent) return next(document.getElementById('surveyCard'));
   clearErrors(form);
   const answers = collectAnswers(form, survey.questions);
   const fields = validateLocal(form, survey.questions, answers);
@@ -219,10 +269,16 @@ export function initSurveyModal() {
       current.openedAt ??= Date.now();
       showStep(card, 'form');
       current.opts.onStart?.();
-    } else if (act === 'snooze' || act === 'dismiss') finish(act);
+    } else if (act === 'next') next(card);
+    else if (act === 'prev') goTo(card, Number(card.dataset.q || 0) - 1);
+    else if (act === 'snooze' || act === 'dismiss') finish(act);
     else if (act === 'close') closeModal(modal);
   });
   card.addEventListener('submit', onSubmit);
+  card.addEventListener('change', (e) => {
+    if (e.target.id === 'surveyConsent')
+      card.querySelector('[data-survey-act="start"]').disabled = !e.target.checked;
+  });
   // Esc / tombol × / latar: beri tahu pemanggil apakah user sudah memilih sesuatu.
   modal.addEventListener('modal:close', () => {
     if (!current) return;

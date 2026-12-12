@@ -4,7 +4,10 @@ import { clearErrors, fieldValue, handleFormError, showErrors, withBusy } from '
 import { closeModal, openModal } from '../../ui/overlay.js';
 import { navigate } from '../../router.js';
 import { state } from '../../state.js';
-import { emptyHTML, errorHTML, loadingHTML } from '../../ui/feedback.js';
+import { backBtn, dateTime, menuBtn, progressHTML, sizeBars, tableHTML } from '../../ui/data.js';
+import { actionBtn, emptyHTML, errorHTML, loadingHTML } from '../../ui/feedback.js';
+import { icon } from '../../ui/icon.js';
+import { openMenu } from '../../ui/menu.js';
 import {
   $,
   $$,
@@ -14,7 +17,6 @@ import {
   dateKey,
   debounce,
   esc,
-  formatDateTime,
   timeKey,
   toast,
   zonedToIso,
@@ -41,62 +43,52 @@ export function targetLabel(t, recipients) {
   }
 }
 
-function progressHTML(p, label) {
-  return `<div class="assign-progress"><progress max="100" value="${p.percentDone}" aria-label="${esc(label)}"></progress><span>${esc(`${p.done}/${p.total} selesai (${p.percentDone}%)`)}</span></div>
-    <div class="assign-counts"><span>Belum <b>${p.todo}</b></span><span>Proses <b>${p.doing}</b></span><span>Selesai <b>${p.done}</b></span></div>`;
-}
-
-function cardHTML(a) {
-  return `<article class="panel assign-card" data-assignment="${esc(a.id)}">
-    <div class="assign-head"><div><h3>${esc(a.title)}</h3><p class="muted">${esc(`${a.course} · Deadline ${formatDateTime(a.dueAt, tz())}`)}</p></div>
-      <span class="soft-tag">${esc(targetLabel(a.target, a.progress.total))}</span></div>
-    ${progressHTML(a.progress, `Progres ${a.title}`)}
-    <div class="assign-actions"><button type="button" class="btn ghost small" data-asg-detail="${esc(a.id)}">Lihat rekap</button><button type="button" class="btn ghost small" data-asg-edit="${esc(a.id)}">Edit</button><button type="button" class="btn ghost small danger-text" data-asg-delete="${esc(a.id)}">Hapus</button></div>
-  </article>`;
-}
+/** Tabel penugasan; dipakai tab Penugasan dan Ringkasan (tanpa menu aksi). */
+export const assignmentTable = (list, actions = true) =>
+  tableHTML(
+    ['Tugas', 'Kirim ke', 'Deadline', 'Progres', ...(actions ? [''] : [])],
+    list.map(
+      (a) =>
+        `<tr><td><a class="link" href="#admin?tab=assignments&amp;id=${esc(a.id)}">${esc(a.title)}</a><small>${esc(a.course)}</small></td><td data-label="Kirim ke">${esc(targetLabel(a.target, a.progress.total))}</td><td data-label="Deadline" class="nowrap">${esc(dateTime(a.dueAt, tz()))}</td><td class="t-prog">${progressHTML(a.progress)}</td>${actions ? `<td class="t-act">${menuBtn('data-asg-menu', a.id, `Opsi ${a.title}`)}</td>` : ''}</tr>`,
+    ),
+  );
 
 async function renderList() {
   const box = $('#adminAssignments');
-  box.innerHTML = `<div class="section-heading"><div><h2>Penugasan</h2><p class="muted">Tugas yang kamu kirim muncul di daftar tugas mahasiswa sebagai "Dari Admin". Mahasiswa hanya bisa mengubah statusnya.</p></div><button type="button" class="btn primary" data-asg-new>＋ Buat penugasan</button></div><div id="asgList">${loadingHTML('Memuat penugasan…')}</div>`;
+  box.innerHTML = `<div class="page-head"><p>Tugas yang kamu kirim muncul di daftar mahasiswa sebagai "Dari Admin".</p>${actionBtn('Buat penugasan', 'data-asg-new')}</div><div id="asgList">${loadingHTML('Memuat penugasan…')}</div>`;
   try {
     ({ items } = await get('/admin/assignments'));
     $('#asgList').innerHTML = items.length
-      ? `<div class="assign-grid">${items.map(cardHTML).join('')}</div>`
-      : emptyHTML('Belum ada penugasan. Klik "＋ Buat penugasan" untuk mengirim tugas ke mahasiswa.');
+      ? assignmentTable(items)
+      : emptyHTML('Belum ada penugasan', 'Buat penugasan untuk mengirim tugas ke mahasiswa.');
+    sizeBars(box);
   } catch (err) {
     $('#asgList').innerHTML = errorHTML(err.message || 'Gagal memuat penugasan.');
   }
 }
 
+const STATUS_TONE = { todo: 't-info', doing: 't-today', done: 't-done' };
+
 async function renderDetail(id) {
   const box = $('#adminAssignments');
+  const back = backBtn('data-asg-back', 'Semua penugasan');
   box.innerHTML = loadingHTML('Memuat rekap…');
   try {
     const { assignment: a, recipients } = await get(`/admin/assignments/${encodeURIComponent(id)}`);
-    const rows = recipients
-      .map(
-        (r) =>
-          `<tr><td>${esc(r.name)}</td><td>${esc(r.nim)}</td><td>${esc(r.classGroup || '—')}</td><td><span class="status-chip status-${esc(r.status)}">${esc(STATUS_LABEL[r.status])}</span></td><td>${r.completedAt ? esc(formatDateTime(r.completedAt, tz())) : '—'}</td></tr>`,
-      )
-      .join('');
-    box.innerHTML = `<button type="button" class="text-button back-link" data-asg-back>← Semua penugasan</button>
-      <section class="panel assign-detail" aria-labelledby="asgDetailTitle">
-        <div class="assign-head"><div><span class="eyebrow">REKAP PENUGASAN</span><h2 id="asgDetailTitle">${esc(a.title)}</h2>
-          <p class="muted">${esc(`${a.course} · Deadline ${formatDateTime(a.dueAt, tz())} · Prioritas ${PRIORITY_LABEL[a.priority]}`)}</p>
-          <p class="muted">${esc(`Untuk: ${targetLabel(a.target, a.progress.total)} · Dibuat oleh ${a.createdByName || 'Admin'}`)}</p></div>
-          <div class="assign-actions"><a class="btn ghost small" href="/api/admin/assignments/${esc(a.id)}/export.csv" download>⇩ Ekspor CSV</a><button type="button" class="btn ghost small" data-asg-edit="${esc(a.id)}">Edit</button><button type="button" class="btn ghost small danger-text" data-asg-delete="${esc(a.id)}">Hapus</button></div></div>
-        ${a.description ? `<p class="assign-desc">${esc(a.description)}</p>` : ''}
-        ${progressHTML(a.progress, `Progres ${a.title}`)}
-        <h3 class="devices-heading">Penerima (${recipients.length})</h3>
-        ${
-          recipients.length
-            ? `<div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">Nama</th><th scope="col">NIM</th><th scope="col">Kelas</th><th scope="col">Status</th><th scope="col">Selesai</th></tr></thead><tbody>${rows}</tbody></table></div>`
-            : emptyHTML('Belum ada penerima yang cocok dengan target ini.')
-        }
-      </section>`;
+    const rows = recipients.map(
+      (r) =>
+        `<tr><td>${esc(r.name)}<small>${esc(r.nim)}</small></td><td data-label="Kelas">${esc(r.classGroup || '–')}</td><td><span class="pill ${STATUS_TONE[r.status]}">${esc(STATUS_LABEL[r.status])}</span></td><td data-label="Selesai">${r.completedAt ? esc(dateTime(r.completedAt, tz())) : '–'}</td></tr>`,
+    );
+    box.innerHTML = `${back}<div class="stack">
+      <div class="page-head"><div><h2>${esc(a.title)}</h2><p class="small">${esc(`${a.course} · ${dateTime(a.dueAt, tz())} · Prioritas ${PRIORITY_LABEL[a.priority].toLowerCase()}`)}</p><p class="small">${esc(`${targetLabel(a.target, a.progress.total)} · Dibuat oleh ${a.createdByName || 'Admin'}`)}</p></div>
+        <div class="choices"><a class="btn secondary" href="/api/admin/assignments/${esc(a.id)}/export.csv" download>${icon('file-down')}Ekspor CSV</a>${menuBtn('data-asg-menu', a.id, `Opsi ${a.title}`)}</div></div>
+      ${a.description ? `<p class="pre">${esc(a.description)}</p>` : ''}
+      <div class="card">${progressHTML(a.progress)}</div>
+      ${recipients.length ? tableHTML(['Mahasiswa', 'Kelas', 'Status', 'Selesai'], rows) : emptyHTML('Belum ada penerima', 'Tidak ada mahasiswa yang cocok dengan target ini.')}</div>`;
+    sizeBars(box);
     items = [a, ...items.filter((x) => x.id !== a.id)];
   } catch (err) {
-    box.innerHTML = `<button type="button" class="text-button back-link" data-asg-back>← Semua penugasan</button>${errorHTML(err.message || 'Gagal memuat rekap.')}`;
+    box.innerHTML = `${back}${errorHTML(err.message || 'Gagal memuat rekap.')}`;
   }
 }
 
@@ -148,6 +140,8 @@ function syncTargetPanels() {
   updatePreview();
 }
 
+const WHERE = { class_group: 'di kelas', study_program: 'di prodi' };
+
 const updatePreview = debounce(async () => {
   const out = $('#asgPreview');
   const target = currentTarget();
@@ -165,7 +159,7 @@ const updatePreview = debounce(async () => {
     const { recipients } = await post('/admin/assignments/preview', { target });
     if (seq !== previewSeq) return;
     out.textContent = recipients
-      ? `Akan dikirim ke ${recipients} mahasiswa.`
+      ? `Akan dikirim ke ${recipients} mahasiswa${WHERE[target.type] ? ` ${WHERE[target.type]} ${target.value}` : ''}`
       : 'Tidak ada mahasiswa aktif yang cocok dengan target ini.';
   } catch (err) {
     if (seq === previewSeq) out.textContent = err.message;
@@ -174,14 +168,12 @@ const updatePreview = debounce(async () => {
 
 function renderPicked() {
   const box = $('#asgSelected');
-  box.innerHTML = picked.size
-    ? `<b>Terpilih (${picked.size})</b><div class="chip-list">${[...picked.entries()]
-        .map(
-          ([id, u]) =>
-            `<span class="chip">${esc(`${u.name} · ${u.nim}`)}<button type="button" data-unpick="${esc(id)}" aria-label="${esc(`Hapus ${u.name} dari pilihan`)}">×</button></span>`,
-        )
-        .join('')}</div>`
-    : '';
+  box.innerHTML = [...picked.entries()]
+    .map(
+      ([id, u]) =>
+        `<button type="button" class="chip" data-unpick="${esc(id)}" aria-label="${esc(`Hapus ${u.name} dari pilihan`)}">${esc(u.name)}${icon('x', 'i-sm')}</button>`,
+    )
+    .join('');
 }
 
 const searchUsers = debounce(async () => {
@@ -197,13 +189,13 @@ const searchUsers = debounce(async () => {
       ? list
           .map(
             (u) =>
-              `<label class="pick-row"><input type="checkbox" data-pick="${esc(u.id)}" data-name="${esc(u.name)}" data-nim="${esc(u.nim)}" ${picked.has(u.id) ? 'checked' : ''}><span><b>${esc(u.name)}</b><small>${esc(`${u.nim}${u.classGroup ? ` · ${u.classGroup}` : ''}${u.studyProgram ? ` · ${u.studyProgram}` : ''}`)}</small></span></label>`,
+              `<label class="choice"><input type="checkbox" data-pick="${esc(u.id)}" data-name="${esc(u.name)}" data-nim="${esc(u.nim)}" ${picked.has(u.id) ? 'checked' : ''}><span><b>${esc(u.name)}</b><small>${esc(`${u.nim}${u.classGroup ? ` · ${u.classGroup}` : ''}${u.studyProgram ? ` · ${u.studyProgram}` : ''}`)}</small></span></label>`,
           )
           .join('') +
         (total > users.length
-          ? `<p class="muted small-note">Menampilkan 20 teratas — persempit pencarian.</p>`
+          ? '<p class="small text-2">Menampilkan 20 teratas. Persempit pencarian.</p>'
           : '')
-      : emptyHTML('Tidak ada mahasiswa yang cocok.');
+      : emptyHTML('Tidak ada yang cocok', 'Coba kata kunci lain.');
   } catch (err) {
     box.innerHTML = errorHTML(err.message);
   }
@@ -216,7 +208,7 @@ export async function openAssignmentModal(a = null) {
   picked.clear();
   renderPicked();
   $('#asgUserResults').innerHTML = '';
-  $('#assignmentModalTitle').textContent = a ? 'Edit Penugasan' : 'Buat Penugasan';
+  $('#assignmentModalTitle').textContent = a ? 'Ubah penugasan' : 'Buat penugasan';
   f.querySelector('[data-label]').textContent = a ? 'Simpan perubahan' : 'Kirim penugasan';
   f.elements.namedItem('id').value = a?.id ?? '';
   $('#asgTargetFieldset').hidden = Boolean(a);
@@ -333,21 +325,21 @@ export function initAssignments() {
     renderPicked();
     updatePreview();
   });
-  $('#adminAssignments').addEventListener('click', async (e) => {
+  $('#adminAssignments').addEventListener('click', (e) => {
     if (e.target.closest('[data-asg-new]')) return openAssignmentModal();
     if (e.target.closest('[data-asg-back]')) return navigate('admin', { tab: 'assignments' });
     if (e.target.closest('[data-retry]'))
       return renderAssignments(new URLSearchParams(location.hash.split('?')[1] || ''));
-    const detail = e.target.closest('[data-asg-detail]');
-    if (detail) return navigate('admin', { tab: 'assignments', id: detail.dataset.asgDetail });
-    const edit = e.target.closest('[data-asg-edit]');
-    if (edit) {
-      const a = items.find((x) => x.id === edit.dataset.asgEdit);
-      return openAssignmentModal(
-        a ?? (await get(`/admin/assignments/${encodeURIComponent(edit.dataset.asgEdit)}`)).assignment,
-      );
-    }
-    const del = e.target.closest('[data-asg-delete]');
-    if (del) return onDelete(del.dataset.asgDelete);
+    const btn = e.target.closest('[data-asg-menu]');
+    if (!btn) return;
+    const id = btn.dataset.asgMenu;
+    openMenu(btn, [
+      {
+        label: 'Ubah',
+        icon: 'pencil',
+        run: () => openAssignmentModal(items.find((x) => x.id === id)),
+      },
+      { label: 'Hapus', icon: 'trash-2', danger: true, run: () => onDelete(id) },
+    ]);
   });
 }

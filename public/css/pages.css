@@ -30,7 +30,7 @@
 /* Tugas */
 .tasks-tools{display:grid;grid-template-columns:1fr;gap:var(--s3);margin-bottom:var(--s3)}
 #taskFilters{margin-bottom:var(--s2)}
-@media (min-width:834px){#taskFilters{width:fit-content}}
+@media (min-width:834px){.seg.fit{width:fit-content}}
 @media (min-width:600px){.tasks-tools{grid-template-columns:1fr 220px auto}}
 /* Kalender */
 .cal-nav{gap:var(--s1)}
@@ -102,3 +102,30 @@ a.set-row:hover,button.set-row:hover{background:var(--rose)}
 input.switch{flex:none}
 .card.flush>.empty{padding:var(--s4)}
 .prof-head .grow{min-width:0;overflow-wrap:anywhere}
+/* Asisten, formulir, admin */
+.qa-items{display:grid;gap:var(--s2);padding:0;list-style:none}
+.qa-items .pill{margin-left:6px}
+.qa-items small{display:block;color:var(--meta)}
+.sq-no{display:block;font-weight:400}
+fieldset>.label{margin-bottom:6px}
+.seg.section{margin-bottom:var(--s4)}
+.sq-opts,.picker{display:grid;gap:var(--s2)}
+.sv-consent{max-height:8.5em;overflow:auto;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r)}
+.sv-check,.sq .choice{padding-block:var(--s2)}
+.sv-never{align-self:center;min-height:var(--tap)}
+@media (max-width:833px){.sv-form .sq.is-off,.sv-submit:not(.is-last),.sv-next.is-last{display:none}}
+@media (min-width:834px){.sv-bar,.sv-prev,.sv-next{display:none}}
+.admin-tabs{margin-bottom:var(--s5)}
+.fit{align-self:flex-start}
+.flip{transform:rotate(180deg)}
+.nowrap{white-space:nowrap}
+.t-prog{min-width:180px}
+.t-act{text-align:right}
+.picker{max-height:260px;overflow:auto}
+.hbar{display:grid;grid-template-columns:1fr auto;gap:var(--s1) var(--s3);font-size:13px}
+.hbar .bar{grid-column:1/-1}
+.filters,.sum-grid{display:grid;gap:var(--s3);margin:var(--s4) 0}
+.editor aside{display:none}
+@media (min-width:834px){.filters{grid-template-columns:2fr 1fr 1fr 1fr}.sum-grid{grid-template-columns:1fr 1fr;align-items:start}}
+@media (min-width:1200px){.editor{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--s8);align-items:start}.editor aside{display:block;position:sticky;top:80px;max-height:85vh;overflow:auto}}
+@media (max-width:833px){.admin-tabs>*{padding:0 6px}.table.cards tr{position:relative}.table.cards td:first-child{padding-right:48px}.table.cards .t-act{position:absolute;top:0;right:0}}

@@ -15,7 +15,6 @@ function selectTab(tab, params) {
   active = ADMIN_TABS.includes(tab) ? tab : 'overview';
   $$('[data-admin-tab]').forEach((b) => {
     const on = b.dataset.adminTab === active;
-    b.classList.toggle('selected', on);
     b.setAttribute('aria-selected', String(on));
     b.tabIndex = on ? 0 : -1;
   });

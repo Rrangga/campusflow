@@ -14,7 +14,7 @@ const fmtDate = (d) =>
   });
 
 /** Semua item informasi (data contoh dari server), di-cache per sesi halaman. */
-export async function loadInformation() {
+async function loadInformation() {
   if (!cache) cache = get('/information').then((r) => r.items);
   try {
     return await cache;
@@ -29,7 +29,7 @@ const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : nul
 
 function cardHTML(n) {
   const url = safeUrl(n.url);
-  return `<article class="news-card"><div class="news-card-top"><span class="soft-tag">${esc(n.category)}</span><span class="sample-badge" title="Data contoh, bukan pengumuman resmi">Contoh</span><small class="muted">${esc(fmtDate(n.date))}</small></div><h2 class="h3">${esc(n.title)}</h2><p>${esc(n.summary)}</p><div class="news-source"><span>Sumber: ${esc(n.source)}</span>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Kunjungi sumber ↗</a>` : ''}</div></article>`;
+  return `<article class="card stack-sm"><div class="row small"><span class="pill t-info">${esc(n.category)}</span><span class="pill t-done" title="Data contoh, bukan pengumuman resmi">Contoh</span><span class="text-2">${esc(fmtDate(n.date))}</span></div><h3>${esc(n.title)}</h3><p class="text-2">${esc(n.summary)}</p><p class="small text-2">Sumber: ${esc(n.source)}${url ? ` · <a class="link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Kunjungi sumber</a>` : ''}</p></article>`;
 }
 
 export async function renderInformation() {
@@ -39,27 +39,9 @@ export async function renderInformation() {
     const items = (await loadInformation()).filter((n) => !category || n.category === category);
     list.innerHTML = items.length
       ? items.map(cardHTML).join('')
-      : emptyHTML('Belum ada informasi pada kategori ini.');
+      : emptyHTML('Belum ada informasi', 'Coba kategori lain.');
   } catch (err) {
     list.innerHTML = errorHTML(err.message || 'Gagal memuat informasi.');
-  }
-}
-
-/** Panel "Pengumuman Terbaru" di Beranda (3 teratas). */
-export async function renderDashboardNews() {
-  const box = $('#dashboardNews');
-  try {
-    const items = (await loadInformation()).slice(0, 3);
-    box.innerHTML = items.length
-      ? items
-          .map(
-            (n) =>
-              `<div class="news-mini"><span class="news-category">${esc(n.category.toUpperCase())}</span> <span class="sample-badge">Contoh</span><b>${esc(n.title)}</b><small>${esc(fmtDate(n.date))} · ${esc(n.source)}</small></div>`,
-          )
-          .join('')
-      : emptyHTML('Belum ada pengumuman.');
-  } catch (err) {
-    box.innerHTML = errorHTML(err.message || 'Gagal memuat pengumuman.');
   }
 }
 
@@ -68,7 +50,6 @@ export function initInformation() {
     b.addEventListener('click', () => {
       category = b.dataset.newsFilter;
       $$('[data-news-filter]').forEach((x) => {
-        x.classList.toggle('selected', x === b);
         x.setAttribute('aria-pressed', String(x === b));
       });
       renderInformation();

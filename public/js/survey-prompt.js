@@ -33,8 +33,7 @@ function otherModalOpen() {
 }
 
 function syncProfileLink() {
-  const btn = $('#openSurveyBtn');
-  if (btn) btn.hidden = !(survey && prompt?.canRespond);
+  $('#openSurveyBtn').hidden = !(survey && prompt?.canRespond);
 }
 
 function tick() {
@@ -118,7 +117,7 @@ function showPopup(fromProfile) {
       prompt = { ...prompt, eligible: false, canRespond: false, status: 'completed' };
       syncProfileLink();
     },
-    // Ditutup lewat ×/Esc/latar tanpa memilih → diperlakukan sebagai "Nanti saja".
+    // Ditutup lewat tombol tutup/Esc/latar tanpa memilih → diperlakukan sebagai "Nanti saja".
     onClose: (acted) => {
       open = false;
       if (!acted) snooze();
@@ -128,17 +127,7 @@ function showPopup(fromProfile) {
 }
 
 export function initSurveyPrompt() {
-  const links = document.querySelector('#page-profile .profile-links');
-  if (links && !$('#openSurveyBtn')) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'openSurveyBtn';
-    btn.className = 'text-button survey-link';
-    btn.hidden = true;
-    btn.textContent = 'Formulir responden →';
-    links.prepend(btn);
-  }
-  $('#openSurveyBtn')?.addEventListener('click', () => {
+  $('#openSurveyBtn').addEventListener('click', () => {
     if (!survey || !prompt?.canRespond) return toast('Tidak ada formulir yang perlu diisi.');
     stopTimer();
     showPopup(true);

@@ -2,12 +2,21 @@ import { ApiError, get, patch, post, remove } from '../../api.js';
 import { confirmDialog } from '../../ui/confirm.js';
 import { clearErrors, handleFormError, showErrors, withBusy } from '../../forms.js';
 import { navigate } from '../../router.js';
-import { DEFAULT_CONSENT_TEXT, TYPE_LABEL, openSurveyModal } from '../../survey-form.js';
-import { emptyHTML, errorHTML, loadingHTML } from '../../ui/feedback.js';
+import {
+  DEFAULT_CONSENT_TEXT,
+  TYPE_LABEL,
+  openSurveyModal,
+  questionsPreviewHTML,
+} from '../../survey-form.js';
+import { backBtn, menuBtn, pct, tableHTML } from '../../ui/data.js';
+import { actionBtn, emptyHTML, errorHTML, loadingHTML } from '../../ui/feedback.js';
+import { icon } from '../../ui/icon.js';
+import { openMenu } from '../../ui/menu.js';
 import { $, esc, toast } from '../../utils.js';
 import { registerAdminTab } from './index.js';
 
 const MAX_QUESTIONS = 40;
+const OPT = '<span class="opt">(opsional)</span>';
 const CHOICE = new Set(['single', 'multiple']);
 let items = [];
 /** Draf editor: { id?, title, description, consentText, delaySeconds, questions[], locked, isActive, counts } */
@@ -16,47 +25,38 @@ let dirty = false;
 
 const box = () => $('#adminSurveys');
 const params = () => new URLSearchParams(location.hash.split('?')[1] || '');
-const pct = (n) => `${String(n).replace('.', ',')}%`;
 
 // ---------------------------------------------------------------- Daftar
 
-function statsLine(c) {
-  return `<div class="survey-stats"><span>Tampil <b>${c.shown}</b></span><span>Mengisi <b>${c.completed}</b></span><span>Menolak <b>${c.dismissed}</b></span><span>Respons <b>${pct(c.responseRate)}</b></span></div>`;
-}
-
-function cardHTML(s) {
-  const status = s.isActive
-    ? '<span class="status-chip status-done">Aktif</span>'
-    : '<span class="status-chip">Nonaktif</span>';
-  const lock = s.locked ? '<span class="soft-tag">Pertanyaan terkunci</span>' : '';
-  return `<article class="panel assign-card survey-card-item" data-survey="${esc(s.id)}">
-    <div class="assign-head"><div><h3>${esc(s.title)}</h3><p class="muted">${esc(`${s.questions.length} pertanyaan · jeda popup ${s.delaySeconds} detik`)}</p></div><div class="tag-row">${status}${lock}</div></div>
-    ${statsLine(s.counts)}
-    <div class="assign-actions">
-      <button type="button" class="btn ghost small" data-sv-results="${esc(s.id)}">Hasil</button>
-      <button type="button" class="btn ghost small" data-sv-edit="${esc(s.id)}">Edit</button>
-      <button type="button" class="btn ghost small" data-sv-preview="${esc(s.id)}">Pratinjau</button>
-      ${
-        s.isActive
-          ? `<button type="button" class="btn ghost small" data-sv-deactivate="${esc(s.id)}">Nonaktifkan</button>`
-          : `<button type="button" class="btn ghost small" data-sv-activate="${esc(s.id)}">Aktifkan</button>`
-      }
-      <button type="button" class="btn ghost small" data-sv-duplicate="${esc(s.id)}">Duplikat</button>
-      <button type="button" class="btn ghost small danger-text" data-sv-delete="${esc(s.id)}">Hapus</button>
-    </div>
-  </article>`;
-}
+const rowHTML = (s) =>
+  `<tr><td><a class="link" href="#admin?tab=surveys&amp;id=${esc(s.id)}&amp;view=results">${esc(s.title)}</a><small>${esc(`${s.questions.length} pertanyaan · muncul setelah ${s.delaySeconds} detik`)}</small></td><td><span class="pill ${s.isActive ? 't-safe' : 't-done'}">${s.isActive ? 'Aktif' : 'Nonaktif'}</span></td><td data-label="Tampil">${s.counts.shown}</td><td data-label="Mengisi">${s.counts.completed}</td><td data-label="Menolak">${s.counts.dismissed}</td><td data-label="Respons">${pct(s.counts.responseRate)}</td><td class="t-act">${menuBtn('data-sv-menu', s.id, `Opsi ${s.title}`)}</td></tr>`;
 
 async function renderList() {
-  box().innerHTML = `<div class="section-heading"><div><h2>Formulir responden</h2><p class="muted">Hanya satu formulir aktif pada satu waktu. Formulir aktif muncul sebagai popup untuk mahasiswa setelah jeda pemakaian aktif.</p></div><button type="button" class="btn primary" data-sv-new>＋ Buat formulir</button></div><div id="svList">${loadingHTML('Memuat formulir…')}</div>`;
+  box().innerHTML = `<div class="page-head"><p>Satu formulir aktif pada satu waktu. Formulir aktif muncul sebagai popup untuk mahasiswa.</p>${actionBtn('Buat formulir', 'data-sv-new')}</div><div id="svList">${loadingHTML('Memuat formulir…')}</div>`;
   try {
     ({ items } = await get('/admin/surveys'));
     $('#svList').innerHTML = items.length
-      ? `<div class="assign-grid">${items.map(cardHTML).join('')}</div>`
-      : emptyHTML('Belum ada formulir. Klik "＋ Buat formulir" untuk menyusun pertanyaan.');
+      ? tableHTML(['Formulir', 'Status', 'Tampil', 'Mengisi', 'Menolak', 'Respons', ''], items.map(rowHTML))
+      : emptyHTML('Belum ada formulir', 'Buat formulir untuk menyusun pertanyaan.');
   } catch (err) {
     $('#svList').innerHTML = errorHTML(err.message || 'Gagal memuat formulir.');
   }
+}
+
+function surveyMenu(btn) {
+  const id = btn.dataset.svMenu;
+  const s = items.find((x) => x.id === id);
+  const go = (view) => () => navigate('admin', { tab: 'surveys', id, view });
+  openMenu(btn, [
+    { label: 'Lihat hasil', icon: 'list', run: go('results') },
+    { label: 'Ubah', icon: 'pencil', run: go('edit') },
+    { label: 'Pratinjau', icon: 'eye', run: () => previewSurvey(s) },
+    s.isActive
+      ? { label: 'Nonaktifkan', icon: 'eye-off', run: () => deactivate(id) }
+      : { label: 'Aktifkan', icon: 'circle-check', run: () => activate(id) },
+    { label: 'Duplikat', icon: 'plus', run: () => duplicate(id) },
+    { label: 'Hapus', icon: 'trash-2', danger: true, run: () => del(id) },
+  ]);
 }
 
 // ---------------------------------------------------------------- Editor
@@ -70,13 +70,24 @@ const blankQuestion = (type = 'single') => ({
   maxLabel: '',
 });
 
+const iconBtn = (attr, label, name, disabled = false, cls = '') =>
+  `<button type="button" class="icon-btn" ${attr} aria-label="${esc(label)}"${disabled ? ' disabled' : ''}>${icon(name, cls)}</button>`;
+
 function optionRow(i, j, value, locked) {
-  return `<div class="opt-row"><label class="visually-hidden" for="q${i}o${j}">Opsi ${j + 1} pertanyaan ${i + 1}</label><input id="q${i}o${j}" name="questions.${i}.options.${j}" data-opt="${j}" value="${esc(value)}" maxlength="200" placeholder="Opsi ${j + 1}"${locked ? ' disabled' : ''}>${
+  return `<div class="row"><label class="sr-only" for="q${i}o${j}">Opsi ${j + 1} pertanyaan ${i + 1}</label><input class="grow" id="q${i}o${j}" name="questions.${i}.options.${j}" data-opt="${j}" value="${esc(value)}" maxlength="200" placeholder="Opsi ${j + 1}"${locked ? ' disabled' : ''}>${
     locked
       ? ''
-      : `<button type="button" class="icon-btn small-icon" data-opt-remove="${j}" aria-label="Hapus opsi ${j + 1}"${(draft.questions[i].options?.length ?? 0) <= 2 ? ' disabled' : ''}>×</button>`
+      : iconBtn(
+          `data-opt-remove="${j}"`,
+          `Hapus opsi ${j + 1}`,
+          'x',
+          (draft.questions[i].options?.length ?? 0) <= 2,
+        )
   }</div>`;
 }
+
+const textField = (id, name, label, field, value, max, placeholder, dis) =>
+  `<div class="field"><label for="${id}">${label}</label><input id="${id}" name="${name}" data-field="${field}" value="${esc(value)}" maxlength="${max}" placeholder="${placeholder}"${dis}><small class="field-error" data-error-for="${name}"></small></div>`;
 
 function questionCard(q, i) {
   const locked = draft.locked;
@@ -87,35 +98,45 @@ function questionCard(q, i) {
     .join('');
   const tools = locked
     ? ''
-    : `<div class="q-tools"><button type="button" class="icon-btn small-icon" data-q-move="-1" aria-label="Naikkan pertanyaan ${i + 1}"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="icon-btn small-icon" data-q-move="1" aria-label="Turunkan pertanyaan ${i + 1}"${i === n - 1 ? ' disabled' : ''}>↓</button><button type="button" class="btn ghost small danger-text" data-q-remove aria-label="Hapus pertanyaan ${i + 1}">Hapus</button></div>`;
+    : `<span>${iconBtn('data-q-move="-1"', `Naikkan pertanyaan ${i + 1}`, 'chevron-down', i === 0, 'flip')}${iconBtn('data-q-move="1"', `Turunkan pertanyaan ${i + 1}`, 'chevron-down', i === n - 1)}${iconBtn('data-q-remove', `Hapus pertanyaan ${i + 1}`, 'trash-2')}</span>`;
   let extra = '';
   if (CHOICE.has(q.type)) {
     const opts = (q.options ?? []).map((o, j) => optionRow(i, j, o, locked)).join('');
-    extra = `<div class="q-options"><span class="q-sub">Opsi jawaban (2–10)</span>${opts}${
+    extra = `<div class="field"><span class="label">Opsi jawaban</span>${opts}${
       locked || (q.options?.length ?? 0) >= 10
         ? ''
-        : '<button type="button" class="text-button" data-opt-add>＋ Tambah opsi</button>'
+        : `<button type="button" class="btn ghost sm fit" data-opt-add>${icon('plus', 'i-sm')}Tambah opsi</button>`
     }<small class="field-error" data-error-for="questions.${i}.options"></small></div>`;
   } else if (q.type === 'scale') {
-    extra = `<div class="form-row"><div><label for="q${i}min">Label angka 1 <span class="optional">(opsional)</span></label><input id="q${i}min" name="questions.${i}.minLabel" data-field="minLabel" value="${esc(q.minLabel ?? '')}" maxlength="50" placeholder="Tidak pernah"${dis}></div><div><label for="q${i}max">Label angka 5 <span class="optional">(opsional)</span></label><input id="q${i}max" name="questions.${i}.maxLabel" data-field="maxLabel" value="${esc(q.maxLabel ?? '')}" maxlength="50" placeholder="Sangat sering"${dis}></div></div>`;
+    extra = `<div class="form-row">${textField(`q${i}min`, `questions.${i}.minLabel`, `Label angka 1 ${OPT}`, 'minLabel', q.minLabel ?? '', 50, 'Tidak pernah', dis)}${textField(`q${i}max`, `questions.${i}.maxLabel`, `Label angka 5 ${OPT}`, 'maxLabel', q.maxLabel ?? '', 50, 'Sangat sering', dis)}</div>`;
   }
-  return `<div class="q-card" data-q="${i}" role="group" aria-labelledby="q${i}title">
-    <div class="q-card-head"><b id="q${i}title">Pertanyaan ${i + 1}</b>${tools}</div>
-    <label for="q${i}label">Teks pertanyaan</label><input id="q${i}label" name="questions.${i}.label" data-field="label" value="${esc(q.label)}" maxlength="300" placeholder="Tulis pertanyaan"${dis}>
-    <small class="field-error" data-error-for="questions.${i}.label"></small>
-    <div class="form-row q-meta"><div><label for="q${i}type">Tipe</label><select id="q${i}type" name="questions.${i}.type" data-field="type"${dis}>${types}</select></div><div class="q-required"><label class="check-row" for="q${i}req"><input type="checkbox" id="q${i}req" data-field="required"${q.required ? ' checked' : ''}${dis}> Wajib diisi</label></div></div>
+  return `<div class="card stack" data-q="${i}" role="group" aria-labelledby="q${i}title">
+    <div class="sec-head"><h3 id="q${i}title">Pertanyaan ${i + 1}</h3>${tools}</div>
+    ${textField(`q${i}label`, `questions.${i}.label`, 'Teks pertanyaan', 'label', q.label, 300, 'Tulis pertanyaan', dis)}
+    <div class="field"><label for="q${i}type">Tipe</label><select id="q${i}type" name="questions.${i}.type" data-field="type"${dis}>${types}</select></div>
     ${extra}
+    <label class="choice fit" for="q${i}req"><input type="checkbox" id="q${i}req" data-field="required"${q.required ? ' checked' : ''}${dis}>Wajib diisi</label>
   </div>`;
+}
+
+/** Pratinjau mobile di kolom kanan (desktop), mengikuti draf. */
+function renderPreview() {
+  $('#svPreview').innerHTML = draft.questions.length
+    ? questionsPreviewHTML(
+        draft.questions.map((q) => ({ ...q, id: '', label: q.label || 'Teks pertanyaan' })),
+      )
+    : emptyHTML('Belum ada pertanyaan');
 }
 
 function renderQuestions(focusSel) {
   const list = $('#svQuestions');
   list.innerHTML = draft.questions.length
     ? draft.questions.map(questionCard).join('')
-    : emptyHTML('Belum ada pertanyaan. Tambahkan minimal satu sebelum mengaktifkan formulir.');
+    : emptyHTML('Belum ada pertanyaan', 'Tambahkan minimal satu sebelum mengaktifkan formulir.');
   $('#svQCount').textContent = `${draft.questions.length}/${MAX_QUESTIONS}`;
   const add = $('#svAddQuestion');
   if (add) add.disabled = draft.questions.length >= MAX_QUESTIONS;
+  renderPreview();
   if (focusSel) list.querySelector(focusSel)?.focus();
 }
 
@@ -126,30 +147,32 @@ function editorHTML() {
     ? 'Belum disimpan'
     : `${d.isActive ? 'Aktif' : 'Nonaktif'} · ${d.counts.completed} jawaban masuk`;
   const lockNote = d.locked
-    ? `<div class="lock-note" role="note"><p><b>Pertanyaan terkunci.</b> Sudah ada ${d.counts.completed} jawaban, jadi pertanyaan tidak bisa diubah agar hasilnya tetap konsisten. Judul, deskripsi, teks persetujuan, dan jeda masih bisa diubah. Untuk mengubah pertanyaan, duplikat formulir menjadi versi baru.</p><button type="button" class="btn ghost small" data-sv-duplicate="${esc(d.id)}">Duplikat formulir</button></div>`
+    ? `<div class="alert note" role="note"><div><b>Pertanyaan terkunci</b><p>Sudah ada ${d.counts.completed} jawaban. Untuk mengubah pertanyaan, duplikat formulir menjadi versi baru.</p></div><button type="button" class="btn secondary" data-sv-duplicate="${esc(d.id)}">Duplikat</button></div>`
     : '';
-  return `<button type="button" class="text-button back-link" data-sv-back>← Semua formulir</button>
-  <form id="surveyEditor" class="panel survey-editor" novalidate>
-    <div class="assign-head"><div><span class="eyebrow">${isNew ? 'FORMULIR BARU' : 'EDIT FORMULIR'}</span><h2>${esc(d.title || 'Formulir tanpa judul')}</h2><p class="muted">${esc(status)}</p></div>
-      <div class="assign-actions"><button type="button" class="btn ghost small" data-sv-preview-draft>Pratinjau</button>${
-        isNew
-          ? ''
-          : d.isActive
-            ? `<button type="button" class="btn ghost small" data-sv-deactivate="${esc(d.id)}">Nonaktifkan</button>`
-            : `<button type="button" class="btn ghost small" data-sv-activate="${esc(d.id)}">Aktifkan</button>`
-      }</div></div>
-    <label for="svTitle">Judul</label><input id="svTitle" name="title" maxlength="150" value="${esc(d.title)}" placeholder="Contoh: Survei Pengelolaan Waktu Belajar"><small class="field-error" data-error-for="title"></small>
-    <label for="svDesc">Deskripsi <span class="optional">(opsional)</span></label><textarea id="svDesc" name="description" rows="2" maxlength="1000" placeholder="Tujuan singkat formulir">${esc(d.description ?? '')}</textarea><small class="field-error" data-error-for="description"></small>
-    <label for="svConsent">Teks persetujuan</label><textarea id="svConsent" name="consentText" rows="4" maxlength="2000">${esc(d.consentText)}</textarea><small class="field-note">Mahasiswa wajib mencentang "Saya memahami dan setuju untuk berpartisipasi." sebelum mengirim.</small><small class="field-error" data-error-for="consentText"></small>
-    <label for="svDelay">Jeda popup (detik pemakaian aktif)</label><input id="svDelay" name="delaySeconds" type="number" inputmode="numeric" min="10" max="3600" step="1" value="${esc(d.delaySeconds)}"><small class="field-error" data-error-for="delaySeconds"></small>
-    <div class="q-section-head"><h3>Pertanyaan <span class="muted" id="svQCount"></span></h3></div>
+  const toggle = isNew
+    ? ''
+    : d.isActive
+      ? `<button type="button" class="btn secondary" data-sv-deactivate="${esc(d.id)}">Nonaktifkan</button>`
+      : `<button type="button" class="btn secondary" data-sv-activate="${esc(d.id)}">Aktifkan</button>`;
+  const err = (n) => `<small class="field-error" data-error-for="${n}"></small>`;
+  return `${backBtn('data-sv-back', 'Semua formulir')}
+  <div class="page-head"><div><h2>${esc(d.title || 'Formulir baru')}</h2><p class="small">${esc(status)}</p></div><div class="choices"><button type="button" class="btn secondary" data-sv-preview-draft>${icon('eye')}Pratinjau</button>${toggle}</div></div>
+  <div class="editor"><form id="surveyEditor" class="stack" novalidate>
+    <div class="card stack">
+      <div class="field"><label for="svTitle">Judul</label><input id="svTitle" name="title" maxlength="150" value="${esc(d.title)}" placeholder="Misalnya, Survei pengelolaan waktu belajar">${err('title')}</div>
+      <div class="field"><label for="svDesc">Deskripsi ${OPT}</label><textarea id="svDesc" name="description" rows="2" maxlength="1000" placeholder="Tujuan singkat formulir">${esc(d.description ?? '')}</textarea>${err('description')}</div>
+      <div class="field"><label for="svConsent">Teks persetujuan</label><textarea id="svConsent" name="consentText" rows="4" maxlength="2000">${esc(d.consentText)}</textarea><small class="hint">Mahasiswa wajib menyetujuinya sebelum mengisi.</small>${err('consentText')}</div>
+      <div class="field"><label for="svDelay">Jeda popup (detik pemakaian aktif)</label><input id="svDelay" name="delaySeconds" type="number" inputmode="numeric" min="10" max="3600" step="1" value="${esc(d.delaySeconds)}">${err('delaySeconds')}</div>
+    </div>
+    <h2>Pertanyaan <span class="small text-2" id="svQCount"></span></h2>
     ${lockNote}
-    <div id="svQuestions" class="q-list"></div>
-    <small class="field-error" data-error-for="questions"></small>
-    ${d.locked ? '' : '<button type="button" class="btn ghost" id="svAddQuestion" data-q-add>＋ Tambah pertanyaan</button>'}
+    <div id="svQuestions" class="stack"></div>
+    ${err('questions')}
+    ${d.locked ? '' : `<button type="button" class="btn secondary" id="svAddQuestion" data-q-add>${icon('plus')}Tambah pertanyaan</button>`}
     <div class="form-error" role="alert"></div>
-    <div class="modal-actions"><button type="button" class="btn ghost" data-sv-back>Batal</button><button type="submit" class="btn primary"><span data-label>Simpan formulir</span></button></div>
-  </form>`;
+    <div class="modal-foot"><button type="button" class="btn secondary" data-sv-back>Batal</button><button type="submit" class="btn primary"><span data-label>Simpan formulir</span></button></div>
+  </form>
+  <aside aria-label="Pratinjau mobile"><p class="group-label">Pratinjau di HP</p><div class="card stack" id="svPreview" inert></div></aside></div>`;
 }
 
 function fromServer(s) {
@@ -179,7 +202,7 @@ async function renderEditor(id) {
       const { survey } = await get(`/admin/surveys/${encodeURIComponent(id)}`);
       draft = fromServer(survey);
     } catch (err) {
-      box().innerHTML = `<button type="button" class="text-button back-link" data-sv-back>← Semua formulir</button>${errorHTML(err.message)}`;
+      box().innerHTML = `${backBtn('data-sv-back', 'Semua formulir')}${errorHTML(err.message)}`;
       return;
     }
   } else {
@@ -296,6 +319,7 @@ function onEditorInput(e) {
   } else if (['title', 'description', 'consentText', 'delaySeconds'].includes(t.name)) {
     draft[t.name] = t.value;
   }
+  if (card) renderPreview();
   dirty = true;
 }
 
@@ -479,7 +503,7 @@ export function initSurveys() {
   b.addEventListener('submit', (e) => {
     if (e.target.id === 'surveyEditor') save(e);
   });
-  b.addEventListener('click', async (e) => {
+  b.addEventListener('click', (e) => {
     const t = e.target;
     const id = (attr) => t.closest(`[${attr}]`)?.getAttribute(attr);
     if (t.closest('[data-sv-new]')) return navigate('admin', { tab: 'surveys', view: 'new' });
@@ -488,13 +512,11 @@ export function initSurveys() {
     if (t.closest('[data-sv-preview-draft]')) return previewSurvey(draft);
     if (id('data-sv-edit'))
       return navigate('admin', { tab: 'surveys', id: id('data-sv-edit'), view: 'edit' });
-    if (id('data-sv-results'))
-      return navigate('admin', { tab: 'surveys', id: id('data-sv-results'), view: 'results' });
-    if (id('data-sv-preview')) return previewSurvey(await findSurvey(id('data-sv-preview')));
+    const menu = t.closest('[data-sv-menu]');
+    if (menu) return surveyMenu(menu);
     if (id('data-sv-activate')) return activate(id('data-sv-activate'));
     if (id('data-sv-deactivate')) return deactivate(id('data-sv-deactivate'));
     if (id('data-sv-duplicate')) return duplicate(id('data-sv-duplicate'));
-    if (id('data-sv-delete')) return del(id('data-sv-delete'));
     onEditorClick(e);
   });
 }
