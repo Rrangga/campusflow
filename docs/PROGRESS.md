@@ -352,7 +352,7 @@ Dikerjakan di branch `kelas` (bercabang dari `redesign`), satu task satu commit.
 - [x] **KLS-14** AI frontend
 - [x] **KLS-15** Seed demo, smoke, scenarios
 - [x] **KLS-16** Konfigurasi & DEPLOYMENT
-- [ ] **KLS-17** QA
+- [x] **KLS-17** QA
 - [ ] **KLS-18** Dokumentasi
 
 ### Rencana pemetaan (KLS-00)
@@ -374,3 +374,12 @@ Titik awal: `npm test` 215/215 lulus, CSS 37.259 B.
 - Halaman `kelas`, `kelas-detail`, `matkul`, `join`, `onboarding` di `public/js/pages/`; halaman `assistant` menjadi chat AI dengan asisten aturan sebagai cadangan.
 
 **Pengujian**: stack dev terpisah (`-p campusflow-dev`); produksi di folder yang sama tidak disentuh.
+
+### Hasil QA (KLS-17, 2026-12-12)
+
+- **Bug serius yang ditemukan dan diperbaiki:** sejak commit KLS-12, halaman Kelas (daftar dan detail) tidak bisa dibuka karena satu impor JavaScript menunjuk file yang salah. Tes dan smoke waktu itu tetap hijau karena tidak menyentuh modul frontend. Ringkasan KLS-12 s.d. KLS-16 berarti terlalu optimis soal halaman ini. Sekarang `tests/frontend-imports.test.ts` mencocokkan semua impor frontend dengan ekspornya, dan galat pemuatan halaman tampil di konsol.
+- **Perbaikan lain:** kelas bisa kehilangan kosma bila calon kosma keluar tepat saat perannya dipindahkan (tes merah lalu hijau); ikon di tombol "Tambah mata kuliah" tidak terlihat di tema terang; urutan heading halaman Informasi.
+- **axe, konsol, CSP, overflow:** 0 temuan di 21 tampilan × 390/1440 × terang/gelap, ditambah alur login Google (stub), onboarding, gabung kelas, kelas, mata kuliah, dan chat. Hanya Chromium.
+- **CSS:** 41,5 KB (batas 48 KB).
+- **Screenshot:** `docs/design/screens/`; gambar layar admin yang sudah dihapus ikut dibuang. Layar tersebut memakai data contoh dan stub Google/AI.
+- **Tinjauan kode** dilakukan oleh penulisnya sendiri, bukan peninjau terpisah.

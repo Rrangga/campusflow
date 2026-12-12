@@ -312,3 +312,34 @@ describe('anggota & kosma', () => {
     expect(await rows('select 1 from classes')).toEqual([]);
   });
 });
+
+describe('permintaan bersamaan', () => {
+  it('calon kosma yang keluar tepat saat perannya dipindahkan tidak meninggalkan kelas tanpa kosma', async () => {
+    const cls = await createClassWith(app);
+    const { kosma } = cls;
+    const target = await joinAs(app, cls);
+    // Transaksi "keluar" milik target sedang berjalan ketika kosma menekan Jadikan kosma.
+    const leaving = await getPool().connect();
+    try {
+      await leaving.query('begin');
+      await leaving.query('select id from classes where id = $1 for update', [cls.id]);
+      await leaving.query('delete from class_members where class_id = $1 and user_id = $2', [
+        cls.id,
+        target.user.id,
+      ]);
+      const transfer = kosma.agent
+        .patch(`/api/classes/${cls.id}/members/${target.user.id}`)
+        .send({ action: 'make_kosma' })
+        .then((r) => r);
+      await new Promise((r) => setTimeout(r, 300));
+      await leaving.query('commit');
+      expect((await transfer).status).toBe(404);
+    } finally {
+      leaving.release();
+    }
+    const left = await rows("select user_id from class_members where class_id = $1 and role = 'kosma'", [
+      cls.id,
+    ]);
+    expect(left).toEqual([{ user_id: kosma.user.id }]);
+  });
+});

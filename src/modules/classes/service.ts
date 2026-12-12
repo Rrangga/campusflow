@@ -62,6 +62,11 @@ async function lockUser(tx: Tx, userId: string): Promise<void> {
   await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
 }
 
+/** Kunci baris kelas: perubahan anggota dan peran kosma di satu kelas berjalan bergantian. */
+async function lockClass(tx: Tx, classId: string): Promise<void> {
+  await tx.select({ id: classes.id }).from(classes).where(eq(classes.id, classId)).for('update');
+}
+
 async function assertClassQuota(tx: Tx, userId: string, limits: Limits): Promise<void> {
   const [row] = await tx.select({ n: count() }).from(classMembers).where(eq(classMembers.userId, userId));
   if ((row?.n ?? 0) >= limits.CLASS_MAX_PER_USER)
@@ -334,6 +339,7 @@ async function getMember(db: DbLike, classId: string, rawUserId: unknown): Promi
 export async function leaveClass(rawClassId: unknown, userId: string): Promise<void> {
   const classId = requireUuid(rawClassId, CLASS_NOT_FOUND);
   await getDb().transaction(async (tx) => {
+    await lockClass(tx, classId);
     const [member] = await tx
       .select({ role: classMembers.role })
       .from(classMembers)
@@ -348,6 +354,7 @@ export async function leaveClass(rawClassId: unknown, userId: string): Promise<v
 /** Keluarkan anggota atau tolak permintaan gabung. */
 export async function removeMember({ cls }: ClassAccess, rawUserId: unknown): Promise<void> {
   await getDb().transaction(async (tx) => {
+    await lockClass(tx, cls.id);
     const member = await getMember(tx, cls.id, rawUserId);
     if (member.role === 'kosma') throw conflict('Kosma tidak bisa dikeluarkan. Pindahkan perannya dulu.');
     await dropMember(tx, cls.id, member.userId);
@@ -356,7 +363,7 @@ export async function removeMember({ cls }: ClassAccess, rawUserId: unknown): Pr
 
 export async function approveMember({ cls }: ClassAccess, rawUserId: unknown, limits: Limits): Promise<void> {
   const userId = await getDb().transaction(async (tx) => {
-    await tx.select({ id: classes.id }).from(classes).where(eq(classes.id, cls.id)).for('update');
+    await lockClass(tx, cls.id);
     const member = await getMember(tx, cls.id, rawUserId);
     if (member.status === 'active') return null;
     if ((await countMembers(tx, cls.id, 'active')) >= limits.CLASS_MAX_MEMBERS) throw classFull();
@@ -377,6 +384,10 @@ export async function transferKosma(
   limits: Limits,
 ): Promise<void> {
   await getDb().transaction(async (tx) => {
+    await lockClass(tx, cls.id);
+    // Peran pemanggil dibaca ulang: bisa saja baru dipindahkan lewat permintaan lain.
+    if ((await getMember(tx, cls.id, fromUserId)).role !== 'kosma')
+      throw conflict('Peran kosma kelas ini sudah dipindahkan.');
     const target = await getMember(tx, cls.id, rawUserId);
     if (target.userId === fromUserId) return;
     if (target.status !== 'active') throw conflict('Setujui dulu anggota ini sebelum menjadikannya kosma.');
@@ -391,9 +402,11 @@ export async function transferKosma(
       tx
         .update(classMembers)
         .set({ role })
-        .where(and(eq(classMembers.classId, cls.id), eq(classMembers.userId, userId)));
+        .where(and(eq(classMembers.classId, cls.id), eq(classMembers.userId, userId)))
+        .returning({ id: classMembers.userId });
     await setRole(fromUserId, 'member');
-    await setRole(target.userId, 'kosma');
+    // Akun target bisa terhapus sewaktu menunggu kunci: batalkan, jangan sampai kelas tanpa kosma.
+    if (!(await setRole(target.userId, 'kosma')).length) throw notFound(MEMBER_NOT_FOUND);
   });
 }
 
@@ -402,6 +415,7 @@ export async function transferKosma(
  * kelas tanpa anggota lain ikut dihapus supaya tidak ada kelas tanpa kosma.
  */
 export async function releaseOwnedClasses(tx: Tx, userId: string): Promise<void> {
+  await lockUser(tx, userId); // transferKosma mengunci baris yang sama: peran baru tidak menyelip di sini
   const owned = await tx
     .select({ id: classes.id, name: classes.name })
     .from(classMembers)

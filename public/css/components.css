@@ -94,7 +94,7 @@ input.switch:checked::after{transform:translateX(12px);background:var(--accent)}
 .card.flush{padding:0}
 .sec-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:32px;margin-bottom:var(--s2)}
 .sec-head h2{display:flex;align-items:center;gap:var(--s2)}
-.sec-head .i{color:var(--accent)}
+.sec-head h2 .i{color:var(--accent)}
 .group-label{padding:var(--s4) 0 var(--s1);font:600 13px var(--font-ui);font-weight:600;color:var(--meta-strong)}
 .avatar{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--selected);color:var(--text);font-size:13px;font-weight:600;flex:none}
 /* Baris tugas */

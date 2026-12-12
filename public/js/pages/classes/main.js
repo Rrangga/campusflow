@@ -7,9 +7,9 @@ import { backBtn, menuBtn } from '../../ui/data.js';
 import { actionBtn, emptyHTML, errorHTML, loadingHTML } from '../../ui/feedback.js';
 import { icon } from '../../ui/icon.js';
 import { openMenu } from '../../ui/menu.js';
-import { $, emit, esc, initials, toast } from '../../utils.js';
+import { $, courseUrl, emit, esc, initials, toast } from '../../utils.js';
 import { applyColors } from '../dashboard.js';
-import { campusLine, classUrl, courseUrl, meetingText } from './common.js';
+import { campusLine, classUrl, meetingText } from './common.js';
 import { openClassForm, openCodeForm, openCourseForm, openDeleteClass, openPjForm } from './forms.js';
 import { bindShare, shareHTML } from './share.js';
 

@@ -105,7 +105,8 @@ const lazyPage = (page, load, fn) =>
     let mod;
     try {
       mod = await load();
-    } catch {
+    } catch (err) {
+      console.error(err); // galat modul jangan tertelan: toast saja menyembunyikan impor yang rusak
       return toast('Halaman ini belum bisa dimuat. Periksa koneksi lalu coba lagi.');
     }
     mod[fn](params);
@@ -119,7 +120,8 @@ onPage('assistant', async (params) => {
   if (ai)
     try {
       await (await import('./pages/chat.js')).renderChat(params);
-    } catch {
+    } catch (err) {
+      console.error(err);
       ai = false;
       toast('Chat AI belum bisa dimuat, jadi asisten dasar yang ditampilkan.');
     }
