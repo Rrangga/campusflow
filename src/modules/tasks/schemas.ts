@@ -36,7 +36,7 @@ const dueAt = z
 const priority = z.enum(PRIORITIES, { error: 'Prioritas harus rendah, sedang, atau tinggi' });
 const status = z.enum(STATUSES, { error: 'Status harus belum, proses, atau selesai' });
 
-/** Validator kolom tugas, dipakai ulang oleh penugasan admin. */
+/** Validator kolom tugas, dipakai ulang oleh penugasan kelas. */
 export const taskFields = { title, course, description, dueAt, priority, status };
 
 export const createTaskSchema = z

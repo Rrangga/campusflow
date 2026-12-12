@@ -3,18 +3,36 @@ import type { Env } from '../../config/env.js';
 import { parseOrThrow } from '../../lib/validate.js';
 import { currentUser, requireAuth } from '../../middleware/auth.js';
 import type { RateLimiters } from '../../middleware/rate-limit.js';
-import { requireCourse, requireKosma, requireMember, type ClassAccess } from './access.js';
+import {
+  requireCourse,
+  requireCourseManager,
+  requireKosma,
+  requireMember,
+  type ClassAccess,
+} from './access.js';
 import { courseView, createCourse, deleteCourse, listCourses, setPjs, updateCourse } from './courses.js';
 import {
   createClassSchema,
   createCourseSchema,
+  createPostSchema,
   deleteClassSchema,
+  feedQuery,
   joinSchema,
   memberActionSchema,
   pjsSchema,
   updateClassSchema,
   updateCourseSchema,
+  updatePostSchema,
 } from './schemas.js';
+import {
+  createPost,
+  deletePost,
+  listPosts,
+  postProgress,
+  postView,
+  requireEditablePost,
+  updatePost,
+} from './posts.js';
 import {
   approveMember,
   classDetail,
@@ -118,10 +136,13 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
 
   router.get('/classes/:id/courses/:courseId', async (req, res) => {
     const userId = currentUser(req).id;
-    const { cls, role, course, canManage } = await requireCourse(userId, req.params.id, req.params.courseId);
+    const access = await requireCourse(userId, req.params.id, req.params.courseId);
+    const { cls, role, course, canManage } = access;
+    const { before } = parseOrThrow(feedQuery, req.query);
     res.json({
       class: { id: cls.id, name: cls.name, role },
       course: { ...(await courseView(course, userId)), canManage },
+      ...(await listPosts(access, userId, before)),
     });
   });
 
@@ -147,6 +168,37 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
     const { course } = await requireCourse(userId, req.params.id, req.params.courseId);
     await setPjs(course, parseOrThrow(pjsSchema, req.body).userIds);
     res.json({ course: await courseView(course, userId) });
+  });
+
+  // ---------- Posting & penugasan ----------
+
+  const posts = '/classes/:id/courses/:courseId/posts';
+
+  router.post(posts, async (req, res) => {
+    const userId = currentUser(req).id;
+    const access = await requireCourseManager(userId, req.params.id, req.params.courseId);
+    const post = await createPost(access, userId, parseOrThrow(createPostSchema, req.body));
+    res.status(201).json({ post: await postView(access, userId, post) });
+  });
+
+  router.patch(`${posts}/:postId`, async (req, res) => {
+    const userId = currentUser(req).id;
+    const access = await requireCourseManager(userId, req.params.id, req.params.courseId);
+    const post = await requireEditablePost(access, userId, req.params.postId);
+    const updated = await updatePost(post, parseOrThrow(updatePostSchema, req.body));
+    res.json({ post: await postView(access, userId, updated) });
+  });
+
+  router.delete(`${posts}/:postId`, async (req, res) => {
+    const userId = currentUser(req).id;
+    const access = await requireCourseManager(userId, req.params.id, req.params.courseId);
+    await deletePost(await requireEditablePost(access, userId, req.params.postId));
+    res.status(204).end();
+  });
+
+  router.get(`${posts}/:postId/progress`, async (req, res) => {
+    const access = await requireCourseManager(currentUser(req).id, req.params.id, req.params.courseId);
+    res.json({ progress: await postProgress(access, req.params.postId) });
   });
 
   return router;

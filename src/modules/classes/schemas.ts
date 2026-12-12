@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { colorField, dayField, END_AFTER_START, optText, reqText, timeField } from '../../lib/fields.js';
+import { taskFields } from '../tasks/schemas.js';
 
 const classFields = {
   name: reqText(60, 'Nama kelas'),
@@ -65,6 +66,58 @@ export const pjsSchema = z.object({
     .transform((ids) => [...new Set(ids)]),
 });
 
+function isHttps(value: string): boolean {
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+const postFields = {
+  title: reqText(120, 'Judul'),
+  body: reqText(4000, 'Isi'),
+  links: z
+    .array(
+      z.object({
+        label: reqText(40, 'Nama tautan'),
+        url: reqText(300, 'Alamat tautan').refine(isHttps, 'Tautan harus diawali https://'),
+      }),
+      { error: 'Tautan tidak valid' },
+    )
+    .max(5, 'Maksimal 5 tautan'),
+  pinned: z.boolean({ error: 'Harus true/false' }),
+};
+
+const newPost = {
+  ...postFields,
+  links: postFields.links.default([]),
+  pinned: postFields.pinned.default(false),
+};
+
+export const createPostSchema = z.discriminatedUnion(
+  'kind',
+  [
+    z.object({ kind: z.literal('info'), ...newPost }),
+    z.object({
+      kind: z.literal('assignment'),
+      ...newPost,
+      dueAt: taskFields.dueAt.refine((v) => v.getTime() > Date.now(), 'Deadline sudah lewat'),
+      priority: taskFields.priority.default('medium'),
+    }),
+  ],
+  { error: 'Jenis posting harus info atau penugasan' },
+);
+
+export const updatePostSchema = z
+  .object({ ...postFields, dueAt: taskFields.dueAt, priority: taskFields.priority })
+  .partial()
+  .strict();
+
+export const feedQuery = z.object({ before: z.uuid('Halaman tidak valid').optional() });
+
+export type CreatePostInput = z.output<typeof createPostSchema>;
+export type UpdatePostInput = z.output<typeof updatePostSchema>;
 export type CreateCourseInput = z.output<typeof createCourseSchema>;
 export type UpdateCourseInput = z.output<typeof updateCourseSchema>;
 export type CreateClassInput = z.output<typeof createClassSchema>;

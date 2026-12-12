@@ -30,6 +30,12 @@ async function eachLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<
 }
 
 /** Kirim push untuk notifikasi yang baru saja ter-insert, lalu catat jumlah perangkat sukses. */
+/** Notifikasi dengan tag sama saling menggantikan di perangkat; kejadian kelas yang berbeda tidak boleh. */
+function pushTag(n: Notification): string {
+  if (n.taskId) return `task-${n.taskId}`;
+  return n.kind.startsWith('class_') ? n.dedupeKey : n.kind;
+}
+
 export async function deliverNotifications(rows: Notification[], logger?: Logger): Promise<number> {
   let sent = 0;
   await eachLimit(rows, SEND_CONCURRENCY, async (n) => {
@@ -40,7 +46,7 @@ export async function deliverNotifications(rows: Notification[], logger?: Logger
           title: n.title,
           body: n.body ?? '',
           url: n.url ?? '/#dashboard',
-          tag: n.taskId ? `task-${n.taskId}` : n.kind,
+          tag: pushTag(n),
           notificationId: n.id,
         },
         { urgency: n.kind === 'reminder_3h' ? 'high' : 'normal' },
