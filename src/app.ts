@@ -16,11 +16,14 @@ import { adminGuard, adminRouter } from './modules/admin/routes.js';
 import { agendaRouter } from './modules/agenda/routes.js';
 import { surveyRouter, surveysAdminRouter } from './modules/surveys/routes.js';
 import { assistantRouter } from './modules/assistant/routes.js';
+import { googleStubRouter } from './modules/auth/google-dev.js';
+import { googleRouter, type GoogleClient } from './modules/auth/google.js';
 import { authRouter } from './modules/auth/routes.js';
 import { calendarFeedRouter, calendarRouter } from './modules/calendar/routes.js';
 import { informationRouter } from './modules/information/routes.js';
 import { devRouter } from './modules/notifications/dev-routes.js';
 import { notificationsRouter, pushRouter } from './modules/notifications/routes.js';
+import { legalRouter } from './modules/system/legal.js';
 import { healthRouter, metaRouter } from './modules/system/routes.js';
 import { scheduleRouter } from './modules/schedule/routes.js';
 import { tasksRouter } from './modules/tasks/routes.js';
@@ -34,6 +37,8 @@ export interface AppOptions {
   env: Env;
   logger?: Logger;
   rateLimits?: Partial<RateLimitConfig>;
+  /** Pengganti OAuth2Client di test. */
+  googleClient?: GoogleClient;
 }
 
 export const CSP_DIRECTIVES = {
@@ -53,7 +58,7 @@ export const CSP_DIRECTIVES = {
   upgradeInsecureRequests: null,
 };
 
-export function createApp({ env, logger = defaultLogger, rateLimits }: AppOptions): Express {
+export function createApp({ env, logger = defaultLogger, rateLimits, googleClient }: AppOptions): Express {
   const app = express();
   // DEV_ENDPOINTS (khusus dev) melonggarkan limit registrasi agar smoke test bisa diulang.
   const devOverrides: Partial<RateLimitConfig> = env.DEV_ENDPOINTS
@@ -95,7 +100,8 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
         req: (req: { method: string; url: string; id: unknown }) => ({
           id: req.id,
           method: req.method,
-          url: req.url,
+          // Query callback OAuth memuat kode dan state.
+          url: req.url.startsWith('/api/auth/google') ? req.url.split('?')[0] : req.url,
         }),
       },
     }),
@@ -113,6 +119,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   });
   api.use(metaRouter(env));
   api.use(authRouter(env, limiters));
+  api.use(googleRouter(env, limiters, googleClient));
   api.use(usersRouter());
   api.use(tasksRouter());
   api.use(scheduleRouter());
@@ -128,7 +135,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
   api.use(adminRouter());
   api.use(surveysAdminRouter());
   // Khusus dev: JANGAN aktifkan di produksi (lihat ADR-014 / S4-09).
-  if (env.DEV_ENDPOINTS) api.use(devRouter());
+  if (env.DEV_ENDPOINTS) api.use(devRouter(), googleStubRouter(env));
   app.use('/api', api);
   app.use('/api', apiNotFound);
 
@@ -144,6 +151,7 @@ export function createApp({ env, logger = defaultLogger, rateLimits }: AppOption
     res.setHeader('Cache-Control', 'no-cache');
     res.type('html').send(dev ? renderIndex(PUBLIC_DIR, version) : indexHtml);
   };
+  app.use(legalRouter(env, `/v-${version}`));
   app.get('/index.html', (_req, res) => sendIndex(res));
   // /v-<hash>/js/x.js → /js/x.js. Versi yang cocok boleh di-cache selamanya; tab lama yang masih
   // memakai hash sebelumnya tetap dilayani, tetapi hasilnya tidak disimpan.

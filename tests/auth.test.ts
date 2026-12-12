@@ -22,7 +22,7 @@ describe('POST /api/auth/register', () => {
       timezone: 'Asia/Jakarta',
       settings: { notify24h: true, notify3h: true, notifyDailyDigest: true },
     });
-    expect(JSON.stringify(res.body)).not.toMatch(/password|argon/i);
+    expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|argon/i);
     const cookie = String(res.headers['set-cookie']);
     expect(cookie).toMatch(/cf_session=/);
     expect(cookie).toMatch(/HttpOnly/i);
@@ -67,7 +67,7 @@ describe('POST /api/auth/register', () => {
   it('body kosong → 400 (bukan 500)', async () => {
     const res = await agentFor(app).post('/api/auth/register').send({});
     expect(res.status).toBe(400);
-    expect(Object.keys(res.body.error.fields).sort()).toEqual(['email', 'name', 'nim', 'password']);
+    expect(Object.keys(res.body.error.fields).sort()).toEqual(['email', 'name', 'password']);
   });
 
   it('password sama dengan NIM/email ditolak', async () => {

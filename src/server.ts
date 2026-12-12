@@ -29,6 +29,8 @@ if (env.ADMIN_EMAILS.length) {
     logger.error({ err }, 'gagal menerapkan ADMIN_EMAILS');
   }
 }
+if (!env.EMAIL_ENABLED && env.NODE_ENV === 'production')
+  logger.warn('EMAIL_ENABLED=false: lupa password lewat email tidak tersedia');
 const app = createApp({ env, logger });
 
 const server = app.listen(env.PORT, () => {

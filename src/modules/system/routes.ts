@@ -40,7 +40,8 @@ export function metaRouter(env: Env): Router {
       vapidPublicKey: env.VAPID_PUBLIC_KEY,
       registrationOpen: env.REGISTRATION_OPEN,
       emailEnabled: env.EMAIL_ENABLED,
-      googleLogin: googleLoginEnabled(env),
+      // Di dev tanpa kredensial, tombolnya mengarah ke /api/dev/google-stub.
+      googleLogin: googleLoginEnabled(env) || env.DEV_ENDPOINTS,
       ai: aiEnabled(env),
     });
   });

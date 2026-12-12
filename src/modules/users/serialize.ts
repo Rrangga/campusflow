@@ -14,6 +14,9 @@ export interface PublicUser {
   timezone: string;
   settings: { notify24h: boolean; notify3h: boolean; notifyDailyDigest: boolean };
   calendarFeedEnabled: boolean;
+  hasPassword: boolean;
+  emailVerified: boolean;
+  onboarded: boolean;
   createdAt: string;
 }
 
@@ -32,6 +35,9 @@ export function toPublicUser(u: User): PublicUser {
     timezone: u.timezone,
     settings: { notify24h: u.notify24h, notify3h: u.notify3h, notifyDailyDigest: u.notifyDailyDigest },
     calendarFeedEnabled: Boolean(u.icsToken),
+    hasPassword: u.passwordHash !== null,
+    emailVerified: u.emailVerifiedAt !== null,
+    onboarded: u.onboardedAt !== null,
     createdAt: u.createdAt.toISOString(),
   };
 }

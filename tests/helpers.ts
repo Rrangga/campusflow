@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { Express } from 'express';
 import request from 'supertest';
 import { parseEnv, setEnvForTesting, type Env } from '../src/config/env.js';
-import { createApp } from '../src/app.js';
+import { createApp, type AppOptions } from '../src/app.js';
 import type { RateLimitConfig } from '../src/middleware/rate-limit.js';
 import { getPool } from '../src/db/client.js';
 import { createLogger } from '../src/lib/logger.js';
@@ -20,6 +20,7 @@ export const relaxedLimits: Partial<RateLimitConfig> = {
   loginPerIdentifier: 10_000,
   registerPerIp: 10_000,
   passwordResetPerIp: 10_000,
+  googlePerIp: 10_000,
   apiPerClient: 100_000,
   pushTestPerUser: 10_000,
 };
@@ -28,10 +29,11 @@ export const relaxedLimits: Partial<RateLimitConfig> = {
 export function createTestApp(
   overrides: Partial<Record<keyof Env, string>> = {},
   rateLimits: Partial<RateLimitConfig> = relaxedLimits,
+  clients: Pick<AppOptions, 'googleClient'> = {},
 ): Express {
   const env = testEnv(overrides);
   setEnvForTesting(env);
-  return createApp({ env, logger: createLogger('silent'), rateLimits });
+  return createApp({ env, logger: createLogger('silent'), rateLimits, ...clients });
 }
 
 const TABLES = [

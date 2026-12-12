@@ -23,7 +23,7 @@ export async function registerUser(
   const [existing] = await db
     .select({ id: users.id })
     .from(users)
-    .where(or(eq(users.email, input.email), eq(users.nim, input.nim)))
+    .where(or(eq(users.email, input.email), input.nim ? eq(users.nim, input.nim) : undefined))
     .limit(1);
   if (existing) throw conflict(DUPLICATE_MESSAGE);
 

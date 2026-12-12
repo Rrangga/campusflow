@@ -9,6 +9,7 @@ export interface RateLimitConfig {
   loginPerIdentifier: number;
   registerPerIp: number;
   passwordResetPerIp: number;
+  googlePerIp: number;
   apiPerClient: number;
   pushTestPerUser: number;
 }
@@ -19,6 +20,7 @@ export const defaultRateLimits: RateLimitConfig = {
   loginPerIdentifier: 5,
   registerPerIp: 5,
   passwordResetPerIp: 10,
+  googlePerIp: 20,
   apiPerClient: 300,
   pushTestPerUser: 5,
 };
@@ -86,6 +88,12 @@ export function createRateLimiters(cfg: RateLimitConfig) {
         const id = typeof req.body?.identifier === 'string' ? req.body.identifier.trim().toLowerCase() : '';
         return `forgot-id:${id || ipKey(req)}`;
       },
+    }),
+    /** Mulai dan callback dihitung terpisah, masing-masing per IP. */
+    google: limiter(cfg.enabled, {
+      windowMs: 10 * MIN,
+      limit: cfg.googlePerIp,
+      keyGenerator: (req) => `google:${req.path}:${ipKey(req)}`,
     }),
     api: limiter(cfg.enabled, {
       windowMs: 5 * MIN,

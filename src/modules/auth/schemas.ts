@@ -69,7 +69,8 @@ export const isIdentityPassword = (password: string, u: { email: string; nim: st
 export const registerSchema = z
   .object({
     name: nameField,
-    nim: nimField,
+    /** Opsional; wajib baru saat membuat atau bergabung ke kelas. */
+    nim: z.preprocess((v) => (v === '' || v === null ? undefined : v), nimField.optional()),
     email: emailField,
     password: passwordField,
     studyProgram: studyProgramField,
@@ -79,7 +80,7 @@ export const registerSchema = z
   .superRefine((v, ctx) => {
     // Zod 4 tetap menjalankan refine walau kolom lain gagal: jaga tipe.
     if (typeof v.password !== 'string') return;
-    if (isIdentityPassword(v.password, v)) {
+    if (isIdentityPassword(v.password, { email: v.email, nim: v.nim ?? null })) {
       ctx.addIssue({
         code: 'custom',
         path: ['password'],
