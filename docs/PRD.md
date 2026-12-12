@@ -25,7 +25,7 @@ Prototype statis di `legacy/` adalah acuan desain visual dan alur. Produk final 
 | A05 | Ganti password (wajib password lama; sesi lain di-logout) | Wajib |
 | A06 | Hapus akun beserta seluruh data (konfirmasi dengan password) | Wajib (privasi, sesuai Bab 2.3 proposal) |
 | A07 | Pembatasan percobaan login dan registrasi | Wajib |
-| A08 | Verifikasi email / reset password via email | **Ditunda** (butuh SMTP pihak ketiga; lihat DECISIONS) |
+| A08 | Verifikasi email / reset password via email | Reset password: **jadi** (ADR-027). Verifikasi email: **ditunda** |
 
 ### 3.2 Tugas (inti proposal F01–F04)
 | ID | Kebutuhan | Kriteria penerimaan |

@@ -150,3 +150,13 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
   - Ikon PWA dan warna manifest mengikuti palet baru (burgundy polos, tanpa gradient). Aplikasi yang sudah terpasang memperbarui ikonnya sesuai jadwal browser masing-masing.
   - `linear-gradient` yang tersisa hanya teknis: shimmer skeleton dan garis jam di grid jadwal.
 - **Konsekuensi:** Modul statis baru perlu ditambahkan ke daftar modulepreload secara manual; jika terlewat aplikasi tetap jalan, hanya sedikit lebih lambat.
+
+## ADR-027 Lupa password dan layar masuk baru
+- **Konteks:** Pemilik meminta opsi lupa password serta layar masuk/daftar yang lebih hidup. Belum ada SMTP di produksi.
+- **Keputusan:**
+  - Satu mekanisme: token acak 256 bit, sekali pakai, hanya hash SHA-256 yang disimpan (`password_resets`). Token ada di fragment URL (`/#reset?token=…`) sehingga tidak terkirim ke server/log. Memakainya menghapus semua sesi dan tautan lain milik user.
+  - Dua cara penyampaian: email (berlaku 1 jam) bila `EMAIL_ENABLED=true`, atau tautan buatan admin dari Admin > Pengguna (24 jam). Admin yang terkunci memakai CLI `reset-link`.
+  - `/auth/forgot` selalu menjawab sama dan tidak menunggu email, agar tidak membocorkan akun yang terdaftar. Batas: 10 permintaan/jam per IP, 3/jam per akun.
+  - Dependency baru `nodemailer` (sudah direncanakan di Backlog SPRINT_PLAN); SMTP sendiri terlalu rawan ditulis manual.
+  - Layar masuk: jam orbit (`public/js/ui/orbit.js`) menggantikan garis orbit statis REDESIGN §5.2-1, dan kartu form dihapus. Semua isinya waktu sebenarnya, bukan data contoh. `prefers-reduced-motion` mematikan geraknya.
+- **Konsekuensi:** Admin secara teknis bisa mengambil alih akun mahasiswa lewat tautan reset; pembuatannya dicatat di log (`actorId`, `userId`) dan mahasiswa akan ter-logout. Total CSS kini 37,3 KB, melewati budget 35 KB di REDESIGN §1 sekitar 1,4 KB.

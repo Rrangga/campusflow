@@ -8,32 +8,61 @@ import {
   withBusy,
 } from '../forms.js';
 import { state } from '../state.js';
-import { $, $$ } from '../utils.js';
+import { $, $$, toast } from '../utils.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let onAuthenticated = () => {};
 
+const VIEWS = ['login', 'register', 'forgot', 'reset'];
+const RESET_HASH = '#reset?token=';
+
+/** Token dari tautan reset yang sedang dibuka, atau '' bila bukan tautan reset. */
+export const resetToken = () =>
+  location.hash.startsWith(RESET_HASH) ? location.hash.slice(RESET_HASH.length) : '';
+
 export function selectAuthTab(tab) {
-  const isLogin = tab !== 'register';
+  const view = VIEWS.includes(tab) ? tab : 'login';
+  // Meninggalkan form reset: buang token dari alamat dan riwayat.
+  if (view !== 'reset' && resetToken()) history.replaceState(null, '', location.pathname);
+  $('#loginScreen').dataset.view = view;
+  $('#loginScreen .seg').hidden = view === 'forgot' || view === 'reset';
   $$('[role=tab][data-auth-tab]').forEach((b) =>
-    b.setAttribute('aria-selected', String(b.dataset.authTab === (isLogin ? 'login' : 'register'))),
+    b.setAttribute('aria-selected', String(b.dataset.authTab === view)),
   );
-  $('#loginForm').hidden = !isLogin;
-  $('#registerForm').hidden = isLogin;
-  (isLogin ? $('#loginForm') : $('#registerForm')).querySelector('input')?.focus();
+  VIEWS.forEach((v) => ($(`#${v}Form`).hidden = v !== view));
+  if (view === 'forgot') showForgot();
+  const first = $$('input', $(`#${view}Form`)).find((i) => i.offsetParent);
+  (first ?? $('#forgotTitle')).focus({ preventScroll: true });
+}
+
+/** Siapkan layar lupa password; sent = permintaan email sudah diterima. */
+function showForgot(sent = false) {
+  const form = $('#forgotForm');
+  const byEmail = Boolean(state.meta?.emailEnabled);
+  clearErrors(form);
+  $('#forgotTitle').textContent = sent ? 'Cek emailmu' : 'Lupa password?';
+  $('#forgotIntro').textContent = sent
+    ? 'Kalau akunnya terdaftar, tautan untuk membuat password baru sudah dikirim ke emailnya. Tautan berlaku 1 jam. Belum masuk? Periksa folder spam.'
+    : byEmail
+      ? 'Masukkan email atau NIM. Kami kirim tautan untuk membuat password baru ke email yang terdaftar.'
+      : 'Hubungi admin CampusFlow di kampusmu dan sebutkan NIM-mu. Admin akan memberimu tautan untuk membuat password baru, berlaku 24 jam.';
+  $('#forgotField').hidden = sent || !byEmail;
+  form.querySelector('[type=submit]').hidden = sent || !byEmail;
 }
 
 export function showAuthScreen(tab = 'login') {
   $('#app').classList.add('hidden');
   $('#loginScreen').classList.remove('hidden');
-  $('#loginForm').reset();
-  $('#registerForm').reset();
-  clearErrors($('#loginForm'));
-  clearErrors($('#registerForm'));
+  VIEWS.forEach((v) => {
+    $(`#${v}Form`).reset();
+    clearErrors($(`#${v}Form`));
+  });
   const closed = Boolean(state.meta && !state.meta.registrationOpen);
   $('#registrationClosed').hidden = !closed;
   $('#registerForm button[type=submit]').disabled = closed;
   selectAuthTab(tab);
+  // Hiasan: dimuat terpisah agar form tidak menunggunya.
+  import('../ui/orbit.js').then((m) => m.startOrbit($('#authOrbit'))).catch(() => {});
 }
 
 function validateLogin(form) {
@@ -85,6 +114,41 @@ export function initAuth(callback) {
         onAuthenticated(user, false);
       } catch (err) {
         handleFormError(loginForm, err);
+      }
+    });
+  });
+
+  const forgotForm = $('#forgotForm');
+  forgotForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearErrors(forgotForm);
+    const identifier = fieldValue(forgotForm, 'identifier');
+    if (!identifier) return showErrors(forgotForm, { identifier: 'Email atau NIM wajib diisi' });
+    await withBusy(forgotForm.querySelector('button[type=submit]'), async () => {
+      try {
+        await post('/auth/forgot', { identifier });
+        showForgot(true);
+        $('#forgotTitle').focus();
+      } catch (err) {
+        handleFormError(forgotForm, err);
+      }
+    });
+  });
+
+  const resetForm = $('#resetForm');
+  resetForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearErrors(resetForm);
+    const password = resetForm.elements.namedItem('password').value;
+    if (password.length < 8) return showErrors(resetForm, { password: 'Password minimal 8 karakter' });
+    await withBusy(resetForm.querySelector('button[type=submit]'), async () => {
+      try {
+        await post('/auth/reset', { token: resetToken(), password });
+        state.user = null;
+        showAuthScreen('login');
+        toast('Password baru tersimpan. Silakan masuk.');
+      } catch (err) {
+        handleFormError(resetForm, err);
       }
     });
   });

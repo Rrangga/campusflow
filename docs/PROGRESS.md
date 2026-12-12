@@ -162,7 +162,7 @@ Semua task Sprint 0–5 di `docs/SPRINT_PLAN.md` selesai (`[x]`), tanpa task ber
 
 ### Keterbatasan yang diketahui
 1. **Push ke perangkat nyata belum diuji** (T13) dan instal PWA di HP (T19) belum dicoba — wajib dicoba manual setelah deploy HTTPS. iOS hanya bisa menerima push setelah "Tambah ke Layar Utama" (iOS 16.4+).
-2. **Tidak ada lupa/reset password dan verifikasi email** (ADR-008; ada di Backlog, butuh SMTP). User yang lupa password harus dibantu manual oleh admin lewat DB.
+2. **Tidak ada verifikasi email** (ADR-008; ada di Backlog). Lupa password sudah ada sejak 2026-12-12 (ADR-027).
 3. **Timezone semua user = `Asia/Jakarta`**: kolom `timezone` ada di DB tetapi belum bisa diubah lewat UI/API; ringkasan pagi dikirim 07.00 WIB (ADR-019).
 4. **Informasi kampus masih data contoh** statis (`src/modules/information/data.json`, `sample: true`), belum tersambung ke sumber resmi.
 5. **App hanya 1 replika** karena scheduler in-process (ADR-005); jangan `--scale app=2`.
@@ -325,3 +325,8 @@ Accessibility 100 di semua halaman; Best Practices 100 (Masuk 96 karena 401 di a
 - Branch `redesign` belum di-merge dan produksi belum di-deploy.
 
 **Cara mencoba:** `docker compose -p campusflow-dev -f compose.yaml -f compose.dev.yaml up -d --build`, buka http://localhost:3000. Folder ini juga dipakai produksi: perintah itu membangun ulang tag `campusflow-app:latest` (container produksi tidak berubah sampai di-`up` lagi).
+
+### Layar masuk baru & lupa password (2026-12-12)
+- **Jadi:** layar masuk/daftar dengan jam orbit dan transisi antar-tab; lupa password lewat tautan admin atau email (ADR-027).
+- **Verifikasi:** `npm test` 20 file, 214 test lulus (termasuk kirim email ke SMTP tiruan); alur penuh di browser pada 1440 dan 390; axe 0 pelanggaran di empat tampilan × 4 ukuran × 2 tema; smoke lulus.
+- **Belum:** pengiriman lewat SMTP sungguhan (belum ada kredensial); Lighthouse belum diukur ulang.

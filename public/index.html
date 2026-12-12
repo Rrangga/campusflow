@@ -50,15 +50,14 @@
   <script type="module" src="/js/main.js"></script>
 </head>
 <body>
-  <div id="loginScreen" class="auth hidden">
+  <div id="loginScreen" class="auth hidden" data-view="login">
     <section class="auth-art">
       <span class="wordmark"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#star4"/></svg>CampusFlow</span>
+      <svg class="orbit" id="authOrbit" viewBox="0 0 640 480" aria-hidden="true"></svg>
       <div><p class="display">Tugas kuliah, rapi di satu tempat.</p><p class="auth-sub">Catat, urutkan, dan dapat pengingat sebelum deadline.</p></div>
-      <svg class="orbit" viewBox="0 0 640 420" aria-hidden="true"><ellipse cx="320" cy="210" rx="300" ry="130" transform="rotate(-18 320 210)"/></svg>
     </section>
     <main class="auth-main">
       <div class="auth-card">
-        <span class="wordmark auth-mark"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#star4"/></svg>CampusFlow</span>
         <div class="seg" role="tablist" aria-label="Masuk atau daftar">
           <button type="button" role="tab" id="tabLogin" data-auth-tab="login" aria-selected="true" aria-controls="loginForm">Masuk</button>
           <button type="button" role="tab" id="tabRegister" data-auth-tab="register" aria-selected="false" aria-controls="registerForm">Daftar</button>
@@ -67,6 +66,7 @@
           <div><h1>Masuk ke akunmu</h1><p class="text-2">Pakai email atau NIM yang sudah terdaftar.</p></div>
           <div class="field"><label for="loginIdentifier">Email atau NIM</label><input id="loginIdentifier" name="identifier" autocomplete="username" required maxlength="254" placeholder="nama@kampus.ac.id"><small class="field-error" data-error-for="identifier"></small></div>
           <div class="field"><label for="loginPassword">Password</label><div class="control trail"><input id="loginPassword" name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="Password kamu"><button type="button" class="icon-btn" data-reveal aria-label="Tampilkan password" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#eye"/></svg></button></div><small class="field-error" data-error-for="password"></small></div>
+          <button type="button" class="link auth-forgot" data-auth-tab="forgot">Lupa password?</button>
           <div class="form-error" role="alert"></div>
           <button class="btn primary full" type="submit"><span data-label>Masuk</span></button>
           <p class="small text-2">Belum punya akun? <button type="button" class="link" data-auth-tab="register">Daftar sekarang</button></p>
@@ -82,6 +82,20 @@
           <div class="form-error" role="alert"></div>
           <button class="btn primary full" type="submit"><span data-label>Buat akun</span></button>
           <p class="small text-2">Sudah punya akun? <button type="button" class="link" data-auth-tab="login">Masuk</button></p>
+        </form>
+        <form id="forgotForm" aria-labelledby="forgotTitle" novalidate hidden>
+          <div><h1 id="forgotTitle" tabindex="-1">Lupa password?</h1><p class="text-2" id="forgotIntro"></p></div>
+          <div class="field" id="forgotField"><label for="forgotIdentifier">Email atau NIM</label><input id="forgotIdentifier" name="identifier" autocomplete="username" required maxlength="254" placeholder="nama@kampus.ac.id"><small class="field-error" data-error-for="identifier"></small></div>
+          <div class="form-error" role="alert"></div>
+          <button class="btn primary full" type="submit"><span data-label>Kirim tautan</span></button>
+          <button type="button" class="btn secondary full" data-auth-tab="login">Kembali ke halaman masuk</button>
+        </form>
+        <form id="resetForm" aria-labelledby="resetTitle" novalidate hidden>
+          <div><h1 id="resetTitle">Buat password baru</h1><p class="text-2">Setelah disimpan, semua perangkat yang sedang masuk akan dikeluarkan.</p></div>
+          <div class="field"><label for="resetPassword">Password baru</label><div class="control trail"><input id="resetPassword" name="password" type="password" autocomplete="new-password" required maxlength="128" minlength="8" placeholder="Minimal 8 karakter"><button type="button" class="icon-btn" data-reveal aria-label="Tampilkan password" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#eye"/></svg></button></div><small class="field-error" data-error-for="password"></small></div>
+          <div class="form-error" role="alert"></div>
+          <button class="btn primary full" type="submit"><span data-label>Simpan password</span></button>
+          <button type="button" class="btn secondary full" data-auth-tab="login">Batal</button>
         </form>
       </div>
     </main>
@@ -298,7 +312,7 @@
   </div></div>
   <div id="confirmModal" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage"><div class="modal-backdrop" data-close-modal></div><div class="modal-card narrow">
     <div class="modal-head"><h2 id="confirmTitle">Yakin?</h2><button type="button" class="icon-btn" data-close-modal aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=1#x"/></svg></button></div>
-    <p id="confirmMessage" class="text-2 stack"></p>
+    <p id="confirmMessage" class="text-2 pre"></p>
     <div class="modal-foot"><button type="button" class="btn secondary" data-close-modal>Batal</button><button type="button" class="btn danger" id="confirmOk">Hapus</button></div>
   </div></div>
   <div id="deleteModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle"><div class="modal-backdrop" data-close-modal></div><div class="modal-card narrow">

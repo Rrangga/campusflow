@@ -43,6 +43,11 @@ git pull && docker compose up -d --build
 ```
 Migrasi berjalan otomatis saat app start. Setelah update frontend, user cukup reload; service worker baru aktif otomatis.
 
+### Lupa password
+- Tanpa SMTP: Admin > Pengguna > menu user > **Buat tautan reset**, lalu kirim tautannya ke mahasiswa.
+- Dengan SMTP: isi `EMAIL_ENABLED=true`, `SMTP_*`, `MAIL_FROM` di `.env`, lalu `docker compose up -d app`. Gmail memakai App Password, bukan password akun.
+- Admin sendiri lupa password: `docker compose exec app node dist/db/reset-link.js <email>`.
+
 ## 5. Backup & restore
 ```bash
 ./scripts/backup.sh                  # → backups/campusflow-YYYYmmdd-HHMM.sql.gz, simpan 14 hari

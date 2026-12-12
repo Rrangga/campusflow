@@ -2,7 +2,7 @@ import { get, onUnauthorized, post } from './api.js';
 import { initPasswordToggles } from './forms.js';
 import { initModals } from './ui/overlay.js';
 import { initAssistant } from './pages/assistant.js';
-import { initAuth, showAuthScreen } from './pages/auth.js';
+import { initAuth, resetToken, showAuthScreen } from './pages/auth.js';
 import { initCalendar, renderCalendar } from './pages/calendar.js';
 import { initSchedule, loadSchedule, renderSchedule } from './pages/schedule.js';
 import { initDashboard, renderDashboard, renderTodayClasses } from './pages/dashboard.js';
@@ -121,10 +121,13 @@ if ('serviceWorker' in navigator) {
 }
 
 // --- Boot ---
+// Tautan reset dibuka di tab yang sudah memuat aplikasi (hanya hash yang berubah).
+window.addEventListener('hashchange', () => resetToken() && location.reload());
 async function boot() {
   const [meta, me] = await Promise.allSettled([get('/meta'), get('/auth/me', { allow401: true })]);
   if (meta.status === 'fulfilled') state.meta = meta.value;
-  if (me.status === 'fulfilled') {
+  if (resetToken()) showAuthScreen('reset');
+  else if (me.status === 'fulfilled') {
     state.user = me.value.user;
     showApp();
   } else {

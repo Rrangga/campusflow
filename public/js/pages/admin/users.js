@@ -1,4 +1,4 @@
-import { get, patch } from '../../api.js';
+import { get, patch, post } from '../../api.js';
 import { confirmDialog } from '../../ui/confirm.js';
 import { state } from '../../state.js';
 import { menuBtn, pagerHTML, syncPager, tableHTML } from '../../ui/data.js';
@@ -114,6 +114,33 @@ async function act(u, key) {
   }
 }
 
+/** Tautan hanya ditampilkan sekali; admin yang menyampaikannya ke mahasiswa. */
+async function makeResetLink(u) {
+  const ok = await confirmDialog({
+    title: 'Buat tautan reset password?',
+    message: `Pastikan yang meminta benar ${u.name} (NIM ${u.nim}). Siapa pun yang memegang tautannya bisa mengganti password akun ini. Tautan lama, kalau ada, tidak berlaku lagi.`,
+    confirmLabel: 'Buat tautan',
+    tone: 'primary',
+  });
+  if (!ok) return;
+  try {
+    const { url } = await post(`/admin/users/${encodeURIComponent(u.id)}/reset-link`);
+    const copy = await confirmDialog({
+      title: 'Tautan siap dikirim',
+      message: `Kirim langsung ke ${u.name}. Berlaku 24 jam dan hanya sekali pakai.\n\n${url}`,
+      confirmLabel: 'Salin tautan',
+      tone: 'primary',
+    });
+    if (!copy) return;
+    await navigator.clipboard.writeText(url).then(
+      () => toast('Tautan disalin.'),
+      () => toast('Browser menolak menyalin. Buat tautan lagi lalu salin manual.'),
+    );
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
 function userMenu(btn) {
   const u = users.find((x) => x.id === btn.dataset.user);
   if (!u) return;
@@ -122,6 +149,7 @@ function userMenu(btn) {
     items.push({ label: 'Cabut admin', icon: 'shield', danger: true, run: () => act(u, 'role:student') });
   else if (u.isActive)
     items.push({ label: 'Jadikan admin', icon: 'shield', run: () => act(u, 'role:admin') });
+  if (u.isActive) items.push({ label: 'Buat tautan reset', icon: 'lock', run: () => makeResetLink(u) });
   items.push(
     u.isActive
       ? { label: 'Nonaktifkan', icon: 'lock', danger: true, run: () => act(u, 'active:false') }

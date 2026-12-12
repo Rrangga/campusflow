@@ -19,6 +19,9 @@ Kode: `VALIDATION_ERROR` 400, `UNAUTHENTICATED` 401, `INVALID_CREDENTIALS` 401, 
 |---|---|---|---|
 | POST 🌐 | `/api/auth/register` | `{ name, nim, email, password, studyProgram?, classGroup?, semester? }` | 201 `{ user }` + set cookie. 409 jika email/NIM terpakai. 403 `REGISTRATION_CLOSED` jika `REGISTRATION_OPEN=false` |
 | POST 🌐 | `/api/auth/login` | `{ identifier, password }` (identifier = email atau NIM) | 200 `{ user }` + set cookie |
+| POST 🌐 | `/api/auth/forgot` | `{ identifier }` | 202 `{ ok: true }`, sama untuk akun yang ada maupun tidak. 403 `EMAIL_DISABLED` jika `EMAIL_ENABLED=false` |
+| POST 🌐 | `/api/auth/reset` | `{ token, password }` (token dari tautan `/#reset?token=…`) | 204, semua sesi user dihapus. 400 `RESET_INVALID` jika tautan terpakai/kedaluwarsa |
+| POST 🛡 admin | `/api/admin/users/:id/reset-link` | — | 201 `{ url, expiresAt }` (24 jam, sekali pakai; tautan lama batal). 409 jika akun nonaktif |
 | POST | `/api/auth/logout` | — | 204, hapus sesi + clear cookie |
 | GET | `/api/auth/me` | — | 200 `{ user }` |
 
