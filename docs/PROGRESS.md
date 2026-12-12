@@ -330,3 +330,47 @@ Accessibility 100 di semua halaman; Best Practices 100 (Masuk 96 karena 401 di a
 - **Jadi:** layar masuk/daftar dengan jam orbit dan transisi antar-tab; lupa password lewat tautan admin atau email (ADR-027).
 - **Verifikasi:** `npm test` 20 file, 214 test lulus (termasuk kirim email ke SMTP tiruan); alur penuh di browser pada 1440 dan 390; axe 0 pelanggaran di empat tampilan × 4 ukuran × 2 tema; smoke lulus.
 - **Belum:** pengiriman lewat SMTP sungguhan (belum ada kredensial); Lighthouse belum diukur ulang.
+
+## Sprint Kelas (docs/SPRINT_KELAS.md)
+
+Dikerjakan di branch `kelas` (bercabang dari `redesign`), satu task satu commit.
+
+- [x] **KLS-00** Baca kode, rencana pemetaan, branch `kelas`
+- [ ] **KLS-01** Migrasi `0003_kelas`, skema, env baru, flag `/api/meta`
+- [ ] **KLS-02** Pembersihan admin lama
+- [ ] **KLS-03** Login Google (backend), password/NIM opsional, onboarding, `/privasi` & `/ketentuan`
+- [ ] **KLS-04** Frontend: tombol Google, onboarding, pengaturan akun
+- [ ] **KLS-05** Kelas (backend)
+- [ ] **KLS-06** Mata kuliah, pertemuan, PJ, jadwal gabungan
+- [ ] **KLS-07** Posting info & penugasan
+- [ ] **KLS-08** Kehadiran dosen
+- [ ] **KLS-09** `GET /j/:code`
+- [ ] **KLS-10** Frontend Kelas
+- [ ] **KLS-11** Frontend Mata kuliah
+- [ ] **KLS-12** Integrasi Tugas, Beranda, Jadwal/Kalender, Pengingat
+- [ ] **KLS-13** AI backend
+- [ ] **KLS-14** AI frontend
+- [ ] **KLS-15** Seed demo, smoke, scenarios
+- [ ] **KLS-16** Konfigurasi & DEPLOYMENT
+- [ ] **KLS-17** QA
+- [ ] **KLS-18** Dokumentasi
+
+### Rencana pemetaan (KLS-00)
+
+Titik awal: `npm test` 215/215 lulus, CSS 37.259 B.
+
+**Dipakai ulang**
+- Fan-out penugasan `src/modules/assignments/service.ts` (satu `INSERT … SELECT`, dedupe, push setelah commit): target mahasiswa diganti menjadi anggota aktif `class_members`. Kontrak admin (target all/kelas/prodi/pilih, pratinjau, rekap per nama, CSV) dihapus.
+- Notifikasi: tabel dan `deliverNotifications` yang ada. Insert + push latar belakang yang tadinya khusus penugasan menjadi helper bersama untuk posting, kehadiran, dan permintaan gabung.
+- `listSchedule()` menjadi satu-satunya sumber jadwal gabungan (pribadi + pertemuan kelas), sehingga Jadwal, Beranda, Kalender, dan Asisten ikut tanpa logika ganda.
+- Lupa password (`password_resets`, `reset.ts`) tanpa tautan admin.
+- Frontend: `overlay.js`, `confirm.js`, `menu.js`, `feedback.js`, `task-row.js`, `data.js`, form `.field`, `.set-row`, `.seg`, `.pill`, `.alert`.
+
+**Baru di backend**
+- `src/modules/classes/`: `access.ts` (keanggotaan dan hak, satu tempat), `schemas.ts`, `service.ts` (kelas + anggota), `courses.ts`, `posts.ts`, `attendance.ts`, `invite.ts` (`/j/:code`), `routes.ts`.
+- `src/modules/auth/google.ts`; `src/modules/ai/` (`prompt`, `context`, `pricing`, `usage`, `service`, `routes`); `src/modules/system/legal.ts`.
+
+**Baru di frontend**
+- Halaman `kelas`, `kelas-detail`, `matkul`, `join`, `onboarding` di `public/js/pages/`; halaman `assistant` menjadi chat AI dengan asisten aturan sebagai cadangan.
+
+**Pengujian**: stack dev terpisah (`-p campusflow-dev`); produksi di folder yang sama tidak disentuh.
