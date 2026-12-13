@@ -3,6 +3,7 @@ import { get, patch, post, putFile, remove } from '../../api.js';
 import { navigate } from '../../router.js';
 import { state } from '../../state.js';
 import { confirmDialog } from '../../ui/confirm.js';
+import { openImageCropper } from '../../ui/cropper.js';
 import { backBtn, menuBtn } from '../../ui/data.js';
 import { actionBtn, emptyHTML, errorHTML, loadingHTML } from '../../ui/feedback.js';
 import { icon } from '../../ui/icon.js';
@@ -365,5 +366,11 @@ $('#page-kelas-detail').addEventListener('change', async (e) => {
   if (!logoInput || !logoInput.files?.[0] || !current) return;
   const file = logoInput.files[0];
   logoInput.value = '';
-  await act(() => putFile(`/classes/${enc(current.id)}/logo`, file), 'Logo kelas diperbarui.');
+  try {
+    const cropped = await openImageCropper(file, { title: 'Atur logo kelas', fileName: 'logo-kelas' });
+    if (!cropped) return;
+    await act(() => putFile(`/classes/${enc(current.id)}/logo`, cropped), 'Logo kelas diperbarui.');
+  } catch (err) {
+    toast(err.message, 5000);
+  }
 });

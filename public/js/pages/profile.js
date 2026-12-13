@@ -8,6 +8,7 @@ import {
   withBusy,
 } from '../forms.js';
 import { state } from '../state.js';
+import { openImageCropper } from '../ui/cropper.js';
 import { renderUser } from '../user-ui.js';
 import { $, toast } from '../utils.js';
 
@@ -67,7 +68,9 @@ export function initProfile() {
     e.target.value = '';
     if (!file) return;
     try {
-      const { user } = await putFile('/me/avatar', file);
+      const cropped = await openImageCropper(file, { title: 'Atur foto profil', fileName: 'avatar' });
+      if (!cropped) return;
+      const { user } = await putFile('/me/avatar', cropped);
       state.user = user;
       renderUser(user);
       toast('Foto profil diperbarui.');
