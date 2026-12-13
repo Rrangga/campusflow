@@ -4,7 +4,7 @@
  * - /api/* tidak pernah di-cache.
  * - Web Push: tampilkan notifikasi; klik → fokus tab yang ada atau buka jendela baru.
  */
-const VERSION = '2026.12.13-ai1';
+const VERSION = '2026.12.13-rev1';
 const CACHE = `campusflow-shell-${VERSION}`;
 
 const SHELL = [
@@ -59,6 +59,7 @@ const SHELL = [
   '/js/ui/orbit.js',
   '/js/ui/overlay.js',
   '/js/ui/sheet.js',
+  '/js/ui/task-docs.js',
   '/js/ui/task-row.js',
   '/js/user-ui.js',
   '/js/utils.js',

@@ -14,6 +14,7 @@ const LABEL = { fast: 'Cepat', deep: 'Teliti' };
 const BLOCKING = new Set(['AI_QUOTA', 'AI_FREE_QUOTA', 'AI_BUDGET', 'AI_DISABLED']);
 const INTERRUPTED = '(jawaban terputus)';
 const STARTERS = [
+  ['Pilih tugas (@)', '@'],
   ['Jelaskan konsep', 'Jelaskan konsep '],
   ['Pecah tugas jadi langkah', 'Bantu pecah tugas ini jadi langkah kecil: '],
   ['Cek jawabanku', 'Cek jawabanku dan beri masukan:\n'],
@@ -22,6 +23,8 @@ const STARTERS = [
 const blank = () => ({ id: null, task: null, messages: [] });
 let chat = blank();
 let list = [];
+let activeTasks = [];
+let mention = null; // { start, end, items, active }
 let quota = null;
 let running = null; // AbortController saat jawaban sedang mengalir
 let notice = null; // { title, message } di bawah percakapan
@@ -54,8 +57,8 @@ function build() {
     `<aside class="chat-side" aria-labelledby="hHistory"><div class="sec-head"><h2 id="hHistory">Riwayat</h2></div><div data-history></div></aside>
 <div class="chat-main"><div class="row chat-bar"><h2 class="grow" id="aiTitle"></h2><button type="button" class="btn ghost sm chat-history" data-open-history>Riwayat</button><button type="button" class="btn secondary sm" data-new>${icon('plus', 'i-sm')}Baru</button></div>
 <div id="aiLog" class="chat-log"></div><p id="aiLive" class="sr-only" aria-live="polite"></p>
-<form id="aiForm" class="composer"><div id="aiTask" class="row small" hidden></div>
-<div class="composer-box"><label for="aiInput" class="sr-only">Pesan untuk asisten</label><textarea id="aiInput" name="message" rows="1" maxlength="2000" placeholder="Tanya materi atau tugasmu"></textarea><button type="submit" class="icon-btn send" id="aiSend"></button></div>
+<form id="aiForm" class="composer"><div id="aiTask" class="row small" hidden></div><div id="aiMention" class="mention-pop" role="listbox" aria-label="Pilih tugas" hidden></div>
+<div class="composer-box"><label for="aiInput" class="sr-only">Pesan untuk asisten</label><textarea id="aiInput" name="message" rows="1" maxlength="2000" placeholder="Tanya materi, atau ketik @ untuk pilih tugas"></textarea><button type="submit" class="icon-btn send" id="aiSend"></button></div>
 <div class="row wrap"><div class="seg" role="radiogroup" aria-label="Mode jawaban">${seg}</div><span class="small text-2 grow" id="aiQuota"></span></div>
 <p class="caption text-2">Asisten AI bisa keliru. Cek ulang hal penting ke dosen, slide, atau buku.</p></form></div>`;
   bind();
@@ -98,7 +101,7 @@ function drawComposer() {
   const box = $('#aiTask');
   box.hidden = !chat.task;
   if (chat.task)
-    box.innerHTML = `${icon('list', 'i-sm')}<span class="grow">Tentang tugas: <b>${esc(chat.task.title)}</b></span>${chat.id ? '' : `<button type="button" class="icon-btn" data-drop-task aria-label="Lepas tugas dari percakapan">${icon('x', 'i-sm')}</button>`}`;
+    box.innerHTML = `${icon('list', 'i-sm')}<span class="grow">Tentang tugas: <b>${esc(chat.task.title)}</b> <span class="text-2">· ${esc(chat.task.course)}</span></span>${chat.id ? '' : `<button type="button" class="icon-btn" data-drop-task aria-label="Lepas tugas dari percakapan">${icon('x', 'i-sm')}</button>`}`;
   const out = quota && left() < COST[aiModes()[0]];
   $('#aiQuota').textContent = !quota
     ? ''
@@ -167,6 +170,72 @@ async function refreshList() {
   } catch {
     /* riwayat bukan bagian utama; chat tetap bisa dipakai */
   }
+}
+
+async function refreshActiveTasks() {
+  try {
+    activeTasks = (await get('/tasks?status=active')).tasks ?? [];
+  } catch {
+    /* daftar tugas untuk @ opsional */
+  }
+}
+
+function closeMention() {
+  mention = null;
+  const pop = $('#aiMention');
+  if (pop) {
+    pop.hidden = true;
+    pop.innerHTML = '';
+  }
+}
+
+function drawMention() {
+  const pop = $('#aiMention');
+  if (!pop) return;
+  if (!mention) {
+    pop.hidden = true;
+    pop.innerHTML = '';
+    return;
+  }
+  pop.hidden = false;
+  if (!mention.items.length) {
+    pop.innerHTML = '<p class="small text-2 mention-empty">Tidak ada tugas aktif yang cocok.</p>';
+    return;
+  }
+  pop.innerHTML = mention.items
+    .map(
+      (t, idx) =>
+        `<button type="button" class="mention-item" role="option" aria-selected="${idx === mention.active}" data-mention-pick="${esc(t.id)}"><span class="mention-course">${esc(t.course)}</span><b>${esc(t.title)}</b></button>`,
+    )
+    .join('');
+}
+
+function updateMention() {
+  const el = input();
+  const pos = el.selectionStart ?? el.value.length;
+  const before = el.value.slice(0, pos);
+  const m = /(?:^|\s)@([^\n@]{0,40})$/.exec(before);
+  if (!m) return closeMention();
+  const q = m[1].trim().toLowerCase();
+  const start = pos - m[1].length - 1;
+  const items = activeTasks
+    .filter((t) => !q || t.course.toLowerCase().includes(q) || t.title.toLowerCase().includes(q))
+    .slice(0, 8);
+  mention = { start, end: pos, items, active: 0 };
+  drawMention();
+}
+
+function pickMention(task) {
+  if (!task || !mention) return;
+  const el = input();
+  const label = `@${task.course}: ${task.title} `;
+  const next = el.value.slice(0, mention.start) + label + el.value.slice(mention.end);
+  chat.task = task;
+  closeMention();
+  setInput(next);
+  const caret = mention ? next.length : el.value.indexOf(label) + label.length;
+  el.setSelectionRange(caret, caret);
+  el.focus();
 }
 
 async function refreshQuota() {
@@ -372,7 +441,15 @@ function bind() {
     const start = at('start');
     if (start) {
       setInput(start.dataset.start);
-      return input().focus();
+      input().focus();
+      updateMention();
+      return;
+    }
+    const pick = at('mention-pick');
+    if (pick) {
+      const task = activeTasks.find((t) => t.id === pick.dataset.mentionPick);
+      if (task) pickMention(task);
+      return;
     }
     const v = at('vote');
     if (v) return vote(v);
@@ -393,9 +470,30 @@ function bind() {
   input().addEventListener('input', () => {
     grow();
     drawComposer();
+    updateMention();
   });
   // Enter mengirim di perangkat dengan keyboard; di HP Enter tetap baris baru.
   input().addEventListener('keydown', (e) => {
+    if (mention && mention.items.length) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        mention.active = (mention.active + 1) % mention.items.length;
+        return drawMention();
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        mention.active = (mention.active - 1 + mention.items.length) % mention.items.length;
+        return drawMention();
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        return pickMention(mention.items[mention.active]);
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        return closeMention();
+      }
+    }
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !matchMedia('(pointer: fine)').matches) return;
     e.preventDefault();
     if (!running) $('#aiForm').requestSubmit();
@@ -409,6 +507,7 @@ export async function renderChat(params) {
   const id = params.get('c');
   refreshQuota();
   refreshList();
+  refreshActiveTasks();
   if (taskId && chat.task?.id !== taskId) {
     reset();
     try {
@@ -421,10 +520,16 @@ export async function renderChat(params) {
   draw();
 }
 
+on('tasks:changed', () => {
+  if (built) refreshActiveTasks();
+});
+
 on('session:ended', () => {
   stop();
   chat = blank();
   list = [];
+  activeTasks = [];
+  closeMention();
   quota = notice = null;
   if (built) setInput('');
 });

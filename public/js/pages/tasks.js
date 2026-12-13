@@ -6,6 +6,7 @@ import { actionBtn, emptyHTML, errorHTML, loadingHTML } from '../ui/feedback.js'
 import { icon } from '../ui/icon.js';
 import { openMenu } from '../ui/menu.js';
 import { closeModal, openModal } from '../ui/overlay.js';
+import { mountTaskDocs } from '../ui/task-docs.js';
 import { NEXT_STATUS_LABEL, pill, taskMeta, taskRow } from '../ui/task-row.js';
 import {
   $,
@@ -229,7 +230,20 @@ function detailHTML(t) {
   return `<div class="stack-sm"><h3>${esc(t.title)}</h3><p class="text-2 small">${esc(taskMeta(t, tz()))}</p><div class="row">${pill(t, tz())}<span class="small text-2"><span class="dot prio-${esc(t.priority)}"></span> Prioritas ${esc(PRIORITY_LABEL[t.priority])}</span></div></div>
 <div><h3 class="label" id="stepLabel">Status</h3><div class="seg" role="group" aria-labelledby="stepLabel">${steps}</div></div>
 <div class="row small text-2">${icon('bell', 'i-sm')}<span>${esc(reminderText())}</span></div>
-${notes}${aiModes().length ? `<a class="btn secondary" data-close-modal href="#assistant?task=${esc(t.id)}">${icon('chat')}Tanya AI</a>` : ''}${foot}`;
+${notes}<div id="taskDocsBox"></div>${aiModes().length ? `<a class="btn secondary" data-close-modal href="#assistant?task=${esc(t.id)}">${icon('chat')}Tanya AI tentang tugas ini</a>` : ''}${foot}`;
+}
+
+function renderDetail(t) {
+  const body = $('#taskDetailBody');
+  body.innerHTML = detailHTML(t);
+  const docsBox = $('#taskDocsBox');
+  if (docsBox) {
+    mountTaskDocs(docsBox, {
+      basePath: `/tasks/${encodeURIComponent(t.id)}`,
+      canManage: !t.assignment,
+      isClass: Boolean(t.assignment),
+    });
+  }
 }
 
 let detailId = null;
@@ -242,7 +256,7 @@ export async function openTaskDetail(id) {
   try {
     const t = await findTask(id);
     if (detailId !== id) return;
-    body.innerHTML = detailHTML(t);
+    renderDetail(t);
     body.querySelector('[aria-pressed=true]')?.focus();
   } catch (err) {
     body.innerHTML = errorHTML(err.message, 'Tugas tidak ditemukan');
@@ -255,7 +269,7 @@ async function setStatus(id, status) {
     known.set(id, task);
     toast(status === 'done' ? 'Tugas ditandai selesai.' : `Status: ${STATUS_LABEL[status]}.`);
     if (detailId === id && !$('#taskDetail').classList.contains('hidden')) {
-      $('#taskDetailBody').innerHTML = detailHTML(task);
+      renderDetail(task);
       $(`#taskDetailBody [data-set-status="${status}"]`)?.focus();
     }
     await afterChange();

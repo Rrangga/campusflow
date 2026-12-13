@@ -88,3 +88,26 @@ export const post = (path, body, opts) => api(path, { ...opts, method: 'POST', b
 export const patch = (path, body, opts) => api(path, { ...opts, method: 'PATCH', body });
 export const remove = (path, body, opts) => api(path, { ...opts, method: 'DELETE', body });
 export const put = (path, body, opts) => api(path, { ...opts, method: 'PUT', body });
+
+/** Unggah satu berkas mentah (application/octet-stream) dengan nama di header X-File-Name. */
+export async function uploadFile(path, file) {
+  let res;
+  try {
+    res = await fetch(`/api${path}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/octet-stream',
+        'X-File-Name': encodeURIComponent(file.name || 'dokumen'),
+      },
+      body: file,
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
+    throw new ApiError(0, 'NETWORK', 'Tidak dapat terhubung ke server. Periksa koneksi internetmu.');
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw toError(res, data, false);
+  return data;
+}

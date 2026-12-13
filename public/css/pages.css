@@ -211,3 +211,23 @@ fieldset>.label{margin-bottom:6px}
 .chat-list small{color:var(--text-2)}
 @media (min-width:834px){.composer{bottom:0}.chat-main{min-height:calc(100dvh - 64px - 2*var(--s8))}}
 @media (min-width:1200px){.chat{grid-template-columns:minmax(0,760px) 260px;justify-content:space-between}.chat-side{display:block;grid-column:2;grid-row:1}.chat-history{display:none}}
+
+/* Lampiran dokumen & panduan pengerjaan */
+.doc-panel{padding-top:var(--s2);border-top:1px solid var(--line)}
+.doc-pick{position:relative;overflow:hidden;cursor:pointer}
+.doc-pick input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.doc-pick.is-busy{opacity:.6;pointer-events:none}
+.doc-list{display:flex;flex-direction:column;gap:var(--s2)}
+.doc-item{padding:var(--s2) var(--s3);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r)}
+.doc-link{display:flex;align-items:center;gap:var(--s2);min-width:0;color:var(--text)}
+.doc-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-warn{display:flex;align-items:flex-start;gap:var(--s1);margin-top:var(--s1);color:var(--warn,var(--danger))}
+.doc-guide-body{padding:var(--s3);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r)}
+.doc-guide-input{width:100%;font:inherit;line-height:1.5;resize:vertical}
+
+/* Pemilih @ tugas di chat */
+.mention-pop{max-height:240px;overflow-y:auto;padding:var(--s1);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r)}
+.mention-item{display:flex;flex-direction:column;gap:2px;width:100%;padding:var(--s2) var(--s3);border-radius:calc(var(--r) - 2px);text-align:left}
+.mention-item:hover,.mention-item[aria-selected=true]{background:var(--selected)}
+.mention-course{font-size:12px;color:var(--text-2)}
+.mention-empty{padding:var(--s2) var(--s3)}

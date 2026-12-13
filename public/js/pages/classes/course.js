@@ -7,6 +7,8 @@ import { backBtn, menuBtn, progressHTML, sizeBars } from '../../ui/data.js';
 import { actionBtn, emptyHTML, errorHTML, loadingHTML } from '../../ui/feedback.js';
 import { icon } from '../../ui/icon.js';
 import { openMenu } from '../../ui/menu.js';
+import { openModal } from '../../ui/overlay.js';
+import { mountTaskDocs } from '../../ui/task-docs.js';
 import { pill } from '../../ui/task-row.js';
 import {
   ATTENDANCE,
@@ -81,7 +83,7 @@ function postHTML(p) {
   const a = p.assignment;
   const links = p.links.filter((l) => safeUrl(l.url));
   const due = a
-    ? `<div class="row wrap">${pill({ dueAt: a.dueAt, status: a.task?.status ?? 'todo' }, tz())}<span class="small text-2">${esc(`Deadline ${shortDate(a.dueAt, tz())} · ${clock(a.dueAt, tz())}`)}</span>${a.task ? `<a class="btn ghost sm flush-l" href="#tasks?focus=${esc(a.task.id)}">Buka tugasku</a>` : ''}</div>`
+    ? `<div class="row wrap">${pill({ dueAt: a.dueAt, status: a.task?.status ?? 'todo' }, tz())}<span class="small text-2">${esc(`Deadline ${shortDate(a.dueAt, tz())} · ${clock(a.dueAt, tz())}`)}</span>${a.task ? `<a class="btn ghost sm flush-l" href="#tasks?focus=${esc(a.task.id)}">Buka tugasku</a>` : ''}<button type="button" class="btn secondary sm" data-post-docs="${esc(p.id)}">${icon('book', 'i-sm')}Lampiran & panduan</button></div>`
     : '';
   const progress = a?.progress
     ? `<div class="stack-sm progress-box"><p class="small text-2">Progres ${a.progress.total} anggota</p>${progressHTML(a.progress)}</div>`
@@ -199,6 +201,20 @@ $('#page-matkul').addEventListener('click', (e) => {
   if (more) return loadMore(more);
   const add = on('post-new');
   if (add) return openPostForm(base(), add.dataset.postNew, null, reload);
+  const postDocs = on('post-docs');
+  if (postDocs) {
+    const p = view.posts.find((x) => x.id === postDocs.dataset.postDocs);
+    if (!p?.assignment) return;
+    $('#sheetTitle').textContent = p.title;
+    const box = document.createElement('div');
+    $('#sheetBody').replaceChildren(box);
+    mountTaskDocs(box, {
+      basePath: `${base()}/posts/${enc(p.id)}`,
+      canManage: view.course.canManage,
+      isClass: true,
+    });
+    return openModal($('#sheet'));
+  }
   const menu = on('post-menu');
   if (menu) return postMenu(menu, menu.dataset.postMenu);
   const edit = on('report-edit');
