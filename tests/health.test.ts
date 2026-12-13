@@ -23,7 +23,10 @@ describe('GET /healthz', () => {
       GOOGLE_CLIENT_SECRET: 'rahasia-uji',
       ANTHROPIC_API_KEY: 'kunci-uji',
     });
-    expect((await request(app).get('/api/meta')).body).toMatchObject({ googleLogin: true, ai: true });
+    expect((await request(app).get('/api/meta')).body).toMatchObject({
+      googleLogin: true,
+      ai: { fast: true, deep: true },
+    });
     const csp = (await request(app).get('/')).headers['content-security-policy'];
     expect(csp).toContain("script-src 'self';");
     expect(csp).toContain("connect-src 'self';");

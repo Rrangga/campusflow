@@ -354,6 +354,7 @@ Dikerjakan di branch `kelas` (bercabang dari `redesign`), satu task satu commit.
 - [x] **KLS-16** Konfigurasi & DEPLOYMENT
 - [x] **KLS-17** QA
 - [x] **KLS-18** Dokumentasi
+- [x] **KLS-19** Penyedia AI per mode (`docs/PATCH_AI_PROVIDER.md`)
 
 ### Rencana pemetaan (KLS-00)
 
@@ -410,3 +411,7 @@ Titik awal: `npm test` 215/215 lulus, CSS 37.259 B.
 **Keputusan:** ADR-029 sampai ADR-033.
 
 **Cara mencoba:** stack dev di http://localhost:3000 (hanya dari mesin ini), akun `kosma@campusflow.local` atau `demo@campusflow.local`.
+
+### KLS-19 Penyedia AI per mode (2026-12-13)
+- **Jadi:** Cepat dan Teliti bisa memakai Anthropic atau penyedia berformat OpenAI, jatah harian aplikasi untuk penyedia gratis, pengalihan opsional, pengungkapan otomatis di `/privasi`, dan `ai:eval -- --mode fast|deep`. Migrasi `0004_ai_app_usage` hanya menambah tabel.
+- **Belum:** tidak ada penyedia sungguhan yang dipanggil karena belum ada kunci. `ai-eval` tetap belum dijalankan.

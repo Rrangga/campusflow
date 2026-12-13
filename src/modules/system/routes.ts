@@ -1,6 +1,7 @@
 import { Router } from 'express';
-import { aiEnabled, googleLoginEnabled, isLocalDev, type Env } from '../../config/env.js';
+import { googleLoginEnabled, isLocalDev, type Env } from '../../config/env.js';
 import { getPool } from '../../db/client.js';
+import { aiModes } from '../ai/config.js';
 
 async function pingDb(timeoutMs = 2000): Promise<boolean> {
   let timer: NodeJS.Timeout | undefined;
@@ -42,7 +43,7 @@ export function metaRouter(env: Env): Router {
       emailEnabled: env.EMAIL_ENABLED,
       // Di dev tanpa kredensial, tombolnya mengarah ke /api/dev/google-stub.
       googleLogin: googleLoginEnabled(env) || isLocalDev(env),
-      ai: aiEnabled(env),
+      ai: aiModes(env),
     });
   });
   return router;

@@ -206,3 +206,15 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
 - **Konteks:** Tanpa build step, satu impor bernama yang salah mematikan halaman Kelas dari KLS-12 sampai KLS-16 tanpa ada tes yang merah.
 - **Keputusan:** `tests/frontend-imports.test.ts` membaca sumber dan mencocokkan impor dengan ekspor. Galat pemuatan modul dicatat dengan `console.error`.
 - **Konsekuensi:** Galat di dalam fungsi halaman tetap hanya tertangkap oleh uji browser, yang tidak termasuk `npm test`.
+
+## ADR-034 Penyedia AI per mode
+- **Konteks:** `docs/PATCH_AI_PROVIDER.md`: mode Cepat dan Teliti bisa memakai penyedia berbeda tanpa mengubah kode.
+- **Keputusan:**
+  - `src/modules/ai/providers/` dengan satu kontrak `ChatProvider`. Kegagalan dinormalkan menjadi `ProviderError` (`busy`, `network`, `aborted`, `other`) supaya `service.ts` tidak mengenal SDK mana pun.
+  - `AI_*_FREE` diabaikan untuk Anthropic, agar salah isi tidak mematikan pencatatan biaya.
+  - Model berbayar yang tidak ada di daftar harga dihitung US$5/US$25 per juta token. Pagar anggaran hanya untuk penyedia berbayar.
+  - Jatah aplikasi dihitung per alamat dan model. Permintaan yang gagal tetap dihitung.
+  - Pengalihan hanya untuk 429/5xx sebelum ada teks yang tampil, dan untuk jatah gratis yang habis. Batas panjang tetap milik mode Cepat; biayanya dicatat sebagai Teliti.
+  - Isian penyedia yang belum lengkap menyembunyikan mode dan menulis peringatan di log, bukan menggagalkan start. Alamat yang bukan https menggagalkan start.
+  - Jawaban kosong tanpa galat dianggap gagal dan poinnya kembali.
+- **Konsekuensi:** Bentuk `meta.ai` berubah dari boolean menjadi `{ fast, deep }`.

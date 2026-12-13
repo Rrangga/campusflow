@@ -41,6 +41,7 @@ export function createTestApp(
 }
 
 const TABLES = [
+  'ai_app_usage',
   'ai_usage',
   'ai_messages',
   'ai_conversations',

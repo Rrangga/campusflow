@@ -122,6 +122,8 @@ Ringkasan otomatis Sprint Admin: `npm test` **202/202 lulus** (19 file); lint, t
 
 ## Skenario uji Sprint Kelas (TK01–TK22)
 
+Penyedia AI per mode (KLS-19) diuji dengan `fetch` tiruan di `tests/ai-providers.test.ts`; belum ada penyedia sungguhan yang dipanggil.
+
 Diuji 2026-12-12 terhadap stack dev (image produksi) dan server uji lokal. Cara uji sama seperti di atas (**V** vitest, **A** smoke/API, **UI** Playwright di 390 dan 1440).
 
 | ID | Skenario | Hasil yang diharapkan | Cara uji | Hasil | Catatan |

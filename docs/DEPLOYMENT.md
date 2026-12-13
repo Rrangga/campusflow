@@ -61,7 +61,7 @@ Semua opsional dan dibaca dari `.env` (`env_file` di `compose.yaml` meneruskan s
 | Fitur | Variabel | Bila kosong |
 |---|---|---|
 | Login Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Tombol Google tidak tampil |
-| Asisten AI | `ANTHROPIC_API_KEY` (opsional `AI_*`) | Asisten berbasis aturan yang tampil |
+| Asisten AI | `ANTHROPIC_API_KEY`, atau `AI_FAST_*` / `AI_DEEP_*` untuk penyedia lain | Asisten berbasis aturan yang tampil |
 | Lupa password | `EMAIL_ENABLED=true`, `SMTP_*`, `MAIL_FROM` | Halaman lupa password mengarahkan ke login Google |
 | Kontak di `/privasi` dan `/ketentuan` | `SUPPORT_EMAIL` | Kontak tidak dicantumkan |
 

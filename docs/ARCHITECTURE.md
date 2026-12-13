@@ -103,6 +103,7 @@ Index: `(user_id, status, due_at)`; index parsial `(due_at) where status <> 'don
 ### Identitas & AI
 - `user_identities`: `provider`, `provider_user_id` (klaim `sub`). Token Google tidak disimpan.
 - `ai_conversations`, `ai_messages`: isi percakapan, terhapus bersama akun.
+- `ai_app_usage` (pk `provider_key, day`): jumlah permintaan ke penyedia gratis.
 - `ai_usage` (pk `user_id, day`): poin, token, dan biaya (mikro-USD) per hari WIB.
 
 Tabel lain: `password_resets`, `surveys`, `survey_responses`, `survey_prompts`. `assignment_targets` peninggalan Sprint Admin dan tidak dipakai lagi.
@@ -125,8 +126,8 @@ Tabel lain: `password_resets`, `surveys`, `survey_responses`, `survey_prompts`. 
 - Gabung, setujui, keluar, dan pindah kosma mengunci baris `classes`.
 
 ## 4b. Asisten AI
-- `src/modules/ai/`: `routes` (SSE) → `service` (alur) → `usage` (poin dan anggaran), `context` (data mahasiswa), `prompt` (aturan tetap, di-cache), `pricing`, `client`.
-- Mode Cepat memakai `AI_MODEL_FAST`, Teliti memakai `AI_MODEL_DEEP`. Poin diambil secara atomik sebelum panggilan dan dikembalikan bila gagal total. Anggaran bulanan berlaku untuk seluruh aplikasi.
+- `src/modules/ai/`: `routes` (SSE) → `service` (alur) → `usage` (poin dan anggaran), `context` (data mahasiswa), `prompt` (aturan tetap, di-cache), `pricing`, `config` (penyedia tiap mode dari env), `providers/` (`anthropic`, `openai-compat`, `stub`).
+- Mode Cepat (`AI_FAST_*`) dan Teliti (`AI_DEEP_*`) masing-masing punya penyedia dan model. Penyedia `FREE=true` berbiaya 0 dan dibatasi `ai_app_usage` (permintaan per hari seluruh aplikasi). `AI_FALLBACK_TO_DEEP` mengulang sekali ke Teliti bila Cepat penuh. Poin diambil secara atomik sebelum panggilan dan dikembalikan bila gagal total. Anggaran bulanan berlaku untuk seluruh aplikasi, hanya pada penyedia berbayar.
 - Yang dikirim: pertanyaan, maksimal 10 pesan terakhir, mata kuliah, tugas aktif, dan instruksi tugas yang ditanyakan. Nama, NIM, dan email pemilik akun disamarkan; email siapa pun di konteks juga. Nama orang lain yang diketik di pesan tidak terdeteksi.
 - Log tidak memuat isi percakapan.
 

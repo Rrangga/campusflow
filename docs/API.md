@@ -6,13 +6,13 @@ Format error standar:
 ```json
 { "error": { "code": "VALIDATION_ERROR", "message": "Periksa kembali isian kamu.", "fields": { "title": "Nama tugas wajib diisi" } } }
 ```
-Kode: `VALIDATION_ERROR` 400, `UNAUTHENTICATED` 401, `INVALID_CREDENTIALS` 401, `FORBIDDEN` 403, `ACCOUNT_DISABLED` 403, `ASSIGNED_TASK_READONLY` 403, `NOT_FOUND` 404, `CONFLICT` 409, `SURVEY_LOCKED` 409, `ALREADY_RESPONDED` 409, `CONFIRM_REQUIRED` 409, `NIM_REQUIRED` 409, `CLASS_LIMIT` 409, `CLASS_FULL` 409, `CLASS_CLOSED` 409, `COURSE_LIMIT` 409, `RATE_LIMITED` 429, `AI_QUOTA` 429, `AI_BUDGET` 503, `AI_BUSY` 503, `AI_DISABLED` 503, `INTERNAL` 500.
+Kode: `VALIDATION_ERROR` 400, `UNAUTHENTICATED` 401, `INVALID_CREDENTIALS` 401, `FORBIDDEN` 403, `ACCOUNT_DISABLED` 403, `ASSIGNED_TASK_READONLY` 403, `NOT_FOUND` 404, `CONFLICT` 409, `SURVEY_LOCKED` 409, `ALREADY_RESPONDED` 409, `CONFIRM_REQUIRED` 409, `NIM_REQUIRED` 409, `CLASS_LIMIT` 409, `CLASS_FULL` 409, `CLASS_CLOSED` 409, `COURSE_LIMIT` 409, `RATE_LIMITED` 429, `AI_QUOTA` 429, `AI_FREE_QUOTA` 429, `AI_BUDGET` 503, `AI_BUSY` 503, `AI_DISABLED` 503, `INTERNAL` 500.
 
 ## Sistem
 | Metode | Path | Keterangan |
 |---|---|---|
 | GET 🌐 | `/healthz` | (di luar `/api`) status app + DB |
-| GET 🌐 | `/api/meta` | `{ appName, version, vapidPublicKey, registrationOpen, emailEnabled, googleLogin, ai }`. `googleLogin` dan `ai` = false bila kredensialnya kosong; frontend menyembunyikan fiturnya |
+| GET 🌐 | `/api/meta` | `{ appName, version, vapidPublicKey, registrationOpen, emailEnabled, googleLogin, ai: { fast, deep } }`. `googleLogin` dan tiap mode `ai` = false bila kredensialnya kosong; frontend menyembunyikan fiturnya |
 | GET 🌐 | `/privasi`, `/ketentuan` | (di luar `/api`) halaman HTML statis |
 
 ## Auth
@@ -142,7 +142,7 @@ Awalan `/api/classes/:id/courses`.
 | POST | `/:courseId/attendance/:reportId/verify` | PJ/kosma | anggota mendapat notifikasi sekali |
 
 ## Asisten AI
-Percakapan milik orang lain → 404. Tanpa `ANTHROPIC_API_KEY`, `/api/ai/chat` → 503 `AI_DISABLED` dan UI memakai asisten berbasis aturan.
+Percakapan milik orang lain → 404. Mode tanpa penyedia → 503 `AI_DISABLED`; bila kedua mode mati, UI memakai asisten berbasis aturan. Jatah harian penyedia gratis habis → 429 `AI_FREE_QUOTA`, berlaku untuk semua pengguna.
 
 | Metode | Path | Keterangan |
 |---|---|---|

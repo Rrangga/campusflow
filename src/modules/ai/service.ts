@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import Anthropic from '@anthropic-ai/sdk';
 import { desc, eq } from 'drizzle-orm';
 import type { Logger } from 'pino';
 import { z } from 'zod';
@@ -10,12 +9,19 @@ import { AppError } from '../../lib/errors.js';
 import { requireUuid } from '../../lib/ids.js';
 import { localDateString } from '../../lib/time.js';
 import { getTask, TASK_NOT_FOUND } from '../tasks/service.js';
-import type { AiClient, AiStream } from './client.js';
+import { aiConfig, type AiMode, type ModeConfig } from './config.js';
 import { buildContext, redactIdentity } from './context.js';
 import { requireConversation, type Conversation } from './conversations.js';
-import { tokensOf, type TokenUsage } from './pricing.js';
+import type { TokenUsage } from './pricing.js';
 import { SYSTEM_PROMPT } from './prompt.js';
-import { assertBudget, recordUsage, refundPoints, spendPoints } from './usage.js';
+import {
+  estimateInput,
+  ProviderError,
+  type ChatMessage,
+  type ChatProvider,
+  type ChatRequest,
+} from './providers/types.js';
+import { assertBudget, recordUsage, refundPoints, reserveAppRequest, spendPoints } from './usage.js';
 
 const HISTORY_MESSAGES = 10;
 const HISTORY_CHARS = 12_000;
@@ -48,14 +54,14 @@ export type ChatEvent =
   | { event: 'error'; data: { code: string; message: string } };
 
 /** Pesan terakhir bergantian user/assistant, diawali dan diakhiri pesan user, tanpa identitas. */
-async function history(user: User, conversationId: string): Promise<Anthropic.MessageParam[]> {
+async function history(user: User, conversationId: string): Promise<ChatMessage[]> {
   const rows = await getDb()
     .select({ role: aiMessages.role, content: aiMessages.content })
     .from(aiMessages)
     .where(eq(aiMessages.conversationId, conversationId))
     .orderBy(desc(aiMessages.createdAt))
     .limit(HISTORY_MESSAGES);
-  const out: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+  const out: ChatMessage[] = [];
   let chars = 0;
   for (const row of rows) {
     const content = redactIdentity(user, row.content);
@@ -69,24 +75,28 @@ async function history(user: User, conversationId: string): Promise<Anthropic.Me
   return out;
 }
 
-/** Error SDK → kode dan pesan ramah. Detail hanya ke log (tanpa isi percakapan). */
+/** Error penyedia → kode dan pesan ramah. Detail hanya ke log (tanpa isi percakapan). */
 function friendlyError(err: unknown, logger: Logger): { code: string; message: string } {
-  const api = err instanceof Anthropic.APIError ? err : null;
+  const known = err instanceof ProviderError ? err : null;
   logger.error(
-    { errName: err instanceof Error ? err.name : 'unknown', status: api?.status, requestId: api?.requestID },
+    {
+      reason: known?.message ?? (err instanceof Error ? err.name : 'unknown'),
+      status: known?.meta.status,
+      requestId: known?.meta.requestId,
+    },
     'panggilan AI gagal',
   );
-  if (err instanceof Anthropic.RateLimitError || (api?.status ?? 0) >= 500)
+  if (known?.kind === 'busy')
     return { code: 'AI_BUSY', message: 'Asisten sedang ramai, coba lagi sebentar.' };
-  if (err instanceof Anthropic.APIConnectionError)
+  if (known?.kind === 'network')
     return { code: 'AI_UNREACHABLE', message: 'Asisten tidak bisa dihubungi. Coba lagi sebentar lagi.' };
   return { code: 'AI_ERROR', message: 'Asisten sedang bermasalah. Coba lagi nanti.' };
 }
 
-/** Pemakaian saat stream terhenti: input dari pesan awal, output ditaksir dari teks yang sudah keluar. */
-function partialUsage(stream: AiStream, text: string): TokenUsage {
-  const seen = stream.currentMessage ? tokensOf(stream.currentMessage.usage) : { input: 0, output: 0 };
-  return { input: seen.input, output: Math.max(seen.output, Math.ceil(text.length / 3)) };
+/** Penyedia beserta konfigurasinya yang dipakai untuk satu percobaan. */
+interface Target {
+  config: ModeConfig;
+  provider: ChatProvider;
 }
 
 interface ChatInput {
@@ -94,8 +104,24 @@ interface ChatInput {
   body: z.output<typeof chatSchema>;
 }
 
-export function createChat(env: Env, client: AiClient, defaultLogger: Logger) {
+export function createChat(env: Env, providers: Record<AiMode, ChatProvider | null>, defaultLogger: Logger) {
   let active = 0;
+  const config = aiConfig(env);
+  const target = (mode: AiMode): Target | null => {
+    const [c, provider] = [config[mode], providers[mode]];
+    return c && provider ? { config: c, provider } : null;
+  };
+  const paidDeep = target('deep');
+  const backup = env.AI_FALLBACK_TO_DEEP && paidDeep && !paidDeep.config.free ? paidDeep : null;
+
+  /** Cadangan berbayar untuk mode Cepat; null bila tidak diaktifkan atau anggaran bulan ini habis. */
+  async function fallback(mode: AiMode, day: string, logger: Logger): Promise<Target | null> {
+    if (mode !== 'fast' || !backup) return null;
+    return assertBudget(env, day, logger).then(
+      () => backup,
+      () => null,
+    );
+  }
 
   /**
    * Semua pemeriksaan (validasi, kuota, anggaran) selesai sebelum `open()` dipanggil, sehingga
@@ -106,6 +132,8 @@ export function createChat(env: Env, client: AiClient, defaultLogger: Logger) {
     open: () => { send: (e: ChatEvent) => void; signal: AbortSignal },
     logger: Logger = defaultLogger,
   ): Promise<void> {
+    const primary = target(body.mode);
+    if (!primary) throw new AppError(503, 'AI_DISABLED', 'Mode ini tidak tersedia. Pilih mode lain.');
     const found = body.conversationId ? await requireConversation(user.id, body.conversationId) : null;
     // Tugas yang diminta harus milik user; percakapan lama tetap membawa tugasnya.
     const taskId = body.taskId ? requireUuid(body.taskId, TASK_NOT_FOUND) : (found?.taskId ?? null);
@@ -116,14 +144,27 @@ export function createChat(env: Env, client: AiClient, defaultLogger: Logger) {
     active++;
     try {
       const day = localDateString(new Date());
-      await assertBudget(env, day, logger);
+      if (!primary.config.free) await assertBudget(env, day, logger);
       const { points } = MODES[body.mode];
       const remainingPoints = await spendPoints(user.id, day, points, env.AI_DAILY_POINTS);
-      const turn = await prepare(user, body.message, found, task).catch(async (err: unknown) => {
+      const { turn, first } = await start().catch(async (err: unknown) => {
         await refundPoints(user.id, day, points);
         throw err;
       });
-      await answer({ user, body, turn, day, remainingPoints, logger }, open());
+      await answer({ user, body, turn, first, day, remainingPoints, logger }, open());
+
+      async function start() {
+        const first = (await reserveAppRequest(primary!.config, day))
+          ? primary!
+          : await fallback(body.mode, day, logger);
+        if (!first)
+          throw new AppError(
+            429,
+            'AI_FREE_QUOTA',
+            'Kuota AI gratis hari ini habis untuk semua pengguna, coba lagi besok.',
+          );
+        return { first, turn: await prepare(user, body.message, found, task) };
+      }
     } finally {
       active--;
     }
@@ -162,11 +203,13 @@ export function createChat(env: Env, client: AiClient, defaultLogger: Logger) {
       user,
       body,
       turn,
+      first,
       day,
       remainingPoints,
       logger,
     }: ChatInput & {
       turn: Awaited<ReturnType<typeof prepare>>;
+      first: Target;
       day: string;
       remainingPoints: number;
       logger: Logger;
@@ -174,7 +217,7 @@ export function createChat(env: Env, client: AiClient, defaultLogger: Logger) {
     { send, signal }: { send: (e: ChatEvent) => void; signal: AbortSignal },
   ): Promise<void> {
     const mode = MODES[body.mode];
-    const model = body.mode === 'deep' ? env.AI_MODEL_DEEP : env.AI_MODEL_FAST;
+    let used = first;
     const messageId = randomUUID();
     let text = '';
     const emit = (delta: string) => {
@@ -190,42 +233,50 @@ export function createChat(env: Env, client: AiClient, defaultLogger: Logger) {
           conversationId: turn.conversationId,
           role: 'assistant',
           content: text,
-          model: model.slice(0, 40),
+          model: used.config.model.slice(0, 40),
           inputTokens: usage.input,
           outputTokens: usage.output,
         });
 
     send({ event: 'meta', data: { conversationId: turn.conversationId, messageId } });
-    let stream: AiStream | undefined;
-    const abort = () => stream?.abort();
+    const request: ChatRequest = {
+      system: SYSTEM_PROMPT,
+      context: turn.context,
+      messages: turn.messages,
+      maxTokens: mode.maxTokens,
+      effort: mode.effort,
+      signal,
+    };
+    const run = () => used.provider.stream(request, emit);
     try {
-      stream = client.messages.stream({
-        model,
-        max_tokens: mode.maxTokens,
-        output_config: { effort: mode.effort },
-        system: [
-          { type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
-          { type: 'text', text: turn.context },
-        ],
-        messages: turn.messages,
+      const result = await run().catch(async (err: unknown) => {
+        if (!(err instanceof ProviderError) || err.kind !== 'busy') throw err;
+        const retry = !text && !signal.aborted && used !== backup;
+        const next = retry ? await fallback(body.mode, day, logger) : null;
+        if (!next) throw err;
+        logger.warn({ status: err.meta.status }, 'penyedia AI Cepat gagal, dialihkan ke Teliti');
+        used = next;
+        return run();
       });
-      signal.addEventListener('abort', abort, { once: true });
-      if (signal.aborted) abort();
-      stream.on('text', emit);
-      const final = await stream.finalMessage();
-      const truncated = final.stop_reason === 'max_tokens';
-      if (final.stop_reason === 'refusal') append(REFUSED);
+      const truncated = result.stopReason === 'max_tokens';
+      const usage: TokenUsage = { input: result.inputTokens, output: result.outputTokens };
+      if (!text && result.stopReason === 'end') {
+        await recordUsage(user.id, day, used.config, usage);
+        throw new ProviderError('other', 'jawaban kosong');
+      }
+      if (result.stopReason === 'refusal') append(REFUSED);
       else if (truncated) append(CUT_OFF);
-      const usage = tokensOf(final.usage);
-      await recordUsage(user.id, day, model, usage);
+      await recordUsage(user.id, day, used.config, usage);
       await save(usage);
       send({ event: 'done', data: { usage, remainingPoints, truncated } });
     } catch (err) {
       const gone = signal.aborted;
       const problem = gone ? null : friendlyError(err, logger);
-      if (stream && (gone || text)) {
-        const usage = partialUsage(stream, text);
-        await recordUsage(user.id, day, model, usage);
+      if (gone || text) {
+        // Terhenti di tengah: input dari penyedia bila sempat dilaporkan, output ditaksir dari teksnya.
+        const seen = err instanceof ProviderError ? err.meta.inputTokens : undefined;
+        const usage = { input: seen ?? estimateInput(request), output: Math.ceil(text.length / 3) };
+        await recordUsage(user.id, day, used.config, usage);
         if (text) {
           append(INTERRUPTED);
           await save(usage);
@@ -238,8 +289,6 @@ export function createChat(env: Env, client: AiClient, defaultLogger: Logger) {
           : getDb().delete(aiMessages).where(eq(aiMessages.id, turn.questionId)));
       }
       if (problem) send({ event: 'error', data: problem });
-    } finally {
-      signal.removeEventListener('abort', abort);
     }
   }
 }

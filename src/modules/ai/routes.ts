@@ -1,11 +1,11 @@
 import { Router, type Response } from 'express';
 import type { Logger } from 'pino';
-import { aiEnabled, type Env } from '../../config/env.js';
+import type { Env } from '../../config/env.js';
 import { AppError } from '../../lib/errors.js';
 import { parseOrThrow } from '../../lib/validate.js';
 import { currentUser, requireAuth } from '../../middleware/auth.js';
 import type { RateLimiters } from '../../middleware/rate-limit.js';
-import { createAiClient, type AiClient } from './client.js';
+import { aiModes, incompleteModes } from './config.js';
 import {
   conversationDetail,
   deleteConversation,
@@ -13,6 +13,7 @@ import {
   listConversations,
   setFeedback,
 } from './conversations.js';
+import { createProviders, type AiClient } from './providers/index.js';
 import { chatSchema, createChat, type ChatEvent } from './service.js';
 import { quota } from './usage.js';
 
@@ -39,13 +40,20 @@ function openSse(res: Response) {
 
 export function aiRouter(env: Env, limits: RateLimiters, logger: Logger, override?: AiClient): Router {
   const router = Router();
-  const client = override ?? createAiClient(env);
-  const chat = client && createChat(env, client, logger);
+  const chat = createChat(env, createProviders(env, override), logger);
+  const modes = aiModes(env);
+  const incomplete = incompleteModes(env);
+  if (incomplete.length)
+    logger.warn(
+      { modes: incomplete },
+      'penyedia AI belum lengkap (model, base URL, kunci): mode disembunyikan',
+    );
 
   router.use('/ai', requireAuth);
 
   router.post('/ai/chat', limits.aiChat, async (req, res) => {
-    if (!chat) throw new AppError(503, 'AI_DISABLED', 'Asisten AI belum aktif di server ini.');
+    if (!modes.fast && !modes.deep)
+      throw new AppError(503, 'AI_DISABLED', 'Asisten AI belum aktif di server ini.');
     const body = parseOrThrow(chatSchema, req.body);
     try {
       await chat({ user: currentUser(req), body }, () => openSse(res));
@@ -57,8 +65,10 @@ export function aiRouter(env: Env, limits: RateLimiters, logger: Logger, overrid
   });
 
   router.get('/ai/quota', async (req, res) => {
-    const enabled = aiEnabled(env);
-    res.json({ enabled, ...(await quota(currentUser(req).id, env.AI_DAILY_POINTS)) });
+    res.json({
+      enabled: modes.fast || modes.deep,
+      ...(await quota(currentUser(req).id, env.AI_DAILY_POINTS)),
+    });
   });
 
   router.get('/ai/conversations', async (req, res) => {

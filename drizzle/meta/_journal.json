@@ -29,6 +29,13 @@
       "when": 1797084247369,
       "tag": "0003_kelas",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797125082755,
+      "tag": "0004_ai_app_usage",
+      "breakpoints": true
     }
   ]
 }

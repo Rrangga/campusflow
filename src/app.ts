@@ -13,7 +13,7 @@ import { apiNotFound, errorHandler } from './middleware/error.js';
 import { originCheck } from './middleware/origin-check.js';
 import { createRateLimiters, defaultRateLimits, type RateLimitConfig } from './middleware/rate-limit.js';
 import { adminGuard, adminRouter } from './modules/admin/routes.js';
-import type { AiClient } from './modules/ai/client.js';
+import type { AiClient } from './modules/ai/providers/index.js';
 import { aiRouter } from './modules/ai/routes.js';
 import { agendaRouter } from './modules/agenda/routes.js';
 import { surveyRouter, surveysAdminRouter } from './modules/surveys/routes.js';

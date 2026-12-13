@@ -511,6 +511,17 @@ export const aiUsage = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.day] }), index('ai_usage_day_idx').on(t.day)],
 );
 
+/** Permintaan per hari (WIB) seluruh aplikasi ke penyedia AI gratis. */
+export const aiAppUsage = pgTable(
+  'ai_app_usage',
+  {
+    providerKey: varchar('provider_key', { length: 200 }).notNull(),
+    day: date('day', { mode: 'string' }).notNull(),
+    requests: integer('requests').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.providerKey, t.day] })],
+);
+
 export const surveys = pgTable(
   'surveys',
   {

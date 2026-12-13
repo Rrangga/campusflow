@@ -3,9 +3,10 @@ import { and, eq, gte, sql } from 'drizzle-orm';
 import type { Logger } from 'pino';
 import type { Env } from '../../config/env.js';
 import { getDb } from '../../db/client.js';
-import { aiUsage } from '../../db/schema.js';
+import { aiAppUsage, aiUsage } from '../../db/schema.js';
 import { AppError } from '../../lib/errors.js';
 import { addDays, localDateString, startOfLocalDate } from '../../lib/time.js';
+import type { ModeConfig } from './config.js';
 import { costMicroUsd, type TokenUsage } from './pricing.js';
 
 const usageKey = (userId: string, day: string) => and(eq(aiUsage.userId, userId), eq(aiUsage.day, day));
@@ -45,7 +46,7 @@ export async function refundPoints(userId: string, day: string, cost: number): P
 export async function recordUsage(
   userId: string,
   day: string,
-  model: string,
+  { model, free }: Pick<ModeConfig, 'model' | 'free'>,
   usage: TokenUsage,
 ): Promise<void> {
   await getDb()
@@ -53,9 +54,28 @@ export async function recordUsage(
     .set({
       inputTokens: sql`${aiUsage.inputTokens} + ${usage.input}`,
       outputTokens: sql`${aiUsage.outputTokens} + ${usage.output}`,
-      costMicroUsd: sql`${aiUsage.costMicroUsd} + ${costMicroUsd(model, usage)}`,
+      costMicroUsd: sql`${aiUsage.costMicroUsd} + ${free ? 0 : costMicroUsd(model, usage)}`,
     })
     .where(usageKey(userId, day));
+}
+
+/**
+ * Ambil satu jatah harian aplikasi untuk penyedia gratis; false bila sudah habis. Permintaan yang gagal
+ * tetap dihitung, karena penyedia biasanya juga menghitungnya.
+ */
+export async function reserveAppRequest(config: ModeConfig, day: string): Promise<boolean> {
+  if (!config.free) return true;
+  const providerKey = `${config.baseUrl || config.provider}|${config.model}`.slice(0, 200);
+  const rows = await getDb()
+    .insert(aiAppUsage)
+    .values({ providerKey, day, requests: 1 })
+    .onConflictDoUpdate({
+      target: [aiAppUsage.providerKey, aiAppUsage.day],
+      set: { requests: sql`${aiAppUsage.requests} + 1` },
+      setWhere: sql`${aiAppUsage.requests} < ${config.appDailyRequests}`,
+    })
+    .returning({ requests: aiAppUsage.requests });
+  return rows.length > 0;
 }
 
 async function usedPoints(userId: string, day: string): Promise<number> {

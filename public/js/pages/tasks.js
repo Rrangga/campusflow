@@ -1,6 +1,6 @@
 import { get, patch, post, remove } from '../api.js';
 import { clearErrors, fieldValue, handleFormError, showErrors, withBusy } from '../forms.js';
-import { state } from '../state.js';
+import { aiModes, state } from '../state.js';
 import { confirmDialog } from '../ui/confirm.js';
 import { actionBtn, emptyHTML, errorHTML, loadingHTML } from '../ui/feedback.js';
 import { icon } from '../ui/icon.js';
@@ -229,7 +229,7 @@ function detailHTML(t) {
   return `<div class="stack-sm"><h3>${esc(t.title)}</h3><p class="text-2 small">${esc(taskMeta(t, tz()))}</p><div class="row">${pill(t, tz())}<span class="small text-2"><span class="dot prio-${esc(t.priority)}"></span> Prioritas ${esc(PRIORITY_LABEL[t.priority])}</span></div></div>
 <div><h3 class="label" id="stepLabel">Status</h3><div class="seg" role="group" aria-labelledby="stepLabel">${steps}</div></div>
 <div class="row small text-2">${icon('bell', 'i-sm')}<span>${esc(reminderText())}</span></div>
-${notes}${state.meta?.ai ? `<a class="btn secondary" data-close-modal href="#assistant?task=${esc(t.id)}">${icon('chat')}Tanya AI</a>` : ''}${foot}`;
+${notes}${aiModes().length ? `<a class="btn secondary" data-close-modal href="#assistant?task=${esc(t.id)}">${icon('chat')}Tanya AI</a>` : ''}${foot}`;
 }
 
 let detailId = null;

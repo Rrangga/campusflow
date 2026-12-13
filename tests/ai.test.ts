@@ -4,7 +4,7 @@ import type { Express } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getPool } from '../src/db/client.js';
 import { addDays, localDateString } from '../src/lib/time.js';
-import type { AiClient } from '../src/modules/ai/client.js';
+import type { AiClient } from '../src/modules/ai/providers/index.js';
 import { costMicroUsd } from '../src/modules/ai/pricing.js';
 import {
   createClassWith,
@@ -362,7 +362,7 @@ it('feedback hanya untuk jawaban asisten; percakapan bisa dihapus', async () => 
 it('tanpa kunci: meta.ai false, kuota nonaktif, chat 503', async () => {
   const app: Express = createTestApp();
   const u = await createUser(app);
-  expect((await u.agent.get('/api/meta')).body.ai).toBe(false);
+  expect((await u.agent.get('/api/meta')).body.ai).toEqual({ fast: false, deep: false });
   expect((await u.agent.get('/api/ai/quota')).body.enabled).toBe(false);
   expect((await ask(u)).body.error.code).toBe('AI_DISABLED');
 });

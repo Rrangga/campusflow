@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import type { Env } from '../../config/env.js';
 import { escapeHtml } from '../../lib/html.js';
+import { aiConfig, providerName } from '../ai/config.js';
 
 interface LegalPage {
   path: string;
@@ -9,9 +10,35 @@ interface LegalPage {
   sections: Array<[heading: string, items: string[]]>;
 }
 
-const UPDATED = '12 Desember 2026';
+const UPDATED = '13 Desember 2026';
 
-const PAGES: LegalPage[] = [
+/** Penyedia AI yang benar-benar aktif di server ini, dibaca dari konfigurasi. */
+function aiDisclosure(env: Env): string[] {
+  const { fast, deep } = aiConfig(env);
+  const modes = [
+    ['Cepat', fast],
+    ['Teliti', deep],
+  ] as const;
+  const active = modes.flatMap(([label, c]) => (c ? [{ label, c }] : []));
+  if (!active.length)
+    return [
+      'Chat AI sedang tidak aktif di server ini. Asisten yang tampil menjawab dengan aturan biasa dan tidak mengirim data ke luar.',
+    ];
+  const items = active.map(
+    ({ label, c }) =>
+      `Mode ${label} diproses oleh ${providerName(c)} dengan model ${c.model}${c.free ? ', memakai layanan gratis' : ''}.`,
+  );
+  if (env.AI_FALLBACK_TO_DEEP && fast && deep && !deep.free)
+    items.push('Bila mode Cepat sedang penuh, pertanyaanmu bisa dialihkan ke penyedia mode Teliti.');
+  return [
+    ...items,
+    'Yang dikirim: pertanyaanmu, pesan sebelumnya di percakapan itu, dan konteks akademik seperlunya (judul tugas, mata kuliah, deadline, dan instruksi tugas).',
+    'Penyedia dapat menyimpan isi permintaan untuk sementara menurut kebijakannya sendiri.',
+    'Nama, NIM, dan email akunmu tidak kami kirimkan. Jangan menulis data pribadi di dalam chat.',
+  ];
+}
+
+const pagesFor = (env: Env): LegalPage[] => [
   {
     path: '/privasi',
     title: 'Kebijakan Privasi',
@@ -34,13 +61,7 @@ const PAGES: LegalPage[] = [
           'Kami tidak menyimpan token Google dan tidak bisa membuka Gmail, Drive, atau data Google lainnya.',
         ],
       ],
-      [
-        'Asisten AI',
-        [
-          'Pertanyaanmu diproses oleh Anthropic lewat API beserta konteks akademik seperlunya: judul tugas, mata kuliah, deadline, dan instruksi tugas.',
-          'Nama, NIM, dan email akunmu tidak kami kirimkan. Jangan menulis data pribadi di dalam chat.',
-        ],
-      ],
+      ['Asisten AI', aiDisclosure(env)],
       [
         'Siapa yang bisa melihat',
         [
@@ -97,7 +118,7 @@ const PAGES: LegalPage[] = [
   },
 ];
 
-function render(page: LegalPage, env: Env, assetPrefix: string): string {
+function render(pages: LegalPage[], page: LegalPage, env: Env, assetPrefix: string): string {
   const sections = page.sections
     .map(
       ([heading, items]) =>
@@ -108,10 +129,12 @@ function render(page: LegalPage, env: Env, assetPrefix: string): string {
   const contact = env.SUPPORT_EMAIL
     ? `<section><h2>Kontak</h2><p>Pertanyaan atau permintaan soal datamu: <a class="link" href="mailto:${mail}">${mail}</a></p></section>`
     : '';
-  const links = PAGES.map(
-    (p) =>
-      `<a class="link" href="${p.path}"${p === page ? ' aria-current="page"' : ''}>${escapeHtml(p.title)}</a>`,
-  ).join(' · ');
+  const links = pages
+    .map(
+      (p) =>
+        `<a class="link" href="${p.path}"${p === page ? ' aria-current="page"' : ''}>${escapeHtml(p.title)}</a>`,
+    )
+    .join(' · ');
   const css = ['tokens', 'base', 'components', 'layout', 'pages']
     .map((f) => `<link rel="stylesheet" href="${assetPrefix}/css/${f}.css">`)
     .join('');
@@ -125,8 +148,9 @@ function render(page: LegalPage, env: Env, assetPrefix: string): string {
 /** Halaman statis publik; juga diperlukan layar persetujuan Google. */
 export function legalRouter(env: Env, assetPrefix = ''): Router {
   const router = Router();
-  for (const page of PAGES) {
-    const html = render(page, env, assetPrefix);
+  const pages = pagesFor(env);
+  for (const page of pages) {
+    const html = render(pages, page, env, assetPrefix);
     router.get(page.path, (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
       res.type('html').send(html);

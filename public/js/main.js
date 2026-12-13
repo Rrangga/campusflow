@@ -16,7 +16,7 @@ import { initTasks, openTaskModal, refreshTaskCounts, renderTasks } from './page
 import { syncSubscription } from './push.js';
 import { initSurveyPrompt } from './survey-prompt.js';
 import { navigate, onPage, startRouter } from './router.js';
-import { state } from './state.js';
+import { aiModes, state } from './state.js';
 import { renderUser } from './user-ui.js';
 import { $, emit, on, toast } from './utils.js';
 
@@ -116,7 +116,7 @@ lazyPage('kelas-detail', () => import('./pages/classes/main.js'), 'renderClassDe
 lazyPage('matkul', () => import('./pages/classes/course.js'), 'renderCourse');
 /** Asisten AI bila tersedia di server; selain itu asisten berbasis aturan. */
 onPage('assistant', async (params) => {
-  let ai = Boolean(state.meta?.ai);
+  let ai = aiModes().length > 0;
   if (ai)
     try {
       await (await import('./pages/chat.js')).renderChat(params);

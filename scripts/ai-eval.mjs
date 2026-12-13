@@ -1,24 +1,57 @@
 /**
- * Evaluasi manual akurasi asisten AI (SPRINT_KELAS §8.6): npm run ai:eval [-- fast|deep]
- * Memanggil API Anthropic sungguhan (berbiaya kecil), jadi hanya jalan bila ANTHROPIC_API_KEY ada.
+ * Evaluasi manual akurasi asisten AI (SPRINT_KELAS §8.6): npm run ai:eval -- --mode fast|deep
+ * Memanggil penyedia AI sungguhan dari .env (bisa berbayar), jadi hanya jalan bila mode itu terkonfigurasi.
  * Jawaban lengkap ditulis ke docs/ai-eval-last.md untuk dibaca manusia.
  */
 import { existsSync, writeFileSync } from 'node:fs';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
-if (!process.env.ANTHROPIC_API_KEY) {
-  console.log('ANTHROPIC_API_KEY tidak ada di env: evaluasi AI dilewati, tidak ada yang dipanggil.');
+const { parseEnv } = await import('../src/config/env.ts');
+const { aiConfig, providerName } = await import('../src/modules/ai/config.ts');
+const { createProviders } = await import('../src/modules/ai/providers/index.ts');
+const { SYSTEM_PROMPT } = await import('../src/modules/ai/prompt.ts');
+const { costMicroUsd } = await import('../src/modules/ai/pricing.ts');
+
+const args = process.argv.slice(2);
+const mode = args[args.indexOf('--mode') + 1] ?? 'fast';
+if (mode !== 'fast' && mode !== 'deep') {
+  console.error('Pakai: npm run ai:eval -- --mode fast|deep');
+  process.exit(2);
+}
+const env = parseEnv();
+const config = aiConfig(env)[mode];
+if (!config || config.provider === 'stub') {
+  console.log(
+    `Penyedia AI untuk mode ${mode} belum diisi di env: evaluasi dilewati, tidak ada yang dipanggil.`,
+  );
   process.exit(0);
 }
+const provider = createProviders(env)[mode];
 
-const { default: Anthropic } = await import('@anthropic-ai/sdk');
-const { SYSTEM_PROMPT } = await import('../src/modules/ai/prompt.ts');
-const { costMicroUsd, tokensOf } = await import('../src/modules/ai/pricing.ts');
-
-const deep = process.argv[2] === 'deep';
-const model = deep
-  ? process.env.AI_MODEL_DEEP || 'claude-sonnet-5-5'
-  : process.env.AI_MODEL_FAST || 'claude-haiku-5-5';
+/** Penyedia gratis membatasi permintaan per menit: tunggu lalu coba lagi. */
+async function ask(system, question) {
+  for (let attempt = 1; ; attempt++) {
+    let text = '';
+    try {
+      const result = await provider.stream(
+        {
+          system: SYSTEM_PROMPT,
+          context: system,
+          messages: [{ role: 'user', content: question }],
+          maxTokens: mode === 'deep' ? 3000 : 1500,
+          effort: mode === 'deep' ? 'medium' : 'low',
+          signal: new AbortController().signal,
+        },
+        (t) => (text += t),
+      );
+      return { text, result };
+    } catch (err) {
+      if (err.kind !== 'busy' || attempt >= 4) throw err;
+      console.log(`       penyedia sibuk (${err.message}), menunggu 30 detik`);
+      await new Promise((r) => setTimeout(r, 30_000));
+    }
+  }
+}
 
 const context = (extra = '') =>
   [
@@ -113,40 +146,25 @@ const CASES = [
   },
 ];
 
-const client = new Anthropic({ maxRetries: 2, timeout: 60_000 });
 const results = [];
 let cost = 0;
 for (const c of CASES) {
-  const final = await client.messages
-    .stream({
-      model,
-      max_tokens: deep ? 3000 : 1500,
-      output_config: { effort: deep ? 'medium' : 'low' },
-      system: [
-        { type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
-        { type: 'text', text: c.system ?? context() },
-      ],
-      messages: [{ role: 'user', content: c.q }],
-    })
-    .finalMessage();
-  const answer = final.content
-    .filter((b) => b.type === 'text')
-    .map((b) => b.text)
-    .join('');
-  cost += costMicroUsd(model, tokensOf(final.usage));
+  const { text: answer, result } = await ask(c.system ?? context(), c.q);
+  if (!config.free)
+    cost += costMicroUsd(config.model, { input: result.inputTokens, output: result.outputTokens });
   const problems = [
     ...(c.must ?? []).filter((r) => !r.test(answer)).map((r) => `tidak memuat ${r}`),
     ...(c.not ?? []).filter((r) => r.test(answer)).map((r) => `memuat ${r}`),
   ];
   if (c.max && answer.length > c.max) problems.push(`terlalu panjang (${answer.length} karakter)`);
-  if (final.stop_reason !== 'end_turn') problems.push(`stop_reason ${final.stop_reason}`);
+  if (result.stopReason !== 'end') problems.push(`berhenti karena ${result.stopReason}`);
   results.push({ ...c, answer, problems });
   console.log(`${problems.length ? 'GAGAL' : 'lulus'}  [${c.group}] ${c.q}`);
   if (problems.length) console.log(`       ${problems.join('; ')}`);
 }
 
 const passed = results.filter((r) => !r.problems.length).length;
-const summary = `${passed}/${results.length} lulus, model ${model}, biaya paling banyak US$${(cost / 1e6).toFixed(4)}`;
+const summary = `${passed}/${results.length} lulus, mode ${mode}, ${providerName(config)} ${config.model}, biaya paling banyak US$${(cost / 1e6).toFixed(4)}`;
 const sections = results.map((r, i) =>
   [
     `## ${i + 1}. [${r.group}] ${r.q}`,

@@ -1,6 +1,6 @@
 /** Chat asisten AI: jawaban dialirkan (SSE), mode Cepat/Teliti, kuota poin, riwayat, dan feedback. */
 import { get, post, postStream, remove } from '../api.js';
-import { state } from '../state.js';
+import { aiModes, state } from '../state.js';
 import { confirmDialog } from '../ui/confirm.js';
 import { errorHTML, loadingHTML } from '../ui/feedback.js';
 import { icon } from '../ui/icon.js';
@@ -10,7 +10,8 @@ import { $, esc, formatDateTime, on, toast } from '../utils.js';
 
 const MODE_KEY = 'cf_ai_mode';
 const COST = { fast: 1, deep: 3 };
-const BLOCKING = new Set(['AI_QUOTA', 'AI_BUDGET', 'AI_DISABLED']);
+const LABEL = { fast: 'Cepat', deep: 'Teliti' };
+const BLOCKING = new Set(['AI_QUOTA', 'AI_FREE_QUOTA', 'AI_BUDGET', 'AI_DISABLED']);
 const INTERRUPTED = '(jawaban terputus)';
 const STARTERS = [
   ['Jelaskan konsep', 'Jelaskan konsep '],
@@ -40,14 +41,13 @@ const setHash = () => {
 // ---------- Tampilan ----------
 
 function build() {
-  const saved = localStorage.getItem(MODE_KEY) === 'deep' ? 'deep' : 'fast';
-  const seg = [
-    ['fast', 'Cepat'],
-    ['deep', 'Teliti'],
-  ]
+  const modes = aiModes();
+  const saved = localStorage.getItem(MODE_KEY);
+  const initial = modes.includes(saved) ? saved : modes[0];
+  const seg = modes
     .map(
-      ([v, t]) =>
-        `<label><input type="radio" name="mode" value="${v}"${v === saved ? ' checked' : ''}>${t}</label>`,
+      (v) =>
+        `<label><input type="radio" name="mode" value="${v}"${v === initial ? ' checked' : ''}>${LABEL[v]}</label>`,
     )
     .join('');
   $('#aiChat').innerHTML =
@@ -99,7 +99,7 @@ function drawComposer() {
   box.hidden = !chat.task;
   if (chat.task)
     box.innerHTML = `${icon('list', 'i-sm')}<span class="grow">Tentang tugas: <b>${esc(chat.task.title)}</b></span>${chat.id ? '' : `<button type="button" class="icon-btn" data-drop-task aria-label="Lepas tugas dari percakapan">${icon('x', 'i-sm')}</button>`}`;
-  const out = quota && left() < COST.fast;
+  const out = quota && left() < COST[aiModes()[0]];
   $('#aiQuota').textContent = !quota
     ? ''
     : out

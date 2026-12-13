@@ -21,6 +21,27 @@ const blankToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === 
 const int = (def: number, min: number, max: number) =>
   z.preprocess(blankToUndefined, z.coerce.number().int().min(min).max(max).default(def));
 
+/** Alamat dasar API penyedia AI: https saja, tanpa garis miring di akhir. */
+const httpsUrl = (name: string) =>
+  z
+    .string()
+    .trim()
+    .default('')
+    .transform((v) => v.replace(/\/+$/, ''))
+    .pipe(
+      z.union([z.literal(''), z.url({ protocol: /^https$/ })], {
+        error: `${name} harus alamat https yang valid`,
+      }),
+    );
+
+const aiProvider = (name: string) =>
+  z.preprocess(
+    blankToUndefined,
+    z
+      .enum(['anthropic', 'openai_compat'], { error: `${name} harus anthropic atau openai_compat` })
+      .default('anthropic'),
+  );
+
 const withDefault = (def: string) => z.preprocess(blankToUndefined, z.string().trim().default(def));
 
 export const envSchema = z
@@ -74,8 +95,26 @@ export const envSchema = z
     /** Login Google aktif hanya bila keduanya terisi. */
     GOOGLE_CLIENT_ID: z.string().trim().default(''),
     GOOGLE_CLIENT_SECRET: z.string().trim().default(''),
-    /** Kosong = asisten AI nonaktif (asisten berbasis aturan dipakai). */
+    /**
+     * Asisten AI: tiap mode punya penyedia sendiri (src/modules/ai/config.ts). Mode yang isiannya belum
+     * lengkap disembunyikan; tanpa satu pun mode, asisten berbasis aturan yang dipakai.
+     */
     ANTHROPIC_API_KEY: z.string().trim().default(''),
+    AI_FAST_PROVIDER: aiProvider('AI_FAST_PROVIDER'),
+    AI_FAST_MODEL: z.string().trim().default(''),
+    AI_FAST_BASE_URL: httpsUrl('AI_FAST_BASE_URL'),
+    AI_FAST_API_KEY: z.string().trim().default(''),
+    AI_FAST_FREE: bool('false'),
+    AI_FAST_APP_DAILY_REQUESTS: int(800, 1, 1_000_000),
+    AI_DEEP_PROVIDER: aiProvider('AI_DEEP_PROVIDER'),
+    AI_DEEP_MODEL: z.string().trim().default(''),
+    AI_DEEP_BASE_URL: httpsUrl('AI_DEEP_BASE_URL'),
+    AI_DEEP_API_KEY: z.string().trim().default(''),
+    AI_DEEP_FREE: bool('false'),
+    AI_DEEP_APP_DAILY_REQUESTS: int(800, 1, 1_000_000),
+    /** Penyedia Cepat 429/5xx atau kuota gratisnya habis → ulangi sekali ke Teliti (bila berbayar). */
+    AI_FALLBACK_TO_DEEP: bool('false'),
+    /** Nama lama untuk model Anthropic; `AI_*_MODEL` lebih diutamakan. */
     AI_MODEL_FAST: withDefault('claude-haiku-5-5'),
     AI_MODEL_DEEP: withDefault('claude-sonnet-5-5'),
     AI_DAILY_POINTS: int(30, 1, 10_000),
@@ -105,8 +144,6 @@ export const googleLoginEnabled = (env: Env): boolean =>
 /** Dev di mesin sendiri: stub Google dan stub AI hanya boleh hidup di sini. */
 export const isLocalDev = (env: Env): boolean =>
   env.DEV_ENDPOINTS && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(env.APP_ORIGIN).hostname);
-
-export const aiEnabled = (env: Env): boolean => Boolean(env.ANTHROPIC_API_KEY) || isLocalDev(env);
 
 export class EnvError extends Error {
   constructor(public readonly issues: string[]) {
