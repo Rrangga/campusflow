@@ -68,7 +68,7 @@ Semua opsional dan dibaca dari `.env` (`env_file` di `compose.yaml` meneruskan s
 Cek hasilnya: `curl -s https://campusflow.<domain>/api/meta` memuat `googleLogin`, `ai`, dan `emailEnabled`.
 
 - **Google**: redirect URI harus persis `APP_ORIGIN` + `/api/auth/google/callback`. Mengganti client secret membatalkan login yang sedang berjalan (paling lama 10 menit), bukan sesi yang sudah masuk.
-- **Anthropic**: pagar biaya terkuat adalah saldo prabayar tanpa auto-reload. `AI_MONTHLY_BUDGET_USD` pagar tambahan; log mencatat peringatan di 80%. Setelah mengganti model atau prompt, jalankan `node scripts/ai-eval.mjs` dari folder repo (butuh Node 24 dan `npm ci`; memanggil API sungguhan, biayanya kecil) lalu baca `docs/ai-eval-last.md`.
+- **Anthropic**: pagar biaya terkuat adalah saldo prabayar tanpa auto-reload. `AI_MONTHLY_BUDGET_USD` pagar tambahan; log mencatat peringatan di 80%. Setelah mengganti model atau prompt, jalankan `npm run ai:eval -- --mode fast` dari folder repo (butuh Node 24 dan `npm ci`; memanggil API sungguhan, biayanya kecil) lalu baca `docs/ai-eval-last.md`.
 - **SMTP**: Gmail memakai App Password, bukan password akun. Aktifkan sebelum dibuka ke banyak orang, karena tidak ada lagi admin yang bisa membuat tautan reset.
 - Jawaban AI dialirkan (SSE). Cloudflare Tunnel meneruskannya tanpa pengaturan tambahan; jangan memasang aturan cache atau transformasi untuk `/api/*`.
 
@@ -116,7 +116,7 @@ Salin folder `backups/` ke luar VPS secara berkala (mis. `rclone` ke cloud stora
 ## 8. Uji lokal tanpa tunnel
 ```bash
 cp .env.example .env   # isi minimal POSTGRES_PASSWORD, VAPID_*; DATABASE_URL ke localhost
-docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+docker compose -f compose.yaml -f compose.dev.yaml -f compose.devstack.yaml up -d --build
 open http://localhost:3000
 ```
 Web Push juga berfungsi di `http://localhost` (dianggap secure context oleh browser).

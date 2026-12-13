@@ -148,4 +148,4 @@ Peneliti (akses hasil formulir) tetap ditentukan lewat `ADMIN_EMAILS` di `.env`.
 4. Kirim tautan ke WhatsApp dan lihat pratinjaunya.
 5. Chat AI mode Cepat dan Teliti; cek saldo di Claude Console berkurang wajar.
 6. Lupa password → email masuk (cek folder spam).
-7. Jalankan `node scripts/ai-eval.mjs` dan baca `docs/ai-eval-last.md`.
+7. Jalankan `npm run ai:eval -- --mode fast` (lalu `--mode deep`) dan baca `docs/ai-eval-last.md`.

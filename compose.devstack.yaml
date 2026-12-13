@@ -1,0 +1,9 @@
+# Stack dev yang terpisah dari produksi di mesin yang sama. Selalu pakai ketiga file ini:
+#   docker compose -f compose.yaml -f compose.dev.yaml -f compose.devstack.yaml up -d --build
+# Tanpa file ini, perintah dev memakai nama proyek dan tag image milik PRODUKSI.
+name: campusflow-dev
+services:
+  app:
+    image: campusflow-app:dev
+    environment:
+      DEMO_PASSWORD: demo-uji-lokal # hanya akun contoh di 127.0.0.1

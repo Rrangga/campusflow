@@ -34,7 +34,7 @@ cp .env.example .env
 #   POSTGRES_PASSWORD  → openssl rand -hex 24 (samakan juga di DATABASE_URL & DATABASE_URL_TEST)
 #   VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY → npm run vapid
 #   DEMO_PASSWORD      → password akun demo, minimal 8 karakter (opsional)
-docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+docker compose -f compose.yaml -f compose.dev.yaml -f compose.devstack.yaml up -d --build
 ```
 
 Buka <http://localhost:3000>. Override dev otomatis mengatur `APP_ORIGIN=http://localhost:3000`, `COOKIE_SECURE=false`, dan `DEV_ENDPOINTS=true`, lalu membuka port db `127.0.0.1:5432` untuk dipakai dari host.
@@ -43,8 +43,8 @@ Mengembangkan dengan hot reload di host (db tetap dari compose):
 
 ```bash
 npm ci
-docker compose -f compose.yaml -f compose.dev.yaml up -d db
-docker compose -f compose.yaml -f compose.dev.yaml stop app   # bebaskan port 3000
+docker compose -f compose.yaml -f compose.dev.yaml -f compose.devstack.yaml up -d db
+docker compose -f compose.yaml -f compose.dev.yaml -f compose.devstack.yaml stop app   # bebaskan port 3000
 # di .env untuk host: APP_ORIGIN=http://localhost:3000, COOKIE_SECURE=false, DEV_ENDPOINTS=true
 npm run db:migrate
 npm run dev
@@ -112,6 +112,8 @@ Catatan: app hanya boleh 1 replika karena scheduler pengingat berjalan in-proces
 
 | Dokumen | Isi |
 |---|---|
+| [AGENTS.md](AGENTS.md) | panduan untuk agent: peringatan, perintah, aturan kode, deploy |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | keadaan terakhir dan langkah berikutnya |
 | [docs/PRD.md](docs/PRD.md) | kebutuhan produk |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | arsitektur, skema data, keamanan |
 | [docs/API.md](docs/API.md) | kontrak REST API |
