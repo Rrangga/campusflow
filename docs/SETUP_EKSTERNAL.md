@@ -123,6 +123,37 @@ MAIL_FROM="CampusFlow <noreply@domainmu>"
 SUPPORT_EMAIL=emailmu@domainmu
 ```
 
+### Variabel `.env` untuk email
+
+Email dipakai **hanya untuk "Lupa password"** (`src/modules/auth/reset.ts`). Pengingat deadline dan notifikasi lain memakai Web Push dan notifikasi dalam aplikasi, bukan email.
+
+| Variabel | Wajib | Keterangan |
+|---|---|---|
+| `EMAIL_ENABLED` | ya | `true` untuk mengaktifkan. Bila `true`, `SMTP_HOST` dan `MAIL_FROM` wajib atau app menolak start |
+| `SMTP_HOST` | ya | Mis. `smtp.gmail.com`, `smtp-relay.brevo.com`, `smtp.resend.com` |
+| `SMTP_PORT` | tidak | Default `587` (STARTTLS). `465` = TLS langsung. Tidak ada variabel `SMTP_SECURE`: mode ditentukan dari port |
+| `SMTP_USER` | tidak | Kosong = tanpa login. Bila diisi, TLS diwajibkan (`requireTLS`) |
+| `SMTP_PASS` | bila `SMTP_USER` ada | Password SMTP / App Password / API key |
+| `MAIL_FROM` | ya | Mis. `"CampusFlow <noreply@nekahost.com>"`. Domainnya harus domain yang diizinkan penyedia |
+| `SUPPORT_EMAIL` | tidak | Kontak di halaman privasi, terpisah dari SMTP |
+
+Uji tanpa menyentuh database: `node scripts/test-email.mjs --verify` (cek login saja) lalu `node scripts/test-email.mjs alamatmu@gmail.com` (kirim email uji). Skrip membaca `.env` dan tidak mencetak password. Setelah lulus: `docker compose up -d app`, lalu coba "Lupa password" dengan akun sungguhan.
+
+### Record DNS untuk relay eksternal (domain `nekahost.com`)
+
+Nilai pastinya diberikan dashboard penyedia; yang di bawah polanya. Di Cloudflare, set semua record email ke **DNS only** (awan abu-abu), bukan Proxied.
+
+| Tipe | Nama | Isi | Keterangan |
+|---|---|---|---|
+| TXT | `@` | `v=spf1 include:<spf-penyedia> ~all` | Satu record SPF per domain; bila sudah ada, gabungkan `include:`-nya. Contoh `<spf-penyedia>`: `spf.brevo.com`, `amazonses.com`, `_spf.resend.com` |
+| CNAME / TXT | `<selector>._domainkey` | dari penyedia | DKIM. Penyedia memberi 1–3 record; salin persis |
+| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:emailmu@nekahost.com; adkim=r; aspf=r` | Mulai `p=none` (hanya memantau). Setelah 2–4 minggu bersih, naikkan ke `p=quarantine` |
+| MX | `@` | (jangan diubah) | Hanya perlu bila ingin menerima email di domain itu; mengirim tidak butuh MX baru |
+
+Beberapa penyedia juga meminta record `return-path`/bounce (CNAME, mis. `bounce` atau `send`) dan TXT verifikasi domain. Pasang juga. Verifikasi dengan tombol "Verify" di dashboard penyedia, lalu kirim email uji ke Gmail dan cek "Show original": SPF, DKIM, DMARC harus `PASS`.
+
+Catatan: `MAIL_FROM` memakai domain yang sama dengan record di atas agar DMARC selaras. Bila memakai Gmail pribadi, tidak ada record DNS yang perlu dipasang, tetapi pengirimnya akan terlihat sebagai alamat Gmail itu.
+
 ---
 
 ## 4. Daftar `.env` baru (ringkas)
