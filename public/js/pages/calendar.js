@@ -92,7 +92,7 @@ function eventRow(e) {
     return `<div class="sched ev k-agenda">${body}<button type="button" class="icon-btn" data-agenda-menu="${esc(e.refId)}" aria-label="${esc(`Opsi agenda ${e.title}`)}">${icon('ellipsis')}</button></div>`;
   const ovBtn =
     e.canManage && e.classId && e.courseId
-      ? `<button type="button" class="btn ghost sm" data-cal-ov-class="${esc(e.classId)}" data-cal-ov-course="${esc(e.courseId)}" data-cal-ov-date="${esc(e.date)}" data-cal-ov-m="${esc(e.meetingNumber ?? '')}" data-cal-ov-note="${esc(e.note ?? '')}">Atur</button>`
+      ? `<button type="button" class="btn ghost sm" data-cal-ov-class="${esc(e.classId)}" data-cal-ov-course="${esc(e.courseId)}" data-cal-ov-date="${esc(e.date)}" data-cal-ov-id="${esc(e.overrideId ?? '')}" data-cal-ov-kind="${esc(e.status === 'holiday' ? 'holiday' : e.status === 'reschedule' ? 'reschedule' : e.type === 'exam' ? 'uas' : 'holiday')}" data-cal-ov-m="${esc(e.meetingNumber ?? '')}" data-cal-ov-note="${esc(e.note ?? '')}">Atur</button>`
       : '';
   if (e.classId) {
     const pillHTML =
@@ -255,6 +255,8 @@ function onListClick(e) {
       base,
       {
         date: ov.dataset.calOvDate,
+        overrideId: ov.dataset.calOvId || null,
+        kind: ov.dataset.calOvKind || 'holiday',
         meetingNumber: ov.dataset.calOvM ? Number(ov.dataset.calOvM) : null,
         note: ov.dataset.calOvNote || '',
       },

@@ -9,6 +9,7 @@ import {
   courseCalendarOverrides,
   courseExams,
   coursePjs,
+  courseSelect,
   tasks,
   type CourseCalendarOverride,
 } from '../../db/schema.js';
@@ -192,11 +193,11 @@ export async function monthEvents(
     const classMeta = new Map(memberships.map((x) => [x.classId, x]));
     const [courses, meetings, pjs] = await Promise.all([
       getDb()
-        .select()
+        .select(courseSelect)
         .from(classCourses)
         .where(and(inArray(classCourses.classId, classIds), eq(classCourses.archived, false))),
       getDb()
-        .select()
+        .select({ meeting: classCourseMeetings, courseId: classCourses.id })
         .from(classCourseMeetings)
         .innerJoin(classCourses, eq(classCourses.id, classCourseMeetings.courseId))
         .where(and(inArray(classCourses.classId, classIds), eq(classCourses.archived, false))),
@@ -225,9 +226,9 @@ export async function monthEvents(
 
     const meetingsByCourse = new Map<string, Array<typeof classCourseMeetings.$inferSelect>>();
     for (const row of meetings) {
-      const list = meetingsByCourse.get(row.class_courses.id) ?? [];
-      list.push(row.class_course_meetings);
-      meetingsByCourse.set(row.class_courses.id, list);
+      const list = meetingsByCourse.get(row.courseId) ?? [];
+      list.push(row.meeting);
+      meetingsByCourse.set(row.courseId, list);
     }
     const overridesByCourse = new Map<string, Map<string, CourseCalendarOverride>>();
     for (const ov of overrideRows) {

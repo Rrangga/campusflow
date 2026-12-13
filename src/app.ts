@@ -140,7 +140,7 @@ export function createApp({
   api.use(metaRouter(env));
   api.use(authRouter(env, limiters));
   api.use(googleRouter(env, limiters, googleClient));
-  api.use(usersRouter());
+  api.use(usersRouter(limiters));
   api.use(tasksRouter());
   api.use(classesRouter(env, limiters));
   api.use(scheduleRouter());

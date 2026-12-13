@@ -4,7 +4,9 @@ import {
   classCourses,
   classes,
   classMembers,
+  classSelect,
   coursePjs,
+  courseSelect,
   type Class,
   type ClassCourse,
   type ClassMember,
@@ -35,7 +37,7 @@ export async function requireMember(
 ): Promise<ClassAccess> {
   const classId = requireUuid(rawClassId, CLASS_NOT_FOUND);
   const [row] = await db
-    .select({ cls: classes, role: classMembers.role })
+    .select({ cls: classSelect, role: classMembers.role })
     .from(classMembers)
     .innerJoin(classes, eq(classes.id, classMembers.classId))
     .where(
@@ -75,7 +77,7 @@ export async function requireCourse(
   const access = await requireMember(userId, rawClassId);
   const courseId = requireUuid(rawCourseId, COURSE_NOT_FOUND);
   const [row] = await getDb()
-    .select({ course: classCourses, pj: coursePjs.userId })
+    .select({ course: courseSelect, pj: coursePjs.userId })
     .from(classCourses)
     .leftJoin(coursePjs, and(eq(coursePjs.courseId, classCourses.id), eq(coursePjs.userId, userId)))
     .where(and(eq(classCourses.id, courseId), eq(classCourses.classId, access.cls.id)))

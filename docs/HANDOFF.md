@@ -4,7 +4,7 @@ Aturan kerja dan perintah ada di [AGENTS.md](../AGENTS.md); baca itu dulu. Dokum
 
 ## Ringkasnya
 
-Semua task yang diminta sudah selesai (KLS-00 sampai KLS-19) dan berjalan di https://campusflow.nekahost.com. Tidak ada pekerjaan setengah jadi. **Login Google, chat AI, dan email belum aktif**, karena pemilik belum mengisi kredensialnya. Ketiganya baru diuji dengan tiruan.
+Semua task Sprint Kelas (KLS-00 sampai KLS-19), Revisi Lampiran & Panduan AI (REV-01..08), Sprint Kelas v2 (Wakosma, Profil Avatar/WA, Cropper 1:1, Semester/Checkpoint, Mode Online/GMeet, Materi, Silabus/Ujian, Presensi/Izin, Logo), dan Kalender Cerdas sudah selesai dan berjalan di https://campusflow.nekahost.com. **Login Google, AI mode Cepat (Groq gratis), dan email SMTP lupa password semuanya sudah aktif di produksi.**
 
 ## Keadaan saat ini
 
@@ -13,8 +13,8 @@ Semua task yang diminta sudah selesai (KLS-00 sampai KLS-19) dan berjalan di htt
 | Branch | `kelas` sudah di-merge ke `main` secara lokal (13 Des 2026) |
 | Remote git | Tidak ada. Kode hanya tersimpan di VPS ini |
 | Produksi | Menjalankan kode `kelas`; `/healthz` ok |
-| Migrasi terakhir | `0006_sprint_kelas_v2` |
-| Test | 330 lulus di 31 file, lint dan typecheck bersih (commit `cea4ffd`; sesudahnya hanya dokumen, `smoke.sh`, dan berkas compose dev) |
+| Migrasi terakhir | `0007_calendar_overrides` |
+| Test | 346 lulus di 33 file, lint, typecheck, dan build bersih |
 | Smoke | Dev 108 cek, produksi 86 cek, lulus. Bagian panel peneliti dilewati di produksi |
 | Data produksi saat deploy | 97 user, 107 tugas, 22 jadwal; jumlahnya sama sebelum dan sesudah migrasi |
 | Cadangan terakhir | `backups/campusflow-20261213-0139.sql.gz`, dibuat sebelum migrasi `0003` dan `0004` |
@@ -24,12 +24,13 @@ Semua task yang diminta sudah selesai (KLS-00 sampai KLS-19) dan berjalan di htt
 
 Variabel berikut belum ada di `.env` produksi. Langkah mendapatkannya ada di [SETUP_EKSTERNAL.md](SETUP_EKSTERNAL.md).
 
-| Fitur | Variabel | Selama kosong |
+| Fitur | Variabel | Status saat ini |
 |---|---|---|
-| Login Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Tombol Google tersembunyi |
-| Chat AI | `ANTHROPIC_API_KEY`, atau `AI_FAST_*` dan `AI_DEEP_*` untuk penyedia lain | Asisten berbasis aturan yang dipakai |
-| Lupa password | `SMTP_*` | User terkunci hanya bisa ditolong lewat SQL ([DEPLOYMENT.md](DEPLOYMENT.md), "Darurat") |
-| Kontak di halaman privasi | `SUPPORT_EMAIL` | Tidak ada alamat kontak |
+| Login Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | **Aktif** di produksi |
+| Chat AI (Cepat) | `AI_FAST_*` (Groq `openai/gpt-oss-120b`, gratis, 80 req/hari) | **Aktif** di produksi (`ai:eval` 20/20 lulus) |
+| Chat AI (Teliti) | `ANTHROPIC_API_KEY` atau `AI_DEEP_*` | Belum diisi (hanya mode Cepat yang tampil) |
+| Lupa password | `EMAIL_ENABLED=true`, `SMTP_*`, `MAIL_FROM` | **Aktif** di produksi |
+| Kontak di halaman privasi | `SUPPORT_EMAIL` | Opsional |
 
 Keputusan yang masih milik pemilik: membuat remote git privat.
 

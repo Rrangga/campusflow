@@ -6,6 +6,7 @@ import {
   classCourses,
   classMembers,
   coursePjs,
+  courseSelect,
   tasks,
   users,
   type ClassCourse,
@@ -140,7 +141,7 @@ async function toViews(courses: ClassCourse[], userId: string): Promise<CourseVi
 
 export async function listCourses(classId: string, userId: string): Promise<CourseView[]> {
   const rows = await getDb()
-    .select()
+    .select(courseSelect)
     .from(classCourses)
     .where(eq(classCourses.classId, classId))
     .orderBy(asc(classCourses.archived), asc(classCourses.name), asc(classCourses.id));
@@ -164,6 +165,7 @@ export async function createCourse(
   classId: string,
   { meetings, ...input }: CreateCourseInput,
 ): Promise<ClassCourse> {
+  validateWeights({ weightUts: null, weightUas: null, weightIndividual: null, weightGroup: null }, input);
   return getDb().transaction(async (tx) => {
     const [existing] = await tx
       .select({ n: count() })
@@ -174,7 +176,7 @@ export async function createCourse(
     const [course] = await tx
       .insert(classCourses)
       .values({ ...input, classId })
-      .returning();
+      .returning(courseSelect);
     if (!course) throw new Error('gagal membuat mata kuliah');
     await replaceMeetings(tx, course.id, meetings);
     return course;
@@ -194,7 +196,7 @@ export async function updateCourse(
       .update(classCourses)
       .set({ ...set, updatedAt: sql`now()` })
       .where(eq(classCourses.id, course.id))
-      .returning();
+      .returning(courseSelect);
     if (row && row.name !== course.name) {
       const ofCourse = eq(assignments.courseId, course.id);
       await tx.update(assignments).set({ course: row.name }).where(ofCourse);
@@ -228,7 +230,7 @@ export async function updateCourseSettings(
     .update(classCourses)
     .set({ ...set, updatedAt: sql`now()` })
     .where(eq(classCourses.id, course.id))
-    .returning();
+    .returning(courseSelect);
   return row ?? course;
 }
 
@@ -241,7 +243,7 @@ export async function setSyllabus(
     .update(classCourses)
     .set({ syllabusFileName: fileName, syllabusContent: content, syllabusUpdatedAt: new Date() })
     .where(eq(classCourses.id, course.id))
-    .returning();
+    .returning(courseSelect);
   return row ?? course;
 }
 

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, lt, ne } from 'drizzle-orm';
 import { getDb } from '../../db/client.js';
-import { sessions, users, type Session, type User } from '../../db/schema.js';
+import { sessions, users, userSelect, type Session, type User } from '../../db/schema.js';
 
 export const SESSION_COOKIE = 'cf_session';
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -54,7 +54,7 @@ export async function validateSession(
   const db = getDb();
   const id = hashToken(token);
   const [row] = await db
-    .select({ session: sessions, user: users })
+    .select({ session: sessions, user: userSelect })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
     .where(eq(sessions.id, id))

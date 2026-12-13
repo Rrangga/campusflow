@@ -229,11 +229,12 @@ function pickMention(task) {
   if (!task || !mention) return;
   const el = input();
   const label = `@${task.course}: ${task.title} `;
-  const next = el.value.slice(0, mention.start) + label + el.value.slice(mention.end);
+  const start = mention.start;
+  const next = el.value.slice(0, start) + label + el.value.slice(mention.end);
   chat.task = task;
   closeMention();
   setInput(next);
-  const caret = mention ? next.length : el.value.indexOf(label) + label.length;
+  const caret = start + label.length;
   el.setSelectionRange(caret, caret);
   el.focus();
 }

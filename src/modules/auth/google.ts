@@ -10,6 +10,7 @@ import {
   sessions,
   userIdentities,
   users,
+  userSelect,
   type User,
 } from '../../db/schema.js';
 import { notFound } from '../../lib/errors.js';
@@ -117,7 +118,7 @@ async function findOrCreate(env: Env, profile: GoogleProfile): Promise<GoogleLog
   return getDb().transaction(async (tx) => {
     const now = new Date();
     const [linked] = await tx
-      .select({ user: users })
+      .select({ user: userSelect })
       .from(userIdentities)
       .innerJoin(users, eq(users.id, userIdentities.userId))
       .where(and(eq(userIdentities.provider, 'google'), eq(userIdentities.providerUserId, profile.sub)))
@@ -126,7 +127,7 @@ async function findOrCreate(env: Env, profile: GoogleProfile): Promise<GoogleLog
 
     const identity = { provider: 'google' as const, providerUserId: profile.sub, email: profile.email };
     const [existing] = await tx
-      .select()
+      .select(userSelect)
       .from(users)
       .where(eq(users.email, profile.email))
       .limit(1)

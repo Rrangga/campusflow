@@ -445,6 +445,9 @@ export async function submitLeaveRequest(
       set: {
         status: input.status,
         reason: input.reason,
+        proofFileName: null,
+        proofMime: null,
+        proofContent: null,
         requestStatus: 'pending',
         verifiedBy: null,
         updatedAt: new Date(),
@@ -462,6 +465,20 @@ export async function attachLeaveProof(
   proof: { fileName: string; mime: string; content: Buffer },
 ): Promise<StudentAttendanceItem> {
   const id = requireUuid(rawId, RECORD_NOT_FOUND);
+  const [existing] = await getDb()
+    .select({ id: studentAttendance.id, requestStatus: studentAttendance.requestStatus })
+    .from(studentAttendance)
+    .where(
+      and(
+        eq(studentAttendance.id, id),
+        eq(studentAttendance.courseId, courseId),
+        eq(studentAttendance.userId, userId),
+      ),
+    )
+    .limit(1);
+  if (!existing) throw notFound(RECORD_NOT_FOUND);
+  if (existing.requestStatus !== 'pending')
+    throw new AppError(409, 'LEAVE_LOCKED', 'Pengajuan ini sudah diverifikasi PJ. Ajukan ulang bila perlu.');
   const [row] = await getDb()
     .update(studentAttendance)
     .set({
@@ -470,13 +487,7 @@ export async function attachLeaveProof(
       proofContent: proof.content,
       updatedAt: new Date(),
     })
-    .where(
-      and(
-        eq(studentAttendance.id, id),
-        eq(studentAttendance.courseId, courseId),
-        eq(studentAttendance.userId, userId),
-      ),
-    )
+    .where(eq(studentAttendance.id, existing.id))
     .returning();
   if (!row) throw notFound(RECORD_NOT_FOUND);
   return toRecordView(row);

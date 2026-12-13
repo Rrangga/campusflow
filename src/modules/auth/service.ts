@@ -1,6 +1,6 @@
 import { eq, or } from 'drizzle-orm';
 import { getDb } from '../../db/client.js';
-import { users, type User } from '../../db/schema.js';
+import { users, userSelect, type User } from '../../db/schema.js';
 import { AppError, conflict } from '../../lib/errors.js';
 import { dummyVerify, hashPassword, verifyPassword } from './password.js';
 import type { LoginInput, RegisterInput } from './schemas.js';
@@ -53,7 +53,7 @@ export async function registerUser(
 export async function findUserByIdentifier(identifier: string): Promise<User | undefined> {
   const id = identifier.trim();
   const cond = id.includes('@') ? eq(users.email, id.toLowerCase()) : eq(users.nim, id);
-  const [user] = await getDb().select().from(users).where(cond).limit(1);
+  const [user] = await getDb().select(userSelect).from(users).where(cond).limit(1);
   return user;
 }
 

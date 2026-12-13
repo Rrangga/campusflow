@@ -124,14 +124,17 @@ describe('Sprint Kelas v2 (REV-01..07)', () => {
       ),
     ).toBe('Hubungi [telepon]');
 
-    // Avatar profil: tolak bukan gambar (415), terima PNG (200), bisa dibaca, bisa dihapus.
+    // Avatar profil: tolak bukan gambar (415), terima PNG (200), teman sekelas & pemilik bisa baca, orang luar -> 404.
+    const outsider = await createUser(app);
     expect((await putBin(member, '/api/me/avatar', 'bukan.png', Buffer.from('halo'))).status).toBe(415);
     const upAv = await putBin(member, '/api/me/avatar', 'foto.png', PNG_1X1);
     expect(upAv.status).toBe(200);
     expect(upAv.body.user.avatarUrl).toMatch(/^\/api\/users\/.+\/avatar\?v=/);
+    expect((await member.agent.get(`/api/users/${member.user.id}/avatar`)).status).toBe(200);
     const getAv = await cls.kosma.agent.get(`/api/users/${member.user.id}/avatar`);
     expect(getAv.status).toBe(200);
     expect(getAv.headers['content-type']).toBe('image/png');
+    expect((await outsider.agent.get(`/api/users/${member.user.id}/avatar`)).status).toBe(404);
     expect((await member.agent.delete('/api/me/avatar')).status).toBe(204);
     expect((await cls.kosma.agent.get(`/api/users/${member.user.id}/avatar`)).status).toBe(404);
 
@@ -154,6 +157,19 @@ describe('Sprint Kelas v2 (REV-01..07)', () => {
       .send({ userIds: [pj.user.id] });
 
     const base = `/api/classes/${cls.id}/courses/${course.id}`;
+
+    // Validasi createCourse dengan bobot tidak 100% ditolak (400).
+    expect(
+      (
+        await cls.kosma.agent.post(`/api/classes/${cls.id}/courses`).send({
+          name: 'Bobot Salah',
+          weightUts: 50,
+          weightUas: 20,
+          weightIndividual: 10,
+          weightGroup: 10,
+        })
+      ).status,
+    ).toBe(400);
 
     // Validasi checkpoint > totalMeetings ditolak (400).
     expect(
@@ -261,6 +277,8 @@ describe('Sprint Kelas v2 (REV-01..07)', () => {
     const ver = await pj.agent.patch(`${base}/${recId}/verify`).send({ decision: 'approved' });
     expect(ver.status).toBe(200);
     expect(ver.body.record.requestStatus).toBe('approved');
+    // Setelah diverifikasi, mahasiswa tidak boleh menimpa surat bukti secara diam-diam (409).
+    expect((await putBin(student, `${base}/${recId}/proof`, 'baru.pdf', FAKE_PDF)).status).toBe(409);
 
     // Cek rekap & sisa kuota absen (default maxAbsences = 3; 1 sakit -> sisa 2).
     const stuSum = await student.agent.get(`${base}?meetingNumber=2`);

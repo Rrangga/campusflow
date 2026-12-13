@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { getTableColumns, sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
@@ -660,7 +660,10 @@ export const courseCalendarOverrides = pgTable(
   (t) => [
     uniqueIndex('course_calendar_overrides_course_date_unique').on(t.courseId, t.date),
     index('course_calendar_overrides_course_idx').on(t.courseId, t.date),
-    check('course_calendar_overrides_meeting_range', sql`${t.meetingNumber} is null or ${t.meetingNumber} between 1 and 32`),
+    check(
+      'course_calendar_overrides_meeting_range',
+      sql`${t.meetingNumber} is null or ${t.meetingNumber} between 1 and 32`,
+    ),
   ],
 );
 
@@ -825,3 +828,25 @@ export type CourseMaterial = typeof courseMaterials.$inferSelect;
 export type CourseExam = typeof courseExams.$inferSelect;
 export type StudentAttendance = typeof studentAttendance.$inferSelect;
 export type CourseCalendarOverride = typeof courseCalendarOverrides.$inferSelect;
+
+function omitColumn<T extends Record<string, unknown>, K extends keyof T>(obj: T, key: K): Omit<T, K> {
+  const copy = { ...obj };
+  delete copy[key];
+  return copy;
+}
+
+/** Proyeksi kolom tanpa `bytea` agar query rutin (auth, daftar, kalender) tidak membaca TOAST. */
+export const userSelect = {
+  ...omitColumn(getTableColumns(users), 'avatarContent'),
+  avatarContent: sql<Buffer | null>`null`,
+};
+
+export const classSelect = {
+  ...omitColumn(getTableColumns(classes), 'logoContent'),
+  logoContent: sql<Buffer | null>`null`,
+};
+
+export const courseSelect = {
+  ...omitColumn(getTableColumns(classCourses), 'syllabusContent'),
+  syllabusContent: sql<Buffer | null>`null`,
+};

@@ -10,7 +10,7 @@ import { fieldValue } from '../../forms.js';
 import { confirmDialog } from '../../ui/confirm.js';
 import { icon } from '../../ui/icon.js';
 import { field, openSheet, segField } from '../../ui/sheet.js';
-import { esc, formatDateTime, toast } from '../../utils.js';
+import { dateKey, esc, formatDateTime, shortDateKey, timeKey, toast, zonedToIso } from '../../utils.js';
 
 const enc = encodeURIComponent;
 const EXAM_LABEL = { uts: 'UTS', uas: 'UAS', quiz: 'Quiz' };
@@ -92,6 +92,9 @@ ${field({ name: 'url', text: 'Tautan (https://)', max: 500, placeholder: 'https:
 
 /** Form ubah jadwal satu tanggal di kalender (Libur, UTS, UAS, Quiz, atau Pengganti) oleh PJ. */
 export function openCalendarOverrideForm(basePath, init, done) {
+  const delBtn = init?.overrideId
+    ? `<div class="doc-panel"><button type="button" class="btn ghost sm" data-ov-clear="${esc(init.overrideId)}">${icon('trash-2', 'i-sm')}Kembalikan ke jadwal normal</button></div>`
+    : '';
   openSheet({
     title: 'Ubah jadwal di kalender',
     submit: 'Simpan',
@@ -109,7 +112,20 @@ ${segField({
   ],
 })}
 ${field({ name: 'meetingNumber', text: 'Pertemuan ke- (opsional)', value: init?.meetingNumber ? String(init.meetingNumber) : '', type: 'number', opt: true, attrs: 'min="1" max="32"' })}
-${field({ name: 'note', text: 'Catatan (mis. Libur tanggal merah / Ruang UAS)', value: init?.note ?? '', max: 200, opt: true })}`,
+${field({ name: 'note', text: 'Catatan (mis. Libur tanggal merah / Ruang UAS)', value: init?.note ?? '', max: 200, opt: true })}${delBtn}`,
+    setup(form) {
+      form.querySelector('[data-ov-clear]')?.addEventListener('click', async (ev) => {
+        const id = ev.currentTarget.dataset.ovClear;
+        try {
+          await remove(`${basePath}/calendar-overrides/${enc(id)}`);
+          toast('Jadwal dikembalikan normal.');
+          form.closest('.modal')?.querySelector('[data-close-modal]')?.click();
+          done();
+        } catch (err) {
+          toast(err.message, 5000);
+        }
+      });
+    },
     async onSubmit(form) {
       const m = fieldValue(form, 'meetingNumber');
       await put(`${basePath}/calendar-overrides`, {
@@ -124,9 +140,10 @@ ${field({ name: 'note', text: 'Catatan (mis. Libur tanggal merah / Ruang UAS)', 
   });
 }
 
-/** Form tambah/ubah pengumuman evaluasi (UTS, UAS, Quiz). */
-export function openExamForm(basePath, exam, done) {
-  const localVal = exam?.examAt ? new Date(exam.examAt).toISOString().slice(0, 16) : '';
+/** Form tambah/ubah pengumuman evaluasi (UTS, UAS, Quiz) dengan konversi zona waktu lokal user. */
+export function openExamForm(basePath, exam, tz, done) {
+  const zone = tz || 'Asia/Jakarta';
+  const localVal = exam?.examAt ? `${dateKey(exam.examAt, zone)}T${timeKey(exam.examAt, zone)}` : '';
   openSheet({
     title: exam ? 'Ubah info evaluasi' : 'Tambah info UTS / UAS / Quiz',
     submit: 'Simpan',
@@ -147,11 +164,12 @@ ${field({ name: 'notes', text: 'Teknis & kisi-kisi', value: exam?.notes ?? '', m
     async onSubmit(form) {
       const at = fieldValue(form, 'examAt');
       const m = fieldValue(form, 'meetingNumber');
+      const [dPart, tPart] = at ? at.split('T') : ['', ''];
       const body = {
         kind: form.querySelector('[name=kind]:checked').value,
         title: fieldValue(form, 'title'),
         meetingNumber: m ? Number(m) : null,
-        examAt: at ? new Date(at).toISOString() : null,
+        examAt: dPart && tPart ? zonedToIso(dPart, tPart, zone) : null,
         location: fieldValue(form, 'location') || null,
         notes: fieldValue(form, 'notes') || null,
       };
@@ -343,13 +361,13 @@ export function mountCourseAcademics(container, { basePath, cls, course, tz, onC
       cls.currentMeeting >= cls.totalMeetings
         ? 'Semua pertemuan semester ini sudah selesai (checkpoint mencapai total pertemuan).'
         : predictedLastDate
-          ? `Prediksi pertemuan terakhir (P${cls.totalMeetings}): ${predictedLastDate}`
+          ? `Prediksi pertemuan terakhir (P${cls.totalMeetings}): ${shortDateKey(predictedLastDate)}`
           : 'Jadwal mingguan belum diatur, sehingga pertemuan terakhir belum bisa diprediksi.';
     const list = calOverrides.length
       ? `<div class="stack-xs">${calOverrides
           .map(
             (o) =>
-              `<div class="doc-item row wrap small"><b>${esc(o.date)}</b><span class="pill ${OV_TONE[o.kind]}">${OV_LABEL[o.kind]}</span>${o.meetingNumber ? `<span class="text-2">P${o.meetingNumber}</span>` : ''}${o.note ? `<span class="grow text-2">${esc(o.note)}</span>` : '<span class="grow"></span>'}${can ? `<button type="button" class="icon-btn" data-ov-del="${esc(o.id)}" aria-label="Hapus perubahan">${icon('trash-2', 'i-sm')}</button>` : ''}</div>`,
+              `<div class="doc-item row wrap small"><b>${esc(shortDateKey(o.date))}</b><span class="pill ${OV_TONE[o.kind]}">${OV_LABEL[o.kind]}</span>${o.meetingNumber ? `<span class="text-2">P${o.meetingNumber}</span>` : ''}${o.note ? `<span class="grow text-2">${esc(o.note)}</span>` : '<span class="grow"></span>'}${can ? `<button type="button" class="icon-btn" data-ov-del="${esc(o.id)}" aria-label="Hapus perubahan">${icon('trash-2', 'i-sm')}</button>` : ''}</div>`,
           )
           .join('')}</div>`
       : '<p class="small text-2">Belum ada tanggal libur atau penyesuaian jadwal.</p>';
@@ -428,11 +446,11 @@ export function mountCourseAcademics(container, { basePath, cls, course, tz, onC
       }
       return;
     }
-    if (on('exam-add')) return openExamForm(basePath, null, load);
+    if (on('exam-add')) return openExamForm(basePath, null, tz, load);
     const ee = on('exam-edit');
     if (ee) {
       const ex = exams.find((x) => x.id === ee.dataset.examEdit);
-      if (ex) openExamForm(basePath, ex, load);
+      if (ex) openExamForm(basePath, ex, tz, load);
       return;
     }
     const ed = on('exam-del');

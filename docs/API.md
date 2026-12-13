@@ -189,3 +189,19 @@ Percakapan milik orang lain → 404. Mode tanpa penyedia → 503 `AI_DISABLED`; 
 | PUT / DELETE | `/api/tasks/:id/guide` | Simpan (`{ body, status, fromAi }`; tugas mandiri selalu `published`) / hapus panduan tugas mandiri |
 | GET / POST / PUT / DELETE | `/api/classes/:id/courses/:courseId/posts/:postId/guide[/generate]` | Sama seperti tugas mandiri, dikelola PJ/kosma (`draft` terlihat PJ/kosma; anggota hanya melihat `published`) |
 
+## Sprint Kelas v2 & Kalender Cerdas (`requireAuth`; ADR-036, migrasi `0006` & `0007`)
+| Metode | Path | Keterangan |
+|---|---|---|
+| PUT / DELETE | `/api/me/avatar` | Unggah (`application/octet-stream`, JPEG/PNG/WebP maks 2 MB, rate-limited) / hapus foto profil. `PATCH /api/me` menerima `whatsapp` (dinormalisasi ke `62...`) |
+| GET | `/api/users/:id/avatar` | Ambil foto profil. Hanya untuk pemilik sendiri atau teman sekelas aktif; lainnya → 404 |
+| GET / PUT / DELETE | `/api/classes/:id/logo` | Ambil (anggota) / unggah (kosma & wakosma, maks 2 MB) / hapus logo kelas |
+| PATCH | `/api/classes/:id/members/:userId` | `action`: `approve` (kosma/wakosma), `make_kosma`, `make_wakosma`, `remove_wakosma` (khusus kosma). Daftar anggota menyertakan `avatarUrl`, `whatsapp`, `pjCourses` |
+| PATCH | `/api/classes/:id/courses/:courseId/settings` | PJ/kosma/wakosma: `mode` (`offline`/`online`), `meetUrl` (`https://`), `maxAbsences`, `weightUts`/`weightUas`/`weightIndividual`/`weightGroup` (total wajib 100%) |
+| GET / PUT / DELETE | `/api/classes/:id/courses/:courseId/syllabus` | Unduh (anggota) / unggah PDF maks 10 MB / hapus (PJ/kosma/wakosma) |
+| GET / POST / DELETE | `/api/classes/:id/courses/:courseId/materials[/:materialId \| /file]` | Arsip materi per pertemuan 1..N (tautan https atau berkas maks 5 MB) |
+| GET / POST / PATCH / DELETE | `/api/classes/:id/courses/:courseId/exams[/:examId]` | Pengumuman `uts`/`uas`/`quiz` (jadwal opsional + `meetingNumber`, otomatis tampil di kalender) |
+| GET / PUT | `/api/classes/:id/courses/:courseId/student-attendance` | Rekap presensi + sisa kuota absen (anggota hanya melihat miliknya; PJ/kosma/wakosma melihat seluruh roster & mencatat status `hadir`/`izin`/`sakit`/`alpha`) |
+| POST / PUT / GET / PATCH | `/api/classes/:id/courses/:courseId/student-attendance/leave` & `/:recordId/{proof,verify}` | Mahasiswa ajukan `izin`/`sakit` + unggah bukti surat PDF/gambar (selama `pending`); PJ/kosma/wakosma setujui/tolak & unduh bukti |
+| GET / PUT / DELETE | `/api/classes/:id/courses/:courseId/calendar-overrides[/:overrideId]` | Perubahan kalender per tanggal (`holiday`, `uts`, `uas`, `quiz`, `reschedule`) & `predictedLastDate`. `GET /api/calendar` otomatis memprediksi akhir pertemuan sesuai checkpoint & menggeser saat `holiday` |
+
+

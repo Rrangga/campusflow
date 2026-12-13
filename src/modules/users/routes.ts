@@ -1,13 +1,14 @@
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, inArray, ne } from 'drizzle-orm';
 import express, { Router } from 'express';
 import { z } from 'zod';
 import { getDb } from '../../db/client.js';
-import { userIdentities, users, type User } from '../../db/schema.js';
+import { classMembers, userIdentities, users, userSelect, type User } from '../../db/schema.js';
 import { AppError, conflict, notFound, validationError } from '../../lib/errors.js';
 import { detectImageMime, MB, normalizeWhatsapp, rawBodyBuffer } from '../../lib/files.js';
 import { requireUuid } from '../../lib/ids.js';
 import { parseOrThrow } from '../../lib/validate.js';
 import { currentUser, requireAuth } from '../../middleware/auth.js';
+import type { RateLimiters } from '../../middleware/rate-limit.js';
 import { clearSessionCookie } from '../auth/cookies.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import {
@@ -82,8 +83,29 @@ const deleteByEmailSchema = z.object({
 });
 
 async function updateUser(id: string, patch: Partial<User>): Promise<User> {
-  const [u] = await getDb().update(users).set(patch).where(eq(users.id, id)).returning();
+  const [u] = await getDb().update(users).set(patch).where(eq(users.id, id)).returning(userSelect);
   return u as User;
+}
+
+/** Apakah viewerId boleh melihat avatar targetId (dirinya sendiri atau teman sekelas aktif). */
+async function canViewAvatar(viewerId: string, targetId: string): Promise<boolean> {
+  if (viewerId === targetId) return true;
+  const myClasses = getDb()
+    .select({ classId: classMembers.classId })
+    .from(classMembers)
+    .where(and(eq(classMembers.userId, viewerId), eq(classMembers.status, 'active')));
+  const [shared] = await getDb()
+    .select({ classId: classMembers.classId })
+    .from(classMembers)
+    .where(
+      and(
+        eq(classMembers.userId, targetId),
+        eq(classMembers.status, 'active'),
+        inArray(classMembers.classId, myClasses),
+      ),
+    )
+    .limit(1);
+  return Boolean(shared);
 }
 
 const definedOnly = (input: Partial<User>): Partial<User> =>
@@ -108,9 +130,10 @@ async function updateProfile(user: User, input: Partial<User>): Promise<User> {
   }
 }
 
-export function usersRouter(): Router {
+export function usersRouter(limits?: RateLimiters): Router {
   const router = Router();
   const avatarRaw = express.raw({ type: 'application/octet-stream', limit: 2 * MB });
+  const uploadLimit = limits ? [limits.attachUpload] : [];
   router.use(['/me', '/users/:id/avatar'], requireAuth);
 
   router.patch('/me', async (req, res) => {
@@ -122,7 +145,7 @@ export function usersRouter(): Router {
     res.json({ user: toPublicUser(await updateProfile(currentUser(req), patch)) });
   });
 
-  router.put('/me/avatar', avatarRaw, async (req, res) => {
+  router.put('/me/avatar', ...uploadLimit, avatarRaw, async (req, res) => {
     const buf = rawBodyBuffer(req, 2);
     const mime = detectImageMime(buf);
     if (!mime)
@@ -146,6 +169,7 @@ export function usersRouter(): Router {
 
   router.get('/users/:id/avatar', async (req, res) => {
     const id = requireUuid(req.params.id, 'Foto profil tidak ditemukan.');
+    if (!(await canViewAvatar(currentUser(req).id, id))) throw notFound('Foto profil tidak ditemukan.');
     const [row] = await getDb()
       .select({ mime: users.avatarMime, content: users.avatarContent })
       .from(users)

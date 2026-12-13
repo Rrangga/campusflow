@@ -7,6 +7,7 @@ import {
   classCourses,
   classes,
   classMembers,
+  classSelect,
   coursePjs,
   users,
   type Class,
@@ -159,7 +160,7 @@ export async function createClass(user: User, input: CreateClassInput, limits: L
       const [row] = await tx
         .insert(classes)
         .values({ ...input, joinCode, createdBy: user.id })
-        .returning();
+        .returning(classSelect);
       if (!row) throw new Error('gagal membuat kelas');
       await tx.insert(classMembers).values({ classId: row.id, userId: user.id, role: 'kosma' });
       return row;
@@ -206,7 +207,7 @@ export async function updateClass(cls: Class, patch: UpdateClassInput): Promise<
       'Checkpoint pertemuan melebihi total pertemuan.',
     );
   }
-  const [row] = await getDb().update(classes).set(set).where(eq(classes.id, cls.id)).returning();
+  const [row] = await getDb().update(classes).set(set).where(eq(classes.id, cls.id)).returning(classSelect);
   return row ?? cls;
 }
 
@@ -215,7 +216,7 @@ export async function setClassLogo(cls: Class, mime: string, content: Buffer): P
     .update(classes)
     .set({ logoMime: mime, logoContent: content, logoUpdatedAt: new Date() })
     .where(eq(classes.id, cls.id))
-    .returning();
+    .returning(classSelect);
   return row ?? cls;
 }
 
@@ -238,7 +239,11 @@ export async function getClassLogo(classId: string): Promise<{ mime: string; con
 /** Kode baru; kode dan tautan lama langsung mati. */
 export async function regenerateCode(cls: Class): Promise<Class> {
   return withFreshCode(async (joinCode) => {
-    const [row] = await getDb().update(classes).set({ joinCode }).where(eq(classes.id, cls.id)).returning();
+    const [row] = await getDb()
+      .update(classes)
+      .set({ joinCode })
+      .where(eq(classes.id, cls.id))
+      .returning(classSelect);
     return row ?? cls;
   });
 }
@@ -258,7 +263,9 @@ export async function deleteClass(cls: Class, confirmName: string): Promise<void
 /** Kelas dari kode, atau 404. Kode yang mustahil tidak sampai ke DB. */
 export async function classByCode(rawCode: unknown, db: DbLike = getDb()): Promise<Class> {
   const code = normalizeCode(rawCode);
-  const [cls] = code ? await db.select().from(classes).where(eq(classes.joinCode, code)).limit(1) : [];
+  const [cls] = code
+    ? await db.select(classSelect).from(classes).where(eq(classes.joinCode, code)).limit(1)
+    : [];
   if (!cls) throw notFound(CODE_NOT_FOUND);
   return cls;
 }
@@ -299,7 +306,11 @@ export async function joinClass(
     if (existing) return { status: existing.status, notes: [] };
     assertNim(user);
     // Kunci kelas: batas anggota dan status pendaftaran dibaca dari baris terbaru.
-    const [locked] = await tx.select().from(classes).where(eq(classes.id, cls.id)).for('update');
+    const [locked] = await tx
+      .select({ joinOpen: classes.joinOpen, joinMode: classes.joinMode, joinCode: classes.joinCode })
+      .from(classes)
+      .where(eq(classes.id, cls.id))
+      .for('update');
     if (!locked) throw notFound(CODE_NOT_FOUND);
     if (!locked.joinOpen || locked.joinCode !== cls.joinCode)
       throw new AppError(409, 'CLASS_CLOSED', 'Pendaftaran kelas ini sedang ditutup oleh kosma.');
@@ -313,24 +324,26 @@ export async function joinClass(
     const joinedAt = new Date();
     await tx.insert(classMembers).values({ classId: cls.id, userId: user.id, status, joinedAt });
     if (status === 'active') return { status, notes: [] };
-    const [kosma] = await tx
+    const admins = await tx
       .select({ id: classMembers.userId })
       .from(classMembers)
-      .where(and(eq(classMembers.classId, cls.id), eq(classMembers.role, 'kosma')));
+      .where(
+        and(
+          eq(classMembers.classId, cls.id),
+          eq(classMembers.status, 'active'),
+          inArray(classMembers.role, ['kosma', 'wakosma']),
+        ),
+      );
     const notes = await insertNotifications(
       tx,
-      kosma
-        ? [
-            {
-              userId: kosma.id,
-              kind: 'class_join_request' as const,
-              dedupeKey: `class_join:${cls.id}:${user.id}:${joinedAt.getTime()}`,
-              title: `${user.name} ingin bergabung ke ${cls.name}`,
-              body: 'Buka tab Anggota untuk menyetujui atau menolak.',
-              url: `/#kelas-detail?id=${cls.id}&tab=anggota`,
-            },
-          ]
-        : [],
+      admins.map((a) => ({
+        userId: a.id,
+        kind: 'class_join_request' as const,
+        dedupeKey: `class_join:${cls.id.slice(0, 8)}:${user.id}:${a.id.slice(0, 8)}:${joinedAt.getTime()}`,
+        title: `${user.name} ingin bergabung ke ${cls.name}`,
+        body: 'Buka tab Anggota untuk menyetujui atau menolak.',
+        url: `/#kelas-detail?id=${cls.id}&tab=anggota`,
+      })),
     );
     return { status, notes };
   });

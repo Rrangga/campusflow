@@ -442,3 +442,10 @@ Titik awal: `npm test` 215/215 lulus, CSS 37.259 B.
 - Panel akademik di halaman Mata kuliah (`public/js/pages/classes/academics.js`): Silabus PDF + bobot 100%, info UTS/UAS/Quiz, arsip materi per pertemuan 1..N, rekap presensi + pengajuan izin/sakit dengan bukti surat & verifikasi PJ.
 - Logo kelas di kartu & header kelas; `scripts/gen-icons.mjs` dan `public/index.html` disiapkan memakai `logo-buatan.jpeg` (fallback `icon.svg` sampai file `logo-buatan.jpeg` ditaruh di VPS).
 - `sw.js` diperbarui ke `2026.12.13-v2`; total CSS 44,1 KB (≤ 48 KB); `tests/sprint-kelas-v2.test.ts` ditambahkan.
+
+## 13 Des 2026 — Audit kode, perbaikan keamanan/performa/bug, Kalender Cerdas, dan Logo Aplikasi
+- Kalender cerdas (`0007_calendar_overrides`): prediksi pertemuan terakhir berhenti sesuai checkpoint & akhir semester; override PJ (`holiday`, `uts`, `uas`, `quiz`, `reschedule`) menggeser pertemuan saat libur dan menampilkan evaluasi di kalender.
+- **Audit keamanan (IDOR):** `GET /api/users/:id/avatar` dibatasi hanya untuk pemilik sendiri atau teman sekelas aktif (lainnya 404); `PUT /api/me/avatar` dilindungi rate limiter `attachUpload`.
+- **Audit performa (TOAST/bytea):** proyeksi kolom `userSelect`, `classSelect`, `courseSelect` menghilangkan pembacaan `avatar_content`, `logo_content`, dan `syllabus_content` pada query rutin (auth/session, daftar kelas/matkul, kalender).
+- **Audit logika & UI:** `createCourse` ikut memvalidasi bobot 100%; notifikasi permintaan gabung dikirim ke `kosma` dan `wakosma`; `submitLeaveRequest` mereset bukti surat lama dan `attachLeaveProof` menolak ubah setelah diverifikasi (409); perbaikan bug timezone UTC di `openExamForm`, tombol hapus override langsung dari Kalender, perbaikan posisi caret `@` di `chat.js`, serta pembaruan `/privasi`, `API.md`, dan `HANDOFF.md`.
+- Logo kustom `logo-buatan.jpeg` di-generate ke seluruh aset ikon (`npm run icons`) dan dipasang sebagai favicon & logo navbar/login.

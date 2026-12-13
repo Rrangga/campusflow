@@ -48,8 +48,8 @@ const pagesFor = (env: Env): LegalPage[] => [
         'Data yang kami simpan',
         [
           'Akun: nama, email, dan NIM (opsional, hanya diperlukan untuk membuat atau bergabung ke kelas). Password disimpan dalam bentuk hash, bukan teks asli.',
-          'Profil opsional: universitas, fakultas, program studi, semester, dan kelas.',
-          'Isi yang kamu buat: tugas, jadwal, agenda, info kelas, laporan kehadiran dosen, dokumen tugas yang kamu lampirkan, panduan pengerjaan, dan jawaban formulir yang kamu setujui.',
+          'Profil opsional: universitas, fakultas, program studi, semester, kelas, foto profil, dan nomor WhatsApp.',
+          'Isi yang kamu buat: tugas, jadwal, agenda, info kelas, laporan kehadiran dosen, pengajuan izin/sakit beserta surat buktinya, dokumen tugas yang kamu lampirkan, materi/silabus, panduan pengerjaan, dan jawaban formulir yang kamu setujui.',
           'Percakapan dengan Asisten AI, sampai kamu menghapusnya.',
           'Data teknis seperlunya: sesi login, jenis browser, dan alamat langganan notifikasi perangkatmu.',
         ],
@@ -66,7 +66,8 @@ const pagesFor = (env: Env): LegalPage[] => [
         'Siapa yang bisa melihat',
         [
           'Tugas, jadwal, dan agenda pribadi hanya terlihat olehmu.',
-          'Di dalam kelas, sesama anggota melihat namamu. NIM hanya terlihat oleh kosma kelas itu.',
+          'Di dalam kelas, sesama anggota melihat namamu, foto profil, dan nomor WhatsApp (bila kamu mengisinya untuk koordinasi). NIM hanya terlihat oleh kosma dan wakosma kelas itu.',
+          'Surat izin/sakit yang kamu unggah hanya terlihat olehmu dan PJ, kosma, atau wakosma mata kuliah terkait.',
           'PJ mata kuliah hanya melihat jumlah tugas yang selesai, bukan status per nama.',
           'Data tidak dijual dan tidak dipakai untuk iklan.',
         ],
