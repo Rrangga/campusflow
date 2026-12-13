@@ -4,6 +4,7 @@ import { getDb } from '../src/db/client.js';
 import { notifications, pushSubscriptions, sessions, tasks } from '../src/db/schema.js';
 import {
   notificationsOf,
+  reminder24hTitle,
   runCleanup,
   runDailyDigest,
   runReminderJob,
@@ -135,6 +136,27 @@ describe('runReminderJob()', () => {
       'Deadline besok: Tepat 24': 'reminder_24h',
       '3 jam lagi: Tepat 3': 'reminder_3h',
     });
+  });
+
+  it('judul H-1 membedakan jatuh tempo hari ini vs besok (zona waktu user)', async () => {
+    const { user } = await createUser(app);
+    await addTask(user.id, 'Malam ini', at(11)); // 23:00 WIB, hari yang sama
+    await addTask(user.id, 'Besok pagi', at(20)); // 08:00 WIB, esok hari
+    await runReminderJob(NOW);
+    const titles = (await notificationsOf(user.id)).map((n) => n.title).sort();
+    expect(titles).toEqual(['Deadline besok: Besok pagi', 'Deadline hari ini: Malam ini']);
+  });
+
+  it('reminder24hTitle memakai tanggal lokal, bukan tanggal UTC', () => {
+    // 20:00 WIB = 13:00 UTC; 23:30 WIB = 16:30 UTC; 00:30 WIB esok = 17:30 UTC (hari UTC sama)
+    const now = new Date('2026-12-09T13:00:00Z');
+    expect(reminder24hTitle('X', new Date('2026-12-09T16:30:00Z'), now, 'Asia/Jakarta')).toBe(
+      'Deadline hari ini: X',
+    );
+    expect(reminder24hTitle('X', new Date('2026-12-09T17:30:00Z'), now, 'Asia/Jakarta')).toBe(
+      'Deadline besok: X',
+    );
+    expect(reminder24hTitle('X', new Date('2026-12-09T17:30:00Z'), now, 'UTC')).toBe('Deadline hari ini: X');
   });
 
   it('toggle notify_3h=false / notify_24h=false dihormati per user', async () => {

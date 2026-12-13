@@ -10,7 +10,7 @@ Semua task yang diminta sudah selesai (KLS-00 sampai KLS-19) dan berjalan di htt
 
 | Hal | Keadaan |
 |---|---|
-| Branch | `kelas`, berisi juga semua commit `redesign`. Belum di-merge ke `main` |
+| Branch | `kelas` sudah di-merge ke `main` secara lokal (13 Des 2026) |
 | Remote git | Tidak ada. Kode hanya tersimpan di VPS ini |
 | Produksi | Menjalankan kode `kelas`; `/healthz` ok |
 | Migrasi terakhir | `0004_ai_app_usage` |
@@ -31,14 +31,14 @@ Variabel berikut belum ada di `.env` produksi. Langkah mendapatkannya ada di [SE
 | Lupa password | `SMTP_*` | User terkunci hanya bisa ditolong lewat SQL ([DEPLOYMENT.md](DEPLOYMENT.md), "Darurat") |
 | Kontak di halaman privasi | `SUPPORT_EMAIL` | Tidak ada alamat kontak |
 
-Keputusan yang juga milik pemilik: merge `kelas` ke `main`, dan membuat remote git privat.
+Keputusan yang masih milik pemilik: membuat remote git privat.
 
 ## Langkah berikutnya, berurutan
 
-1. **Pasang cadangan otomatis.** Belum ada cron, dan semua cadangan berada di VPS yang sama. Baris cron tersedia di DEPLOYMENT.md §5. Salinan di luar VPS butuh tujuan dari pemilik.
+1. ~~Cadangan otomatis~~ **Selesai**: `scripts/backup-auto.sh` jalan lewat cron 02:00 dan 14:00 (DB + `.env` + kode), simpan 7 hari, log di `backups/backup.log`. Yang tersisa: salinan di luar VPS, butuh tujuan dari pemilik.
 2. **Setelah kredensial diisi:** jalankan `docker compose up -d app`, cek `/api/meta`, lalu ikuti uji manual di SETUP_EKSTERNAL.md §5.
 3. **Setelah kunci AI ada:** jalankan `npm run ai:eval -- --mode fast` dan `--mode deep`, lalu baca `docs/ai-eval-last.md`. Perintah ini memakai saldo. Mutu jawaban AI belum pernah dinilai.
-4. **Perbaiki judul pengingat H-1.** Judulnya selalu "Deadline besok", juga untuk tugas yang jatuh tempo hari ini. Lokasinya di `src/modules/notifications/scheduler.ts`, pembuatan `title` untuk `reminder_24h`. Pakai zona waktu user.
+4. ~~Judul pengingat H-1~~ **Selesai**: "Deadline hari ini" bila tanggal jatuh tempo sama dengan hari ini di zona waktu user, selain itu "Deadline besok" (`reminder24hTitle`).
 
 Ide fitur lanjutan ada di [SPRINT_KELAS.md](SPRINT_KELAS.md) §14. Jangan dikerjakan sebelum diminta.
 

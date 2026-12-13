@@ -16,6 +16,22 @@ const SEND_CONCURRENCY = 5;
 
 type ReminderKind = 'reminder_24h' | 'reminder_3h';
 
+/** Tanggal kalender (YYYY-MM-DD) pada zona waktu tertentu. */
+function localDateKey(d: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d);
+}
+
+/** Judul H-1: "hari ini" bila jatuh tempo pada tanggal yang sama dengan sekarang (zona waktu user), selain itu "besok". */
+export function reminder24hTitle(taskTitle: string, dueAt: Date, now: Date, timeZone: string): string {
+  const sameDay = localDateKey(dueAt, timeZone) === localDateKey(now, timeZone);
+  return `${sameDay ? 'Deadline hari ini' : 'Deadline besok'}: ${taskTitle}`;
+}
+
 export function reminderDedupeKey(kind: string, taskId: string, dueAt: Date): string {
   return `${kind}:${taskId}:${Math.floor(dueAt.getTime() / 1000)}`;
 }
@@ -103,7 +119,10 @@ export async function runReminderJob(now = new Date(), logger?: Logger): Promise
 
   const values = candidates.map((t) => {
     const kind: ReminderKind = t.dueAt.getTime() > in3h.getTime() ? 'reminder_24h' : 'reminder_3h';
-    const title = kind === 'reminder_24h' ? `Deadline besok: ${t.title}` : `3 jam lagi: ${t.title}`;
+    const title =
+      kind === 'reminder_24h'
+        ? reminder24hTitle(t.title, t.dueAt, now, t.timezone)
+        : `3 jam lagi: ${t.title}`;
     return {
       userId: t.userId,
       taskId: t.id,

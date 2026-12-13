@@ -421,3 +421,8 @@ Titik awal: `npm test` 215/215 lulus, CSS 37.259 B.
 - Smoke produksi lulus (bagian peneliti dilewati). Login Google, AI, dan email belum aktif karena `.env` belum berisi kredensialnya.
 - Cadangan: `backups/campusflow-20261213-0139.sql.gz`. Image lama: `campusflow-app:pre-kelas`.
 - `smoke.sh` kini menerima header `sw.js` yang diubah Cloudflare. Cloudflare juga menyisipkan skrip analytics yang diblokir CSP; tidak mengganggu, dan bisa dimatikan di Cloudflare (Web Analytics).
+
+## 13 Des 2026 — cadangan otomatis dan judul H-1
+- `scripts/backup-auto.sh` + cron `0 2,14 * * *`: dump DB, arsip `.env`/compose/kode, retensi 7 hari. Dites sekali manual; belum menunggu jalan cron sungguhan.
+- Judul pengingat H-1 dinamis ("hari ini" vs "besok", zona waktu user). Test 332 lulus, lint dan typecheck bersih.
+- `kelas` di-merge ke `main` (lokal).
