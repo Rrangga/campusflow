@@ -266,10 +266,14 @@ export async function classByCode(rawCode: unknown, db: DbLike = getDb()): Promi
 /** Pratinjau publik: tanpa data anggota dan tanpa id. */
 export async function previewClass(rawCode: unknown, limits: Limits) {
   const cls = await classByCode(rawCode);
-  const { id: _id, ...info } = classInfo(cls);
   const members = await countMembers(getDb(), cls.id, 'active');
   return {
-    ...info,
+    name: cls.name,
+    university: cls.university,
+    faculty: cls.faculty,
+    studyProgram: cls.studyProgram,
+    term: cls.term,
+    description: cls.description,
     memberCount: members,
     joinable: cls.joinOpen && members < limits.CLASS_MAX_MEMBERS,
     joinMode: cls.joinMode,

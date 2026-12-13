@@ -32,6 +32,10 @@ export function prepareTestEnv(): void {
     'AI_DEEP_API_KEY',
     'AI_DEEP_FREE',
     'AI_FALLBACK_TO_DEEP',
+    'SMTP_HOST',
+    'SMTP_USER',
+    'SMTP_PASS',
+    'MAIL_FROM',
   ])
     process.env[key] = '';
   process.env.EMAIL_ENABLED = 'false';
