@@ -10,17 +10,17 @@ const OUT_SIZE = 512;
 
 function loadImage(file) {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve(img);
+    // Pakai FileReader (data: URL) agar kompatibel dengan CSP ketat `img-src 'self' data:` (tanpa blob:).
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Gambar tidak bisa dibaca.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () =>
+        reject(new Error('Gambar tidak bisa dibaca. Pilih file JPEG, PNG, atau WebP yang valid.'));
+      img.src = String(reader.result);
     };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('Gambar tidak bisa dibaca. Pilih file JPEG, PNG, atau WebP yang valid.'));
-    };
-    img.src = url;
+    reader.readAsDataURL(file);
   });
 }
 
