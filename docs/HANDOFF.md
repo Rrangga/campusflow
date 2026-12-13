@@ -13,7 +13,7 @@ Semua task yang diminta sudah selesai (KLS-00 sampai KLS-19) dan berjalan di htt
 | Branch | `kelas` sudah di-merge ke `main` secara lokal (13 Des 2026) |
 | Remote git | Tidak ada. Kode hanya tersimpan di VPS ini |
 | Produksi | Menjalankan kode `kelas`; `/healthz` ok |
-| Migrasi terakhir | `0004_ai_app_usage` |
+| Migrasi terakhir | `0005_task_attachments` |
 | Test | 330 lulus di 31 file, lint dan typecheck bersih (commit `cea4ffd`; sesudahnya hanya dokumen, `smoke.sh`, dan berkas compose dev) |
 | Smoke | Dev 108 cek, produksi 86 cek, lulus. Bagian panel peneliti dilewati di produksi |
 | Data produksi saat deploy | 97 user, 107 tugas, 22 jadwal; jumlahnya sama sebelum dan sesudah migrasi |
@@ -40,7 +40,7 @@ Keputusan yang masih milik pemilik: membuat remote git privat.
 3. **Setelah kunci AI ada:** jalankan `npm run ai:eval -- --mode fast` dan `--mode deep`, lalu baca `docs/ai-eval-last.md`. Perintah ini memakai saldo. Mutu jawaban AI belum pernah dinilai.
 4. ~~Judul pengingat H-1~~ **Selesai**: "Deadline hari ini" bila tanggal jatuh tempo sama dengan hari ini di zona waktu user, selain itu "Deadline besok" (`reminder24hTitle`).
 
-Rencana revisi berikutnya (lampiran dokumen tugas dan panduan pengerjaan oleh AI) ada di [REVISI.md](REVISI.md); belum ada kodenya, dan beberapa keputusannya menunggu pemilik. Ide lain ada di [SPRINT_KELAS.md](SPRINT_KELAS.md) §14. Jangan dikerjakan sebelum diminta.
+Rencana revisi lampiran dokumen tugas dan panduan pengerjaan oleh AI di [REVISI.md](REVISI.md) (REV-01 sampai REV-08, ADR-035) sudah selesai diimplementasikan. Ide lain ada di [SPRINT_KELAS.md](SPRINT_KELAS.md) §14. Jangan dikerjakan sebelum diminta.
 
 ## Belum pernah diuji
 

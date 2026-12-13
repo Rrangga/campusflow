@@ -150,6 +150,11 @@ Diuji 2026-12-12 terhadap stack dev (image produksi) dan server uji lokal. Cara 
 | TK20 | AI nonaktif (tanpa kunci) | Menu menampilkan asisten aturan lama; tidak ada error | V, UI | Lulus |  |
 | TK21 | Lupa password lewat email | Tautan terkirim (SMTP tiruan di test); tanpa admin yang bisa membuat tautan | V | Lulus (SMTP tiruan) | Email asli belum dikirim |
 | TK22 | Peneliti membuka panel | Hanya Formulir; tidak ada akses pengguna/kelas | V, A, UI | Lulus |  |
+| TR01 | Ekstraksi PDF, DOCX, teks; PDF kosong/rusak; jenis palsu | Teks terekstrak, email/telepon disamarkan; scan → `empty`, rusak → `failed`, biner palsu → 415 | V | Lulus | `tests/attachments.test.ts` |
+| TR02 | Hak akses & batas lampiran (mandiri & kelas) | PJ/kosma unggah/hapus, anggota baca/unduh (403 bila ubah), orang luar 404; batas ukuran & jumlah berlaku | V | Lulus | `tests/attachments.test.ts` |
+| TR03 | Konteks AI dokumen + panduan + injeksi + privasi | `<dokumen_tugas>` dan `<panduan_tugas>` (published saja) masuk konteks, tag palsu dibersihkan, identitas disamarkan | V | Lulus | Klien AI tiruan |
+| TR04 | Pembuatan panduan AI + kuota 2 poin + simpan/terbit | Tolak tanpa sumber (`GUIDE_NO_SOURCE`), potong 2 poin, draf vs terbit dibedakan | V | Lulus | Klien AI tiruan |
+| TR05 | UI lampiran, panduan, dan pemilih `@` di chat | Tampil rapi di 390 & 1440, terang & gelap, tanpa error konsol | UI | Akan diuji browser |  |
 
 Ringkasan otomatis: `npm test` **302/302 lulus** (30 file); lint dan typecheck bersih; `scripts/smoke.sh` lulus (108 cek) di container; axe 0 pelanggaran di 21 tampilan × 2 ukuran × 2 tema. Hanya Chromium.
 

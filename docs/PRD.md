@@ -112,7 +112,7 @@ Penugasan admin (AD02, AD03) dan pengelolaan pengguna (AD07) di `docs/SPRINT_ADM
 - **Aksesibilitas**: label pada setiap input, kontras cukup, fokus keyboard terlihat, tombol ikon punya `aria-label`.
 
 ## 5. Di luar cakupan
-Integrasi SIAKAD/LMS, login SSO kampus, WhatsApp/email reminder, aplikasi native, kolaborasi tugas kelompok, unggah berkas, komentar di posting.
+Integrasi SIAKAD/LMS, login SSO kampus, WhatsApp/email reminder, aplikasi native, kolaborasi tugas kelompok, komentar di posting, OCR/gambar pada lampiran dokumen. (Lampiran dokumen tugas PDF/DOCX/teks dan panduan pengerjaan AI ditambahkan di Revisi Desember 2026 / ADR-035.)
 
 ## 6. Catatan untuk laporan UAS (bukan pekerjaan kode)
 Proposal Bab 1.3 menyebut "tidak membahas notifikasi melalui layanan pihak ketiga". Web Push memakai push service bawaan browser (FCM untuk Chrome, Mozilla autopush, Apple Push untuk Safari) sebagai jalur pengiriman, dengan payload terenkripsi end-to-end dan tanpa akun/SDK pihak ketiga. Disarankan kelompok merevisi kalimat batasan menjadi: "Notifikasi memakai standar Web Push bawaan browser, tanpa layanan notifikasi berbayar atau SDK pihak ketiga."

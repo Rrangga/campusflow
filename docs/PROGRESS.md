@@ -426,3 +426,12 @@ Titik awal: `npm test` 215/215 lulus, CSS 37.259 B.
 - `scripts/backup-auto.sh` + cron `0 2,14 * * *`: dump DB, arsip `.env`/compose/kode, retensi 7 hari. Dites sekali manual; belum menunggu jalan cron sungguhan.
 - Judul pengingat H-1 dinamis ("hari ini" vs "besok", zona waktu user). Test 332 lulus, lint dan typecheck bersih.
 - `kelas` di-merge ke `main` (lokal).
+
+## 13 Des 2026 — Revisi lampiran dokumen tugas & panduan AI (REV-01..08, ADR-035)
+- Migrasi `0005_task_attachments`: tabel `task_attachments` (`bytea` + `extracted_text`) dan `task_guides` (`draft`/`published`).
+- Ekstraksi PDF (`unpdf`), DOCX (`fflate`), dan teks biasa dengan deteksi magic bytes, penyamaran email/telepon, serta batas ukuran/jumlah/kuota via env (`ATTACH_MAX_*`).
+- Konteks AI memuat `<dokumen_tugas>` dan `<panduan_tugas>` (hanya `published` untuk kelas) dengan sanitasi tag injeksi dan penyamaran identitas user; `prompt.ts` juga melarang LaTeX sesuai temuan `ai-eval-last.md`.
+- Pembuatan draf panduan AI terstruktur 7 bagian (2 poin kuota) yang ditinjau sebelum disimpan/diterbitkan.
+- UI bersama `public/js/ui/task-docs.js` dipasang di Detail Tugas (mandiri & anggota kelas) dan halaman Mata kuliah (penugasan PJ/kosma); pemilih `@` ditambahkan di `public/js/pages/chat.js`; `sw.js` diperbarui ke `2026.12.13-rev1`.
+- Halaman `/privasi`, `DECISIONS.md` (ADR-035), `API.md`, `ARCHITECTURE.md`, `PRD.md`, `TESTING.md`, `REVISI.md`, dan `HANDOFF.md` diperbarui.
+- `tests/test-env.ts` diperbaiki agar mengosongkan `AI_FAST_*` dan `AI_DEEP_*` sehingga test tidak memanggil Groq sungguhan.

@@ -32,9 +32,9 @@ function aiDisclosure(env: Env): string[] {
     items.push('Bila mode Cepat sedang penuh, pertanyaanmu bisa dialihkan ke penyedia mode Teliti.');
   return [
     ...items,
-    'Yang dikirim: pertanyaanmu, pesan sebelumnya di percakapan itu, dan konteks akademik seperlunya (judul tugas, mata kuliah, deadline, dan instruksi tugas).',
+    'Yang dikirim: pertanyaanmu, pesan sebelumnya di percakapan itu, dan konteks akademik seperlunya (judul tugas, mata kuliah, deadline, instruksi tugas, teks dokumen tugas yang dilampirkan, dan panduan pengerjaan).',
     'Penyedia dapat menyimpan isi permintaan untuk sementara menurut kebijakannya sendiri.',
-    'Nama, NIM, dan email akunmu tidak kami kirimkan. Jangan menulis data pribadi di dalam chat.',
+    'Nama, NIM, dan email akunmu tidak kami kirimkan; alamat email dan nomor telepon di dalam dokumen lampiran disamarkan. Nama orang lain yang tertulis di dokumen PJ tetap terkirim, jadi jangan melampirkan dokumen yang berisi data pribadi sensitif.',
   ];
 }
 
@@ -49,7 +49,7 @@ const pagesFor = (env: Env): LegalPage[] => [
         [
           'Akun: nama, email, dan NIM (opsional, hanya diperlukan untuk membuat atau bergabung ke kelas). Password disimpan dalam bentuk hash, bukan teks asli.',
           'Profil opsional: universitas, fakultas, program studi, semester, dan kelas.',
-          'Isi yang kamu buat: tugas, jadwal, agenda, info kelas, laporan kehadiran dosen, dan jawaban formulir yang kamu setujui.',
+          'Isi yang kamu buat: tugas, jadwal, agenda, info kelas, laporan kehadiran dosen, dokumen tugas yang kamu lampirkan, panduan pengerjaan, dan jawaban formulir yang kamu setujui.',
           'Percakapan dengan Asisten AI, sampai kamu menghapusnya.',
           'Data teknis seperlunya: sesi login, jenis browser, dan alamat langganan notifikasi perangkatmu.',
         ],

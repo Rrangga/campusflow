@@ -175,3 +175,17 @@ Percakapan milik orang lain → 404. Mode tanpa penyedia → 503 `AI_DISABLED`; 
 | GET | `/api/admin/surveys/:id/responses?q=&page=` | `{ items: [{ id, user: { name, nim, classGroup, studyProgram }, createdAt, durationSeconds, answers }], total, page, pageSize: 20 }` |
 | GET / DELETE | `/api/admin/surveys/:id/responses/:responseId` | detail / hapus satu jawaban (user itu bisa mengisi lagi) |
 | GET | `/api/admin/surveys/:id/export.csv?anonymous=true\|false` | UTF-8 + BOM, semua sel di-quote, `formulir-{slug}-{YYYYMMDD}.csv`. Kolom: `response_id, submitted_at (WIB), duration_seconds, name, nim, email, class_group, study_program, semester, Q1. …`. Anonim: tanpa `name, nim, email`, ID `R001…`. Pilihan ganda digabung `; `. Nilai berawalan `= + - @ tab CR` diberi awalan `'` |
+
+## Lampiran dokumen tugas & panduan pengerjaan (`requireAuth`; ADR-035)
+| Metode | Path | Keterangan |
+|---|---|---|
+| GET | `/api/tasks/:id/attachments` | `{ attachments: [{ id, fileName, mime, sizeBytes, extractStatus, source, canDelete, createdAt }] }`. Untuk tugas kelas, membaca lampiran penugasannya (`canDelete: false`) |
+| POST | `/api/tasks/:id/attachments` | Tugas mandiri saja (tugas kelas → 403). `Content-Type: application/octet-stream`, header `X-File-Name` (URI-encoded). Jenis PDF/DOCX/teks dideteksi dari magic bytes; batas `ATTACH_MAX_MB`, `ATTACH_MAX_PER_TASK`, `ATTACH_MAX_MB_PER_USER` → 201 `{ attachment }` |
+| GET / POST | `/api/classes/:id/courses/:courseId/posts/:postId/attachments` | Daftar (anggota) / unggah (PJ atau kosma, anggota biasa → 403, bukan anggota → 404) untuk posting berjenis `assignment` |
+| GET | `/api/attachments/:id` | Unduh isi berkas (pemilik tugas atau anggota kelas; lainnya → 404). Header `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` |
+| DELETE | `/api/attachments/:id` | Pemilik tugas mandiri atau PJ/kosma mata kuliah (lainnya → 403/404) → 204 |
+| GET | `/api/tasks/:id/guide` | `{ guide: { body, status, aiGenerated, updatedAt } \| null }`. Tugas kelas hanya menampilkan panduan berstatus `published` |
+| POST | `/api/tasks/:id/guide/generate` | Tugas mandiri saja. Memanggil AI (2 poin) untuk menyusun draf 7 bagian (tidak otomatis disimpan) → `{ body }`. Butuh dokumen terbaca atau catatan ≥30 karakter (`400 GUIDE_NO_SOURCE`) |
+| PUT / DELETE | `/api/tasks/:id/guide` | Simpan (`{ body, status, fromAi }`; tugas mandiri selalu `published`) / hapus panduan tugas mandiri |
+| GET / POST / PUT / DELETE | `/api/classes/:id/courses/:courseId/posts/:postId/guide[/generate]` | Sama seperti tugas mandiri, dikelola PJ/kosma (`draft` terlihat PJ/kosma; anggota hanya melihat `published`) |
+

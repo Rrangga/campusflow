@@ -183,9 +183,9 @@ Urutan daftar tugas standar tetap mengikuti proposal: `due_at asc, priority desc
 ## 8. Keamanan
 
 - `helmet` dengan CSP: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. Konsekuensi: **tidak boleh ada `<script>` inline, handler `onclick=""`, atau atribut `style=""`** di HTML maupun string `innerHTML`. Untuk nilai dinamis (mis. lebar progress bar) set lewat CSSOM setelah render: `el.style.width = '67%'` (diizinkan CSP). Warna jadwal: pakai CSS custom property via `el.style.setProperty('--c', color)`.
-- **CSRF**: cookie `SameSite=Lax` + middleware `originCheck` untuk metode non-GET di `/api`: header `Origin` (atau `Referer`) harus sama dengan `APP_ORIGIN`; body wajib `application/json` untuk endpoint yang menerima body.
-- Rate limit (key = `CF-Connecting-IP` || `req.ip`): login 10/15 menit per IP dan 5/15 menit per identifier; register 5/jam per IP; API umum 300/5 menit per user/IP; push test 5/jam per user; login Google 20/10 menit per IP; gabung kelas, pratinjau kode, dan chat AI dibatasi per menit (`src/middleware/rate-limit.ts`).
-- Validasi semua input dengan zod; batas ukuran body JSON 100 KB.
+- **CSRF**: cookie `SameSite=Lax` + middleware `originCheck` untuk metode non-GET di `/api`: header `Origin` (atau `Referer`) harus sama dengan `APP_ORIGIN`; body wajib `application/json` (kecuali `POST */attachments` yang menerima `application/octet-stream` untuk unggah dokumen).
+- Rate limit (key = `CF-Connecting-IP` || `req.ip`): login 10/15 menit per IP dan 5/15 menit per identifier; register 5/jam per IP; API umum 300/5 menit per user/IP; push test 5/jam per user; login Google 20/10 menit per IP; unggah lampiran 20/jam per user; buat panduan AI 5/10 menit per user; gabung kelas, pratinjau kode, dan chat AI dibatasi per menit (`src/middleware/rate-limit.ts`).
+- Validasi semua input dengan zod; batas ukuran body JSON 100 KB; batas unggah lampiran diatur `ATTACH_MAX_MB` (default 5 MB) dengan validasi magic bytes (`unpdf` untuk PDF, `fflate` untuk DOCX, UTF-8 untuk teks) dan disimpan di PostgreSQL (`task_attachments`, `task_guides`, ADR-035).
 - Password: min 8, maks 128 karakter; tolak jika sama dengan email/NIM.
 - Error 500 tidak membocorkan stack ke klien; log dengan pino (tanpa password, token, cookie: gunakan `redact`).
 - Container berjalan sebagai user non-root; filesystem image read-only kecuali `/tmp`.

@@ -1,6 +1,6 @@
 # Revisi — Lampiran dokumen tugas dan panduan pengerjaan oleh AI
 
-Ditulis 13 Desember 2026, sesudah commit `7c1b6a7`. Aturan kerja dan perintah ada di [AGENTS.md](../AGENTS.md); keadaan terakhir di [HANDOFF.md](HANDOFF.md). Dokumen ini **rencana**, belum ada kodenya. Bila isinya bertentangan dengan kode, kode yang menang.
+Ditulis 13 Desember 2026, sesudah commit `7c1b6a7`. Aturan kerja dan perintah ada di [AGENTS.md](../AGENTS.md); keadaan terakhir di [HANDOFF.md](HANDOFF.md). **Status: selesai diimplementasikan (REV-01 sampai REV-08, ADR-035).** Bila ada perbedaan, kode dan `docs/API.md` yang menang.
 
 ## Ringkasnya
 
@@ -126,16 +126,16 @@ Alasan peninjauan oleh PJ: panduan akan dipercaya puluhan mahasiswa, sedangkan h
 
 ## Urutan pengerjaan (satu task satu commit)
 
-| Task | Isi | Selesai bila |
+| Task | Isi | Status |
 |---|---|---|
-| REV-01 | ADR-035 (pustaka ekstraksi, penyimpanan), migrasi `0005`, skema Drizzle | Migrasi jalan di salinan cadangan di DB dev |
-| REV-02 | Unggah, unduh, hapus + validasi berkas + hak akses | Test 404/403, jenis palsu, ukuran berlebih |
-| REV-03 | Ekstraksi teks + penyamaran | Test PDF, DOCX, teks, PDF kosong |
-| REV-04 | Blok dokumen di `buildContext` + kalimat di `prompt.ts` | Test injeksi dan privasi (tanpa nama, NIM, email) |
-| REV-05 | Pembuatan, peninjauan, dan penerbitan panduan | Test peran dan batas kuota |
-| REV-06 | UI lampiran dan panduan (PJ dan mandiri) | Dibuka di browser, 390 dan 1440, terang dan gelap |
-| REV-07 | Pemilih `@` di chat | Dibuka di browser; `tests/frontend-imports.test.ts` hijau |
-| REV-08 | Dokumen (API, ARCHITECTURE, TESTING, PRD, `/privasi`), `ai:eval` dengan dokumen contoh | Hasil `ai-eval-last.md` dibaca dan dicatat |
+| REV-01 | ADR-035 (`unpdf`, `fflate`, penyimpanan `bytea`), migrasi `0005_task_attachments`, skema Drizzle | Selesai |
+| REV-02 | Unggah (`application/octet-stream`), unduh, hapus + validasi berkas + hak akses | Selesai |
+| REV-03 | Ekstraksi teks (PDF, DOCX, teks) + penyamaran email/telepon | Selesai |
+| REV-04 | Blok `<dokumen_tugas>` & `<panduan_tugas>` di `buildContext` + aturan di `prompt.ts` | Selesai |
+| REV-05 | Pembuatan draf panduan AI (2 poin), peninjauan, dan penerbitan | Selesai |
+| REV-06 | UI lampiran dan panduan (`public/js/ui/task-docs.js`, detail tugas & halaman mata kuliah) | Selesai |
+| REV-07 | Pemilih `@` di chat (`public/js/pages/chat.js`) | Selesai |
+| REV-08 | Dokumen (API, ARCHITECTURE, TESTING, PRD, `/privasi`, DECISIONS, HANDOFF, PROGRESS) | Selesai |
 
 Sebelum deploy: cadangan DB dulu, uji migrasi di salinan cadangan, lalu `scripts/smoke.sh` di dev dan produksi (AGENTS.md §7). Migrasi hanya menambah tabel, jadi tidak mengubah data yang ada.
 
