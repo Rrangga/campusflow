@@ -56,7 +56,7 @@ export function mountTaskDocs(container, { basePath, canManage, isClass }) {
       : '';
 
     const hasAi = aiModes().length > 0;
-    let guideBodyHTML = '';
+    let guideBodyHTML;
     if (editing) {
       guideBodyHTML = `<div class="stack-sm">
         ${draftFromAi ? '<p class="small text-2">Draf disusun AI. Periksa dan sesuaikan sebelum disimpan.</p>' : ''}
