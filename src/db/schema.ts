@@ -68,6 +68,13 @@ export const studentAttendanceStatus = pgEnum('student_attendance_status', [
   'alpha',
 ]);
 export const leaveRequestStatus = pgEnum('leave_request_status', ['pending', 'approved', 'rejected']);
+export const calendarOverrideKind = pgEnum('calendar_override_kind', [
+  'holiday',
+  'uts',
+  'uas',
+  'quiz',
+  'reschedule',
+]);
 export const attendanceStatus = pgEnum('attendance_status', [
   'hadir',
   'terlambat',
@@ -592,6 +599,7 @@ export const courseExams = pgTable(
       .references(() => classCourses.id, { onDelete: 'cascade' }),
     kind: examKind('kind').notNull(),
     title: varchar('title', { length: 120 }).notNull(),
+    meetingNumber: smallint('meeting_number'),
     examAt: tz('exam_at'),
     location: varchar('location', { length: 120 }),
     notes: varchar('notes', { length: 2000 }),
@@ -630,6 +638,29 @@ export const studentAttendance = pgTable(
     uniqueIndex('student_attendance_unique').on(t.courseId, t.userId, t.meetingNumber),
     index('student_attendance_course_meeting_idx').on(t.courseId, t.meetingNumber),
     check('student_attendance_meeting_range', sql`${t.meetingNumber} between 1 and 32`),
+  ],
+);
+
+/** Perubahan kalender per tanggal oleh PJ/Kosma/Wakosma: libur, UTS/UAS/Quiz, atau jadwal pengganti. */
+export const courseCalendarOverrides = pgTable(
+  'course_calendar_overrides',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => classCourses.id, { onDelete: 'cascade' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    kind: calendarOverrideKind('kind').notNull(),
+    meetingNumber: smallint('meeting_number'),
+    note: varchar('note', { length: 200 }),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('course_calendar_overrides_course_date_unique').on(t.courseId, t.date),
+    index('course_calendar_overrides_course_idx').on(t.courseId, t.date),
+    check('course_calendar_overrides_meeting_range', sql`${t.meetingNumber} is null or ${t.meetingNumber} between 1 and 32`),
   ],
 );
 
@@ -793,3 +824,4 @@ export type TaskGuide = typeof taskGuides.$inferSelect;
 export type CourseMaterial = typeof courseMaterials.$inferSelect;
 export type CourseExam = typeof courseExams.$inferSelect;
 export type StudentAttendance = typeof studentAttendance.$inferSelect;
+export type CourseCalendarOverride = typeof courseCalendarOverrides.$inferSelect;

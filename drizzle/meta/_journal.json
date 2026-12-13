@@ -50,6 +50,13 @@
       "when": 1797145435099,
       "tag": "0006_sprint_kelas_v2",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797147880328,
+      "tag": "0007_calendar_overrides",
+      "breakpoints": true
     }
   ]
 }

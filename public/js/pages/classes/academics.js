@@ -14,6 +14,14 @@ import { esc, formatDateTime, toast } from '../../utils.js';
 
 const enc = encodeURIComponent;
 const EXAM_LABEL = { uts: 'UTS', uas: 'UAS', quiz: 'Quiz' };
+const OV_LABEL = { holiday: 'Libur', uts: 'UTS', uas: 'UAS', quiz: 'Quiz', reschedule: 'Pengganti' };
+const OV_TONE = {
+  holiday: 't-done',
+  uts: 't-accent',
+  uas: 't-accent',
+  quiz: 't-today',
+  reschedule: 't-info',
+};
 const ATT_LABEL = { hadir: 'Hadir', izin: 'Izin', sakit: 'Sakit', alpha: 'Alpha' };
 const ATT_TONE = { hadir: 't-safe', izin: 't-info', sakit: 't-today', alpha: 't-over' };
 const REQ_LABEL = {
@@ -82,6 +90,40 @@ ${field({ name: 'url', text: 'Tautan (https://)', max: 500, placeholder: 'https:
   });
 }
 
+/** Form ubah jadwal satu tanggal di kalender (Libur, UTS, UAS, Quiz, atau Pengganti) oleh PJ. */
+export function openCalendarOverrideForm(basePath, init, done) {
+  openSheet({
+    title: 'Ubah jadwal di kalender',
+    submit: 'Simpan',
+    body: `${field({ name: 'date', text: 'Tanggal', value: init?.date ?? '', type: 'date' })}
+${segField({
+  name: 'kind',
+  text: 'Status tanggal ini',
+  value: init?.kind ?? 'holiday',
+  options: [
+    ['holiday', 'Libur'],
+    ['uts', 'UTS'],
+    ['uas', 'UAS'],
+    ['quiz', 'Quiz'],
+    ['reschedule', 'Pengganti'],
+  ],
+})}
+${field({ name: 'meetingNumber', text: 'Pertemuan ke- (opsional)', value: init?.meetingNumber ? String(init.meetingNumber) : '', type: 'number', opt: true, attrs: 'min="1" max="32"' })}
+${field({ name: 'note', text: 'Catatan (mis. Libur tanggal merah / Ruang UAS)', value: init?.note ?? '', max: 200, opt: true })}`,
+    async onSubmit(form) {
+      const m = fieldValue(form, 'meetingNumber');
+      await put(`${basePath}/calendar-overrides`, {
+        date: fieldValue(form, 'date'),
+        kind: form.querySelector('[name=kind]:checked').value,
+        meetingNumber: m ? Number(m) : null,
+        note: fieldValue(form, 'note') || null,
+      });
+      toast('Kalender mata kuliah diperbarui.');
+      done();
+    },
+  });
+}
+
 /** Form tambah/ubah pengumuman evaluasi (UTS, UAS, Quiz). */
 export function openExamForm(basePath, exam, done) {
   const localVal = exam?.examAt ? new Date(exam.examAt).toISOString().slice(0, 16) : '';
@@ -99,13 +141,16 @@ export function openExamForm(basePath, exam, done) {
       ],
     })}
 ${field({ name: 'title', text: 'Judul', value: exam?.title ?? '', max: 120, placeholder: 'UTS Teori Pertemuan 1–7' })}
-<div class="form-row">${field({ name: 'examAt', text: 'Jadwal (opsional)', value: localVal, type: 'datetime-local', opt: true })}${field({ name: 'location', text: 'Ruang / platform', value: exam?.location ?? '', max: 120, opt: true, placeholder: 'Lab 2 / E-Learning' })}</div>
+<div class="form-row">${field({ name: 'examAt', text: 'Jadwal (opsional, tampil di kalender)', value: localVal, type: 'datetime-local', opt: true })}${field({ name: 'meetingNumber', text: 'Pertemuan ke- (opsional)', value: exam?.meetingNumber ? String(exam.meetingNumber) : '', type: 'number', opt: true, attrs: 'min="1" max="32"' })}</div>
+${field({ name: 'location', text: 'Ruang / platform', value: exam?.location ?? '', max: 120, opt: true, placeholder: 'Lab 2 / E-Learning' })}
 ${field({ name: 'notes', text: 'Teknis & kisi-kisi', value: exam?.notes ?? '', max: 2000, rows: 4, opt: true, placeholder: 'Open book / materi bab 1–4' })}`,
     async onSubmit(form) {
       const at = fieldValue(form, 'examAt');
+      const m = fieldValue(form, 'meetingNumber');
       const body = {
         kind: form.querySelector('[name=kind]:checked').value,
         title: fieldValue(form, 'title'),
+        meetingNumber: m ? Number(m) : null,
         examAt: at ? new Date(at).toISOString() : null,
         location: fieldValue(form, 'location') || null,
         notes: fieldValue(form, 'notes') || null,
@@ -156,6 +201,8 @@ export function mountCourseAcademics(container, { basePath, cls, course, tz, onC
   let materials = [];
   let exams = [];
   let att = null;
+  let calOverrides = [];
+  let predictedLastDate = null;
   let selectedMeeting = cls.currentMeeting ?? 1;
   let uploadMeeting = cls.currentMeeting ?? 1;
   let loading = true;
@@ -164,14 +211,17 @@ export function mountCourseAcademics(container, { basePath, cls, course, tz, onC
     loading = true;
     draw();
     try {
-      const [mRes, eRes, aRes] = await Promise.all([
+      const [mRes, eRes, aRes, cRes] = await Promise.all([
         get(`${basePath}/materials`),
         get(`${basePath}/exams`),
         get(`${basePath}/student-attendance?meetingNumber=${selectedMeeting}`),
+        get(`${basePath}/calendar-overrides`),
       ]);
       materials = mRes.materials ?? [];
       exams = eRes.exams ?? [];
       att = aRes;
+      calOverrides = cRes.overrides ?? [];
+      predictedLastDate = cRes.predictedLastDate ?? null;
     } catch (err) {
       toast(err.message, 5000);
     } finally {
@@ -201,7 +251,7 @@ export function mountCourseAcademics(container, { basePath, cls, course, tz, onC
       ? exams
           .map(
             (e) =>
-              `<div class="doc-item stack-xs"><div class="row wrap"><span class="pill t-accent">${EXAM_LABEL[e.kind]}</span><b class="grow">${esc(e.title)}</b>${can ? `<button type="button" class="icon-btn" data-exam-edit="${esc(e.id)}" aria-label="Ubah evaluasi">${icon('pencil', 'i-sm')}</button><button type="button" class="icon-btn" data-exam-del="${esc(e.id)}" aria-label="Hapus evaluasi">${icon('trash-2', 'i-sm')}</button>` : ''}</div>${e.examAt || e.location ? `<p class="small text-2">${esc([e.examAt && formatDateTime(e.examAt, tz), e.location].filter(Boolean).join(' · '))}</p>` : ''}${e.notes ? `<p class="small pre">${esc(e.notes)}</p>` : ''}</div>`,
+              `<div class="doc-item stack-xs"><div class="row wrap"><span class="pill t-accent">${EXAM_LABEL[e.kind]}</span>${e.meetingNumber ? `<span class="pill t-info">P${e.meetingNumber}</span>` : ''}<b class="grow">${esc(e.title)}</b>${can ? `<button type="button" class="icon-btn" data-exam-edit="${esc(e.id)}" aria-label="Ubah evaluasi">${icon('pencil', 'i-sm')}</button><button type="button" class="icon-btn" data-exam-del="${esc(e.id)}" aria-label="Hapus evaluasi">${icon('trash-2', 'i-sm')}</button>` : ''}</div>${e.examAt || e.location ? `<p class="small text-2">${esc([e.examAt && formatDateTime(e.examAt, tz), e.location].filter(Boolean).join(' · '))}</p>` : ''}${e.notes ? `<p class="small pre">${esc(e.notes)}</p>` : ''}</div>`,
           )
           .join('')
       : '<p class="small text-2">Belum ada info UTS, UAS, atau Quiz dari PJ.</p>';
@@ -287,12 +337,31 @@ export function mountCourseAcademics(container, { basePath, cls, course, tz, onC
     return `<section class="card stack-sm"><div class="row wrap"><h3 class="grow">Presensi & Pengajuan Izin</h3><button type="button" class="btn secondary sm" data-leave-open>Ajukan izin / sakit</button></div>${myBar}${myRows}${pjSection}</section>`;
   }
 
+  function calendarCardHTML() {
+    const can = course.canManage;
+    const predText =
+      cls.currentMeeting >= cls.totalMeetings
+        ? 'Semua pertemuan semester ini sudah selesai (checkpoint mencapai total pertemuan).'
+        : predictedLastDate
+          ? `Prediksi pertemuan terakhir (P${cls.totalMeetings}): ${predictedLastDate}`
+          : 'Jadwal mingguan belum diatur, sehingga pertemuan terakhir belum bisa diprediksi.';
+    const list = calOverrides.length
+      ? `<div class="stack-xs">${calOverrides
+          .map(
+            (o) =>
+              `<div class="doc-item row wrap small"><b>${esc(o.date)}</b><span class="pill ${OV_TONE[o.kind]}">${OV_LABEL[o.kind]}</span>${o.meetingNumber ? `<span class="text-2">P${o.meetingNumber}</span>` : ''}${o.note ? `<span class="grow text-2">${esc(o.note)}</span>` : '<span class="grow"></span>'}${can ? `<button type="button" class="icon-btn" data-ov-del="${esc(o.id)}" aria-label="Hapus perubahan">${icon('trash-2', 'i-sm')}</button>` : ''}</div>`,
+          )
+          .join('')}</div>`
+      : '<p class="small text-2">Belum ada tanggal libur atau penyesuaian jadwal.</p>';
+    return `<section class="card stack-sm"><div class="row wrap"><h3 class="grow">Kalender & Prediksi Pertemuan</h3>${can ? `<button type="button" class="btn secondary sm" data-ov-add>${icon('calendar', 'i-sm')}Atur libur / ujian</button>` : ''}</div><p class="small text-2">${esc(predText)}</p>${list}</section>`;
+  }
+
   function draw() {
     if (loading) {
       container.innerHTML = '<p class="small text-2">Memuat silabus, materi, ujian, dan presensi…</p>';
       return;
     }
-    container.innerHTML = `<div class="stack">${syllabusHTML()}${examsHTML()}${materialsHTML()}${attendanceHTML()}</div>`;
+    container.innerHTML = `<div class="stack">${calendarCardHTML()}${syllabusHTML()}${examsHTML()}${materialsHTML()}${attendanceHTML()}</div>`;
   }
 
   container.addEventListener('change', async (e) => {
@@ -337,6 +406,18 @@ export function mountCourseAcademics(container, { basePath, cls, course, tz, onC
   container.addEventListener('click', async (e) => {
     const on = (a) => e.target.closest(`[data-${a}]`);
     if (on('course-cfg')) return openCourseSettingsForm(basePath, course, onCourseChanged);
+    if (on('ov-add')) return openCalendarOverrideForm(basePath, null, load);
+    const ovDel = on('ov-del');
+    if (ovDel) {
+      try {
+        await remove(`${basePath}/calendar-overrides/${enc(ovDel.dataset.ovDel)}`);
+        toast('Perubahan kalender dihapus.');
+        await load();
+      } catch (err) {
+        toast(err.message, 5000);
+      }
+      return;
+    }
     if (on('syl-del')) {
       try {
         await remove(`${basePath}/syllabus`);

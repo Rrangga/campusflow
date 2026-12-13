@@ -7,19 +7,25 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { getDb } from '../../db/client.js';
 import {
+  classCourseMeetings,
   classMembers,
+  courseCalendarOverrides,
   courseExams,
   courseMaterials,
   studentAttendance,
   users,
+  type Class,
   type ClassCourse,
+  type CourseCalendarOverride,
   type CourseExam,
   type CourseMaterial,
   type StudentAttendance,
 } from '../../db/schema.js';
 import { AppError, notFound, validationError } from '../../lib/errors.js';
 import { requireUuid } from '../../lib/ids.js';
-import type { ExamInput, UpdateExamInput } from './schemas.js';
+import { localDateString } from '../../lib/time.js';
+import { predictCourseMeetings } from '../calendar/service.js';
+import type { CalendarOverrideInput, ExamInput, UpdateExamInput } from './schemas.js';
 
 const MATERIAL_NOT_FOUND = 'Materi tidak ditemukan.';
 const EXAM_NOT_FOUND = 'Info evaluasi tidak ditemukan.';
@@ -159,6 +165,7 @@ export interface ExamView {
   id: string;
   kind: CourseExam['kind'];
   title: string;
+  meetingNumber: number | null;
   examAt: string | null;
   location: string | null;
   notes: string | null;
@@ -170,6 +177,7 @@ const toExamView = (e: CourseExam): ExamView => ({
   id: e.id,
   kind: e.kind,
   title: e.title,
+  meetingNumber: e.meetingNumber,
   examAt: e.examAt ? e.examAt.toISOString() : null,
   location: e.location,
   notes: e.notes,
@@ -203,6 +211,7 @@ export async function createExam(courseId: string, userId: string, input: ExamIn
       courseId,
       kind: input.kind,
       title: input.title,
+      meetingNumber: input.meetingNumber ?? null,
       examAt: input.examAt ?? null,
       location: input.location ?? null,
       notes: input.notes ?? null,
@@ -514,4 +523,90 @@ export async function downloadLeaveProof(
   if (!row?.fileName || !row.mime || !row.content) throw notFound(RECORD_NOT_FOUND);
   if (!canManage && row.userId !== viewerId) throw notFound(RECORD_NOT_FOUND);
   return { fileName: row.fileName, mime: row.mime, content: row.content };
+}
+
+// ---------- Perubahan kalender & prediksi pertemuan terakhir ----------
+
+const OVERRIDE_NOT_FOUND = 'Perubahan kalender tidak ditemukan.';
+
+export interface CalendarOverrideView {
+  id: string;
+  date: string;
+  kind: CourseCalendarOverride['kind'];
+  meetingNumber: number | null;
+  note: string | null;
+}
+
+const toOverrideView = (o: CourseCalendarOverride): CalendarOverrideView => ({
+  id: o.id,
+  date: o.date,
+  kind: o.kind,
+  meetingNumber: o.meetingNumber,
+  note: o.note,
+});
+
+export async function listCalendarOverrides(
+  cls: Pick<Class, 'currentMeeting' | 'totalMeetings' | 'semesterEndDate'>,
+  courseId: string,
+  tz: string,
+): Promise<{ overrides: CalendarOverrideView[]; predictedLastDate: string | null }> {
+  const [rows, slots] = await Promise.all([
+    getDb()
+      .select()
+      .from(courseCalendarOverrides)
+      .where(eq(courseCalendarOverrides.courseId, courseId))
+      .orderBy(asc(courseCalendarOverrides.date)),
+    getDb()
+      .select({ dayOfWeek: classCourseMeetings.dayOfWeek })
+      .from(classCourseMeetings)
+      .where(eq(classCourseMeetings.courseId, courseId)),
+  ]);
+  const pred = predictCourseMeetings({
+    daysOfWeek: slots.map((s) => s.dayOfWeek),
+    currentMeeting: cls.currentMeeting,
+    totalMeetings: cls.totalMeetings,
+    semesterEndDate: cls.semesterEndDate,
+    overrides: new Map(rows.map((r) => [r.date, r])),
+    today: localDateString(new Date(), tz),
+  });
+  return { overrides: rows.map(toOverrideView), predictedLastDate: pred.predictedLastDate };
+}
+
+export async function upsertCalendarOverride(
+  courseId: string,
+  userId: string,
+  input: CalendarOverrideInput,
+): Promise<CalendarOverrideView> {
+  const [row] = await getDb()
+    .insert(courseCalendarOverrides)
+    .values({
+      courseId,
+      date: input.date,
+      kind: input.kind,
+      meetingNumber: input.meetingNumber ?? null,
+      note: input.note ?? null,
+      createdBy: userId,
+    })
+    .onConflictDoUpdate({
+      target: [courseCalendarOverrides.courseId, courseCalendarOverrides.date],
+      set: {
+        kind: input.kind,
+        meetingNumber: input.meetingNumber ?? null,
+        note: input.note ?? null,
+        createdBy: userId,
+        updatedAt: new Date(),
+      },
+    })
+    .returning();
+  if (!row) throw new Error('gagal menyimpan perubahan kalender');
+  return toOverrideView(row);
+}
+
+export async function deleteCalendarOverride(courseId: string, rawId: unknown): Promise<void> {
+  const id = requireUuid(rawId, OVERRIDE_NOT_FOUND);
+  const rows = await getDb()
+    .delete(courseCalendarOverrides)
+    .where(and(eq(courseCalendarOverrides.id, id), eq(courseCalendarOverrides.courseId, courseId)))
+    .returning({ id: courseCalendarOverrides.id });
+  if (!rows.length) throw notFound(OVERRIDE_NOT_FOUND);
 }

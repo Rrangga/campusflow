@@ -8,7 +8,13 @@ import {
   reqText,
   timeField,
 } from '../../lib/fields.js';
-import { attendanceStatus, courseMode, examKind, studentAttendanceStatus } from '../../db/schema.js';
+import {
+  attendanceStatus,
+  calendarOverrideKind,
+  courseMode,
+  examKind,
+  studentAttendanceStatus,
+} from '../../db/schema.js';
 import { taskFields } from '../tasks/schemas.js';
 
 const optDate = z.preprocess((v) => (v === '' || v === null ? null : v), dateField.nullable());
@@ -129,15 +135,28 @@ const optDatetime = z.preprocess(
   taskFields.dueAt.nullable(),
 );
 
+const optMeetingNum = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? null : v),
+  z.coerce.number().int().min(1, 'Pertemuan 1–32').max(32, 'Pertemuan 1–32').nullable(),
+);
+
 export const examSchema = z.object({
   kind: z.enum(examKind.enumValues, { error: 'Jenis harus UTS, UAS, atau Quiz' }),
   title: reqText(120, 'Judul evaluasi'),
+  meetingNumber: optMeetingNum.optional(),
   examAt: optDatetime.optional(),
   location: optText(120, 'Lokasi / ruang'),
   notes: optText(2000, 'Teknis / kisi-kisi'),
 });
 
 export const updateExamSchema = examSchema.partial().strict();
+
+export const calendarOverrideSchema = z.object({
+  date: dateField,
+  kind: z.enum(calendarOverrideKind.enumValues, { error: 'Pilih jenis perubahan' }),
+  meetingNumber: optMeetingNum.optional(),
+  note: optText(200, 'Catatan'),
+});
 
 export const recordStudentAttendanceSchema = z.object({
   meetingNumber: z.coerce.number().int().min(1).max(32),
@@ -229,3 +248,4 @@ export type CreateClassInput = z.output<typeof createClassSchema>;
 export type UpdateClassInput = z.output<typeof updateClassSchema>;
 export type ExamInput = z.output<typeof examSchema>;
 export type UpdateExamInput = z.output<typeof updateExamSchema>;
+export type CalendarOverrideInput = z.output<typeof calendarOverrideSchema>;

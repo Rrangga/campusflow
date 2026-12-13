@@ -29,16 +29,19 @@ import {
   addMaterialLink,
   attachLeaveProof,
   createExam,
+  deleteCalendarOverride,
   deleteExam,
   deleteMaterial,
   downloadLeaveProof,
   downloadMaterial,
   getStudentAttendanceSummary,
+  listCalendarOverrides,
   listExams,
   listMaterials,
   recordStudentAttendance,
   submitLeaveRequest,
   updateExam,
+  upsertCalendarOverride,
   verifyLeaveRequest,
 } from './academics.js';
 import {
@@ -63,6 +66,7 @@ import {
 import {
   attendanceQuery,
   attendanceSchema,
+  calendarOverrideSchema,
   courseSettingsSchema,
   createClassSchema,
   createCourseSchema,
@@ -533,6 +537,29 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
     const { course } = await requireCourseManager(userId, req.params.id, req.params.courseId);
     const { decision } = parseOrThrow(verifyLeaveSchema, req.body);
     res.json({ record: await verifyLeaveRequest(course.id, userId, req.params.recordId, decision) });
+  });
+
+  // ---------- Perubahan kalender per tanggal oleh PJ ----------
+
+  const calOv = `${courseBase}/calendar-overrides`;
+
+  router.get(calOv, async (req, res) => {
+    const user = currentUser(req);
+    const { cls, course } = await requireCourse(user.id, req.params.id, req.params.courseId);
+    res.json(await listCalendarOverrides(cls, course.id, user.timezone));
+  });
+
+  router.put(calOv, async (req, res) => {
+    const userId = currentUser(req).id;
+    const { course } = await requireCourseManager(userId, req.params.id, req.params.courseId);
+    const input = parseOrThrow(calendarOverrideSchema, req.body);
+    res.json({ override: await upsertCalendarOverride(course.id, userId, input) });
+  });
+
+  router.delete(`${calOv}/:overrideId`, async (req, res) => {
+    const { course } = await requireCourseManager(currentUser(req).id, req.params.id, req.params.courseId);
+    await deleteCalendarOverride(course.id, req.params.overrideId);
+    res.status(204).end();
   });
 
   return router;

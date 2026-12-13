@@ -49,6 +49,7 @@ const TABLES = [
   'ai_conversations',
   'attendance_confirmations',
   'attendance_reports',
+  'course_calendar_overrides',
   'student_attendance',
   'course_exams',
   'course_materials',

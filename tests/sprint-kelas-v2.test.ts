@@ -1,5 +1,5 @@
 import type { Express } from 'express';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { redactIdentity } from '../src/modules/ai/context.js';
 import {
   createClassWith,
@@ -37,6 +37,9 @@ beforeAll(() => {
   app = createTestApp();
 });
 beforeEach(resetDb);
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('Sprint Kelas v2 (REV-01..07)', () => {
   it('REV-01: kosma angkat/copot wakosma, hak akses wakosma vs anggota, dan badge PJ di daftar anggota', async () => {
@@ -271,6 +274,68 @@ describe('Sprint Kelas v2 (REV-01..07)', () => {
       hadir: 1,
       sakit: 1,
       absencesRemaining: 2,
+    });
+  });
+
+  it('Kalender cerdas: prediksi pertemuan terakhir berhenti sesuai checkpoint, libur menggeser pertemuan, PJ set UAS', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-13T05:00:00Z')); // Minggu 13 Des 2026 WIB
+
+    const cls = await createClassWith(app);
+    await cls.kosma.agent.patch(`/api/classes/${cls.id}`).send({ totalMeetings: 16, currentMeeting: 15 });
+    const course = await createCourseIn(cls, {
+      name: 'Basis Data',
+      meetings: [{ dayOfWeek: 1, startTime: '08:00', endTime: '09:40', room: 'Lab 1' }], // Senin
+    });
+    const pj = await joinAs(app, cls, 'PJ Basdat');
+    const member = await joinAs(app, cls, 'Mahasiswa');
+    await cls.kosma.agent
+      .put(`/api/classes/${cls.id}/courses/${course.id}/pjs`)
+      .send({ userIds: [pj.user.id] });
+
+    // Sisa 1 pertemuan (P16): Senin 14 Des muncul sebagai P16/16; Senin 21 & 28 Des dan Jan 2027 TIDAK muncul.
+    const dec1 = await member.agent.get('/api/calendar?month=2026-12');
+    const decClass = dec1.body.events.filter((e: { courseId?: string }) => e.courseId === course.id);
+    expect(decClass.filter((e: { date: string }) => e.date >= '2026-12-13')).toMatchObject([
+      { date: '2026-12-14', title: 'Basis Data', meetingNumber: 16, totalMeetings: 16 },
+    ]);
+    const jan1 = await member.agent.get('/api/calendar?month=2027-01');
+    expect(jan1.body.events.filter((e: { courseId?: string }) => e.courseId === course.id)).toEqual([]);
+
+    // Anggota biasa tidak boleh mengubah kalender (403).
+    const ovUrl = `/api/classes/${cls.id}/courses/${course.id}/calendar-overrides`;
+    expect((await member.agent.put(ovUrl).send({ date: '2026-12-14', kind: 'holiday' })).status).toBe(403);
+
+    // PJ menandai Senin 14 Des = Libur -> 14 Des tampil Libur, dan P16 bergeser ke Senin 21 Des!
+    expect(
+      (await pj.agent.put(ovUrl).send({ date: '2026-12-14', kind: 'holiday', note: 'Tanggal merah' })).status,
+    ).toBe(200);
+    const dec2 = await member.agent.get('/api/calendar?month=2026-12');
+    const decClass2 = dec2.body.events.filter(
+      (e: { courseId?: string; date: string }) => e.courseId === course.id && e.date >= '2026-12-13',
+    );
+    expect(decClass2).toMatchObject([
+      { date: '2026-12-14', status: 'holiday', title: 'Basis Data · Libur' },
+      { date: '2026-12-21', title: 'Basis Data', meetingNumber: 16, totalMeetings: 16 },
+    ]);
+
+    // PJ menandai Senin 21 Des = UAS (Pertemuan 16) -> tampil sebagai evaluasi UAS di kalender.
+    expect(
+      (
+        await pj.agent
+          .put(ovUrl)
+          .send({ date: '2026-12-21', kind: 'uas', meetingNumber: 16, note: 'Ruang 301' })
+      ).status,
+    ).toBe(200);
+    const dec3 = await member.agent.get('/api/calendar?month=2026-12');
+    const uasEv = dec3.body.events.find(
+      (e: { courseId?: string; date: string }) => e.courseId === course.id && e.date === '2026-12-21',
+    );
+    expect(uasEv).toMatchObject({
+      type: 'exam',
+      title: 'UAS · Basis Data',
+      meetingNumber: 16,
+      room: 'Ruang 301',
     });
   });
 });

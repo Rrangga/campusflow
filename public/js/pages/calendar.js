@@ -7,6 +7,7 @@ import { icon } from '../ui/icon.js';
 import { openMenu } from '../ui/menu.js';
 import { closeModal, openModal } from '../ui/overlay.js';
 import { $, addDays, courseUrl, dateKey, emit, esc, formatClock, on, shortDateKey, toast } from '../utils.js';
+import { openCalendarOverrideForm } from './classes/academics.js';
 import { openTaskDetail } from './tasks.js';
 
 const DAY_SHORT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
@@ -71,21 +72,38 @@ function drawGrid() {
 
 function eventRow(e) {
   const time =
-    e.type === 'class'
-      ? `${esc(formatClock(e.time))}<small>${esc(formatClock(e.endTime))}</small>`
+    e.type === 'class' && e.time
+      ? `${esc(formatClock(e.time))}${e.endTime ? `<small>${esc(formatClock(e.endTime))}</small>` : ''}`
       : e.time
         ? esc(formatClock(e.time))
         : '<small>Sepanjang hari</small>';
-  const meta = [TYPE_LABEL[e.type], e.course, e.room].filter(Boolean).join(' · ');
+  const pTag =
+    e.meetingNumber && e.totalMeetings
+      ? e.meetingNumber === e.totalMeetings
+        ? `P${e.meetingNumber}/${e.totalMeetings} (Terakhir)`
+        : `P${e.meetingNumber}/${e.totalMeetings}`
+      : null;
+  const meta = [TYPE_LABEL[e.type], pTag, e.course, e.room].filter(Boolean).join(' · ');
   const body = `<span class="sched-time">${time}</span><span class="sched-bar"></span><span><span class="sched-name">${esc(e.title)}</span><span class="sched-meta">${esc(meta)}</span></span>`;
   const k = kind(e);
   if (k === 'deadline')
     return `<button type="button" class="sched ev k-deadline" data-open-task="${esc(e.refId)}">${body}${e.status === 'done' ? '<span class="pill t-done">Selesai</span>' : icon('chevron-right', 'i-sm')}</button>`;
-  if (k === 'agenda')
+  if (k === 'agenda' && !e.classId)
     return `<div class="sched ev k-agenda">${body}<button type="button" class="icon-btn" data-agenda-menu="${esc(e.refId)}" aria-label="${esc(`Opsi agenda ${e.title}`)}">${icon('ellipsis')}</button></div>`;
-  return e.classId
-    ? `<a class="sched ev k-class" href="${esc(courseUrl(e.classId, e.courseId))}" data-color="${esc(e.color)}">${body}<span class="pill t-info">Kelas</span></a>`
-    : `<div class="sched ev k-class" data-color="${esc(e.color)}">${body}<span></span></div>`;
+  const ovBtn =
+    e.canManage && e.classId && e.courseId
+      ? `<button type="button" class="btn ghost sm" data-cal-ov-class="${esc(e.classId)}" data-cal-ov-course="${esc(e.courseId)}" data-cal-ov-date="${esc(e.date)}" data-cal-ov-m="${esc(e.meetingNumber ?? '')}" data-cal-ov-note="${esc(e.note ?? '')}">Atur</button>`
+      : '';
+  if (e.classId) {
+    const pillHTML =
+      e.status === 'holiday'
+        ? '<span class="pill t-done">Libur</span>'
+        : e.type === 'exam'
+          ? '<span class="pill t-accent">Evaluasi</span>'
+          : '<span class="pill t-info">Kelas</span>';
+    return `<div class="sched ev k-${k}" data-color="${esc(e.color ?? '')}"><a class="row grow" href="${esc(courseUrl(e.classId, e.courseId))}">${body}</a>${pillHTML}${ovBtn}</div>`;
+  }
+  return `<div class="sched ev k-class" data-color="${esc(e.color)}">${body}<span></span></div>`;
 }
 
 function renderDay() {
@@ -230,6 +248,19 @@ function onListClick(e) {
   if (e.target.closest('[data-retry]')) return renderCalendar();
   const task = e.target.closest('[data-open-task]');
   if (task) return openTaskDetail(task.dataset.openTask);
+  const ov = e.target.closest('[data-cal-ov-class]');
+  if (ov) {
+    const base = `/classes/${encodeURIComponent(ov.dataset.calOvClass)}/courses/${encodeURIComponent(ov.dataset.calOvCourse)}`;
+    return openCalendarOverrideForm(
+      base,
+      {
+        date: ov.dataset.calOvDate,
+        meetingNumber: ov.dataset.calOvM ? Number(ov.dataset.calOvM) : null,
+        note: ov.dataset.calOvNote || '',
+      },
+      loadMonth,
+    );
+  }
   const menu = e.target.closest('[data-agenda-menu]');
   if (menu) agendaMenu(menu);
 }
