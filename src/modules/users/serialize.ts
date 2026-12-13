@@ -12,6 +12,8 @@ export interface PublicUser {
   classGroup: string | null;
   role: User['role'];
   timezone: string;
+  whatsapp: string | null;
+  avatarUrl: string | null;
   settings: { notify24h: boolean; notify3h: boolean; notifyDailyDigest: boolean };
   calendarFeedEnabled: boolean;
   hasPassword: boolean;
@@ -33,6 +35,8 @@ export function toPublicUser(u: User): PublicUser {
     classGroup: u.classGroup,
     role: u.role,
     timezone: u.timezone,
+    whatsapp: u.whatsapp,
+    avatarUrl: u.avatarUpdatedAt ? `/api/users/${u.id}/avatar?v=${u.avatarUpdatedAt.getTime()}` : null,
     settings: { notify24h: u.notify24h, notify3h: u.notify3h, notifyDailyDigest: u.notifyDailyDigest },
     calendarFeedEnabled: Boolean(u.icsToken),
     hasPassword: u.passwordHash !== null,

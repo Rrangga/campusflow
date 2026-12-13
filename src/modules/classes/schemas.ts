@@ -8,8 +8,10 @@ import {
   reqText,
   timeField,
 } from '../../lib/fields.js';
-import { attendanceStatus } from '../../db/schema.js';
+import { attendanceStatus, courseMode, examKind, studentAttendanceStatus } from '../../db/schema.js';
 import { taskFields } from '../tasks/schemas.js';
+
+const optDate = z.preprocess((v) => (v === '' || v === null ? null : v), dateField.nullable());
 
 const classFields = {
   name: reqText(60, 'Nama kelas'),
@@ -19,6 +21,19 @@ const classFields = {
   term: optText(30, 'Semester/tahun ajaran'),
   description: optText(500, 'Deskripsi'),
   joinMode: z.enum(['open', 'approval'], { error: 'Mode gabung tidak valid' }),
+  semesterEndDate: optDate.optional(),
+  totalMeetings: z.coerce
+    .number()
+    .int()
+    .min(1, 'Minimal 1 pertemuan')
+    .max(32, 'Maksimal 32 pertemuan')
+    .optional(),
+  currentMeeting: z.coerce
+    .number()
+    .int()
+    .min(1, 'Minimal pertemuan 1')
+    .max(32, 'Maksimal pertemuan 32')
+    .optional(),
 };
 
 export const createClassSchema = z.object({ ...classFields, joinMode: classFields.joinMode.default('open') });
@@ -42,7 +57,7 @@ export function normalizeCode(value: unknown): string | null {
 
 export const joinSchema = z.object({ code: reqText(40, 'Kode kelas') });
 export const memberActionSchema = z.object({
-  action: z.enum(['approve', 'make_kosma'], { error: 'Aksi tidak valid' }),
+  action: z.enum(['approve', 'make_kosma', 'make_wakosma', 'remove_wakosma'], { error: 'Aksi tidak valid' }),
 });
 export const deleteClassSchema = z.object({ confirmName: reqText(60, 'Nama kelas') });
 
@@ -55,12 +70,33 @@ const meetingSchema = z
   })
   .refine((v) => v.endTime > v.startTime, { path: ['endTime'], message: END_AFTER_START });
 
+const optHttps = z.preprocess(
+  (v) => (typeof v === 'string' && !v.trim() ? null : v),
+  z
+    .string()
+    .trim()
+    .max(500, 'Tautan terlalu panjang')
+    .refine(isHttps, 'Tautan harus diawali https://')
+    .nullable(),
+);
+const optWeight = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? null : v),
+  z.coerce.number().int().min(0, 'Bobot 0–100%').max(100, 'Bobot 0–100%').nullable(),
+);
+
 const courseFields = {
   name: reqText(80, 'Nama mata kuliah'),
   code: optText(20, 'Kode mata kuliah'),
   lecturer: optText(100, 'Dosen'),
   color: colorField.optional(),
   meetings: z.array(meetingSchema, { error: 'Jadwal tidak valid' }).max(7, 'Maksimal 7 pertemuan per minggu'),
+  mode: z.enum(courseMode.enumValues, { error: 'Mode kelas harus offline atau online' }).optional(),
+  meetUrl: optHttps.optional(),
+  maxAbsences: z.coerce.number().int().min(0, 'Minimal 0').max(16, 'Maksimal 16').optional(),
+  weightUts: optWeight.optional(),
+  weightUas: optWeight.optional(),
+  weightIndividual: optWeight.optional(),
+  weightGroup: optWeight.optional(),
 };
 
 export const createCourseSchema = z.object({ ...courseFields, meetings: courseFields.meetings.default([]) });
@@ -68,6 +104,57 @@ export const updateCourseSchema = z
   .object({ ...courseFields, archived: z.boolean({ error: 'Harus true/false' }) })
   .partial()
   .strict();
+
+/** Pengaturan cepat mata kuliah oleh PJ (mode Online/Offline, link GMeet, maks absen, bobot nilai 100%). */
+export const courseSettingsSchema = z
+  .object({
+    mode: z.enum(courseMode.enumValues, { error: 'Mode kelas harus offline atau online' }).optional(),
+    meetUrl: optHttps.optional(),
+    maxAbsences: z.coerce.number().int().min(0, 'Minimal 0').max(16, 'Maksimal 16').optional(),
+    weightUts: optWeight.optional(),
+    weightUas: optWeight.optional(),
+    weightIndividual: optWeight.optional(),
+    weightGroup: optWeight.optional(),
+  })
+  .strict();
+
+export const materialLinkSchema = z.object({
+  meetingNumber: z.coerce.number().int().min(1, 'Pertemuan 1–32').max(32, 'Pertemuan 1–32'),
+  title: reqText(140, 'Judul materi'),
+  url: reqText(500, 'Tautan materi').refine(isHttps, 'Tautan harus diawali https://'),
+});
+
+const optDatetime = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? null : v),
+  taskFields.dueAt.nullable(),
+);
+
+export const examSchema = z.object({
+  kind: z.enum(examKind.enumValues, { error: 'Jenis harus UTS, UAS, atau Quiz' }),
+  title: reqText(120, 'Judul evaluasi'),
+  examAt: optDatetime.optional(),
+  location: optText(120, 'Lokasi / ruang'),
+  notes: optText(2000, 'Teknis / kisi-kisi'),
+});
+
+export const updateExamSchema = examSchema.partial().strict();
+
+export const recordStudentAttendanceSchema = z.object({
+  meetingNumber: z.coerce.number().int().min(1).max(32),
+  userId: z.uuid('Anggota tidak valid'),
+  status: z.enum(studentAttendanceStatus.enumValues, { error: 'Status tidak valid' }),
+  reason: optText(500, 'Alasan'),
+});
+
+export const leaveRequestSchema = z.object({
+  meetingNumber: z.coerce.number().int().min(1).max(32),
+  status: z.enum(['izin', 'sakit'], { error: 'Pilih izin atau sakit' }),
+  reason: reqText(500, 'Alasan izin/sakit'),
+});
+
+export const verifyLeaveSchema = z.object({
+  decision: z.enum(['approved', 'rejected'], { error: 'Pilih setujui atau tolak' }),
+});
 export const pjsSchema = z.object({
   userIds: z
     .array(z.uuid('Anggota tidak valid'), { error: 'Pilih anggota' })
@@ -137,5 +224,8 @@ export type CreatePostInput = z.output<typeof createPostSchema>;
 export type UpdatePostInput = z.output<typeof updatePostSchema>;
 export type CreateCourseInput = z.output<typeof createCourseSchema>;
 export type UpdateCourseInput = z.output<typeof updateCourseSchema>;
+export type CourseSettingsInput = z.output<typeof courseSettingsSchema>;
 export type CreateClassInput = z.output<typeof createClassSchema>;
 export type UpdateClassInput = z.output<typeof updateClassSchema>;
+export type ExamInput = z.output<typeof examSchema>;
+export type UpdateExamInput = z.output<typeof updateExamSchema>;

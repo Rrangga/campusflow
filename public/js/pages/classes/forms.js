@@ -30,6 +30,9 @@ export function openClassForm(cls, done) {
     faculty: u.faculty,
     studyProgram: u.studyProgram,
     joinMode: 'open',
+    semesterEndDate: '',
+    totalMeetings: 16,
+    currentMeeting: 1,
   };
   openSheet({
     title: cls ? 'Ubah kelas' : 'Buat kelas',
@@ -37,7 +40,8 @@ export function openClassForm(cls, done) {
     body: `${cls ? '' : nimField()}${field({ name: 'name', text: 'Nama kelas', value: v.name, max: 60, placeholder: 'IF-5A' })}
 ${field({ name: 'university', text: 'Universitas', value: v.university, max: 150 })}
 <div class="form-row">${field({ name: 'faculty', text: 'Fakultas', value: v.faculty, max: 100 })}${field({ name: 'studyProgram', text: 'Program studi', value: v.studyProgram, max: 100 })}</div>
-${field({ name: 'term', text: 'Semester/tahun ajaran', value: v.term, max: 30, opt: true, placeholder: 'Semester 5' })}
+<div class="form-row">${field({ name: 'term', text: 'Semester/tahun ajaran', value: v.term, max: 30, opt: true, placeholder: 'Semester 5' })}${field({ name: 'semesterEndDate', text: 'Akhir semester', value: v.semesterEndDate ?? '', type: 'date', opt: true })}</div>
+<div class="form-row">${field({ name: 'totalMeetings', text: 'Total pertemuan', value: String(v.totalMeetings ?? 16), type: 'number', attrs: 'min="1" max="32"' })}${field({ name: 'currentMeeting', text: 'Checkpoint pertemuan', value: String(v.currentMeeting ?? 1), type: 'number', attrs: 'min="1" max="32"' })}</div>
 ${field({ name: 'description', text: 'Deskripsi', value: v.description, max: 500, opt: true, rows: 3, placeholder: 'Ikut tampil di teks ajakan' })}
 ${segField({
   name: 'joinMode',
@@ -57,6 +61,9 @@ ${segField({
             fieldValue(form, k),
           ]),
         ),
+        semesterEndDate: fieldValue(form, 'semesterEndDate') || null,
+        totalMeetings: Number(fieldValue(form, 'totalMeetings') || 16),
+        currentMeeting: Number(fieldValue(form, 'currentMeeting') || 1),
         joinMode: form.querySelector('[name=joinMode]:checked').value,
       };
       const res = cls ? await patch(path('classes', cls.id), body) : await post('/classes', body);

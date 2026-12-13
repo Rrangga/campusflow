@@ -1,5 +1,5 @@
 /** Halaman Kelas: daftar kelas saya dan detail kelas (Info, Mata kuliah, Anggota, Pengaturan). */
-import { get, patch, post, remove } from '../../api.js';
+import { get, patch, post, putFile, remove } from '../../api.js';
 import { navigate } from '../../router.js';
 import { state } from '../../state.js';
 import { confirmDialog } from '../../ui/confirm.js';
@@ -16,14 +16,21 @@ import { bindShare, shareHTML } from './share.js';
 const enc = encodeURIComponent;
 const chevron = icon('chevron-right', 'i-sm');
 const people = (n) => `${n} anggota`;
+const ROLE_LABEL = { kosma: 'Kosma', wakosma: 'Wakosma', member: 'Anggota' };
+const isAdmin = (role) => role === 'kosma' || role === 'wakosma';
+
+function avatarHTML(name, url, cls = '') {
+  return `<span class="avatar${cls ? ` ${cls}` : ''}" aria-hidden="true">${url ? `<img class="avatar-img" src="${esc(url)}" alt="">` : esc(initials(name))}</span>`;
+}
 
 // ---------- Daftar ----------
 
 function classRow(c) {
-  const meta = `<small>${esc([c.role === 'kosma' ? 'Kosma' : 'Anggota', people(c.memberCount), campusLine(c)].join(' · '))}</small>`;
+  const meta = `<small>${esc([ROLE_LABEL[c.role] ?? 'Anggota', people(c.memberCount), `Pertemuan ${c.currentMeeting ?? 1}/${c.totalMeetings ?? 16}`, campusLine(c)].join(' · '))}</small>`;
+  const logo = avatarHTML(c.name, c.logoUrl);
   if (c.status === 'pending')
-    return `<div class="set-row"><span><b>${esc(c.name)}</b><small>${esc(campusLine(c))}</small></span><span class="pill t-today">Menunggu persetujuan</span>${menuBtn('data-pending', c.id, `Aksi ${c.name}`)}</div>`;
-  return `<a class="set-row" href="${classUrl(c.id)}"><span class="grow"><b>${esc(c.name)}</b>${meta}</span>${c.pendingCount ? `<span class="pill t-today">${c.pendingCount} permintaan</span>` : ''}${chevron}</a>`;
+    return `<div class="set-row">${logo}<span><b>${esc(c.name)}</b><small>${esc(campusLine(c))}</small></span><span class="pill t-today">Menunggu persetujuan</span>${menuBtn('data-pending', c.id, `Aksi ${c.name}`)}</div>`;
+  return `<a class="set-row" href="${classUrl(c.id)}">${logo}<span class="grow"><b>${esc(c.name)}</b>${meta}</span>${c.pendingCount ? `<span class="pill t-today">${c.pendingCount} permintaan</span>` : ''}${chevron}</a>`;
 }
 
 const created = (cls) => navigate('kelas-detail', { id: cls.id });
@@ -66,38 +73,62 @@ let members = null;
 const detailBox = () => $('#classDetail');
 const reload = () => renderClassDetail(new URLSearchParams(location.hash.split('?')[1]));
 
+function semesterCard(c) {
+  const pct = Math.min(100, Math.round(((c.currentMeeting ?? 1) / (c.totalMeetings ?? 16)) * 100));
+  const end = c.semesterEndDate ? ` · Berakhir ${c.semesterEndDate}` : '';
+  const stepBtns = isAdmin(c.role)
+    ? `<div class="row wrap">${c.currentMeeting > 1 ? `<button type="button" class="btn ghost sm" data-step-meeting="-1">-1 Pertemuan</button>` : ''}${c.currentMeeting < c.totalMeetings ? `<button type="button" class="btn secondary sm" data-step-meeting="1">Pertemuan berikutnya (+1)</button>` : ''}<button type="button" class="btn ghost sm" data-class-edit>Atur semester</button></div>`
+    : '';
+  return `<section class="card stack-sm"><div class="row wrap"><h2 class="grow">Progres semester</h2><span class="pill t-accent">${esc(`Pertemuan ke-${c.currentMeeting ?? 1} dari ${c.totalMeetings ?? 16}`)}</span></div><p class="small text-2">${esc(`${pct}% perjalanan semester${end}`)}</p><div class="sem-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span data-sem-pct="${pct}"></span></div>${stepBtns}</section>`;
+}
+
 function infoTab(c) {
   const about = c.description
     ? `<section class="card"><h2>Tentang kelas</h2><p class="pre text-2">${esc(c.description)}</p></section>`
     : '';
-  const hint =
-    c.role === 'kosma'
-      ? ''
-      : `<section class="card stack-sm"><h2>Di kelas ini</h2><p class="text-2">Penugasan dari PJ otomatis masuk ke daftar Tugas, dan jadwal kuliah kelas muncul di Kalender.</p><div><a class="btn secondary" href="${classUrl(c.id, 'matkul')}">Lihat mata kuliah</a></div></section>`;
-  return `<div class="stack">${about}${hint}${c.role === 'kosma' ? shareHTML(c) : ''}</div>`;
+  const hint = isAdmin(c.role)
+    ? ''
+    : `<section class="card stack-sm"><h2>Di kelas ini</h2><p class="text-2">Penugasan dari PJ otomatis masuk ke daftar Tugas, dan jadwal kuliah kelas muncul di Kalender.</p><div><a class="btn secondary" href="${classUrl(c.id, 'matkul')}">Lihat mata kuliah</a></div></section>`;
+  return `<div class="stack">${semesterCard(c)}${about}${hint}${isAdmin(c.role) ? shareHTML(c) : ''}</div>`;
 }
 
 function courseRow(c, course) {
   const when = course.meetings.map(meetingText).join('; ');
   const pj = course.pjs.length ? `PJ: ${course.pjs.map((p) => p.name).join(', ')}` : 'Belum ada PJ';
-  return `<div class="set-row"><a class="row-link" href="${courseUrl(c.id, course.id)}"><span class="dot" data-color="${esc(course.color)}"></span><span class="grow"><b>${esc(course.name)}</b><small>${esc([course.lecturer, when].filter(Boolean).join(' · ') || 'Belum ada jadwal')}</small><small>${esc(pj)}</small></span>${course.archived ? '<span class="pill t-done">Diarsipkan</span>' : ''}${course.isPj ? '<span class="pill t-accent">PJ</span>' : ''}</a>${c.role === 'kosma' ? menuBtn('data-course-menu', course.id, `Aksi ${course.name}`) : chevron}</div>`;
+  const modePill = course.mode === 'online' ? '<span class="pill t-info">Online</span>' : '';
+  return `<div class="set-row"><a class="row-link" href="${courseUrl(c.id, course.id)}"><span class="dot" data-color="${esc(course.color)}"></span><span class="grow"><b>${esc(course.name)}</b><small>${esc([course.lecturer, when].filter(Boolean).join(' · ') || 'Belum ada jadwal')}</small><small>${esc(pj)}</small></span>${modePill}${course.archived ? '<span class="pill t-done">Diarsipkan</span>' : ''}${course.isPj ? '<span class="pill t-accent">PJ</span>' : ''}</a>${isAdmin(c.role) ? menuBtn('data-course-menu', course.id, `Aksi ${course.name}`) : chevron}</div>`;
 }
 
 function coursesTab(c) {
-  const kosma = c.role === 'kosma';
+  const admin = isAdmin(c.role);
   if (!c.courses.length)
-    return `<div class="card">${emptyHTML('Belum ada mata kuliah', kosma ? 'Tambahkan mata kuliah dan jadwalnya, lalu tunjuk PJ.' : 'Kosma belum menambahkan mata kuliah.', kosma ? actionBtn('Tambah mata kuliah', 'data-course-new') : '')}</div>`;
-  return `<div class="sec-head"><p class="small text-2">${c.courses.length} mata kuliah</p>${kosma ? `<button type="button" class="btn primary sm" data-course-new>${icon('plus', 'i-sm')}Tambah mata kuliah</button>` : ''}</div><div class="card flush">${c.courses.map((x) => courseRow(c, x)).join('')}</div>`;
+    return `<div class="card">${emptyHTML('Belum ada mata kuliah', admin ? 'Tambahkan mata kuliah dan jadwalnya, lalu tunjuk PJ.' : 'Kosma belum menambahkan mata kuliah.', admin ? actionBtn('Tambah mata kuliah', 'data-course-new') : '')}</div>`;
+  return `<div class="sec-head"><p class="small text-2">${c.courses.length} mata kuliah</p>${admin ? `<button type="button" class="btn primary sm" data-course-new>${icon('plus', 'i-sm')}Tambah mata kuliah</button>` : ''}</div><div class="card flush">${c.courses.map((x) => courseRow(c, x)).join('')}</div>`;
 }
 
-function memberRow(m, kosma) {
+function memberRow(m, viewerRole) {
   const me = m.id === state.user.id;
-  return `<div class="set-row"><span class="avatar" aria-hidden="true">${esc(initials(m.name))}</span><span class="grow"><b>${esc(m.name)}${me ? ' (kamu)' : ''}</b>${kosma ? `<small>${esc(m.nim ? `NIM ${m.nim}` : 'Belum ada NIM')}</small>` : ''}</span>${m.role === 'kosma' ? '<span class="pill t-accent">Kosma</span>' : kosma ? menuBtn('data-member-menu', m.id, `Aksi ${m.name}`) : ''}</div>`;
+  const admin = isAdmin(viewerRole);
+  const roleBadge =
+    m.role === 'kosma'
+      ? '<span class="pill t-accent">Kosma</span>'
+      : m.role === 'wakosma'
+        ? '<span class="pill t-info">Wakosma</span>'
+        : '';
+  const pjBadges = (m.pjCourses ?? [])
+    .map((cn) => `<span class="pill t-safe">${esc(`PJ ${cn}`)}</span>`)
+    .join('');
+  const waBtn = m.whatsapp
+    ? `<a class="btn ghost sm" href="https://wa.me/${esc(m.whatsapp)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`Chat WhatsApp ${m.name}`)}">${icon('chat', 'i-sm')}WA</a>`
+    : '';
+  const canMenu =
+    !me &&
+    ((viewerRole === 'kosma' && m.role !== 'kosma') || (viewerRole === 'wakosma' && m.role === 'member'));
+  return `<div class="set-row">${avatarHTML(m.name, m.avatarUrl)}<span class="grow stack-xs"><b>${esc(m.name)}${me ? ' (kamu)' : ''}</b>${admin ? `<small>${esc(m.nim ? `NIM ${m.nim}` : 'Belum ada NIM')}</small>` : ''}${roleBadge || pjBadges ? `<span class="row wrap">${roleBadge}${pjBadges}</span>` : ''}</span>${waBtn}${canMenu ? menuBtn('data-member-menu', m.id, `Aksi ${m.name}`) : ''}</div>`;
 }
 
 async function membersTab(c) {
   members = await get(`/classes/${enc(c.id)}/members`);
-  const kosma = c.role === 'kosma';
   const pending = members.pending?.length
     ? `<section><div class="sec-head"><h2>Menunggu persetujuan</h2></div><div class="card flush">${members.pending
         .map(
@@ -106,13 +137,20 @@ async function membersTab(c) {
         )
         .join('')}</div></section>`
     : '';
-  return `<div class="stack">${pending}<section><div class="sec-head"><h2>${people(members.members.length)}</h2></div><div class="card flush">${members.members.map((m) => memberRow(m, kosma)).join('')}</div></section></div>`;
+  return `<div class="stack">${pending}<section><div class="sec-head"><h2>${people(members.members.length)}</h2></div><div class="card flush">${members.members.map((m) => memberRow(m, c.role)).join('')}</div></section></div>`;
 }
 
-const settingsTab = (c) =>
-  c.role === 'kosma'
-    ? `<div class="stack"><section class="card stack-sm"><h2>Data kelas</h2><p class="text-2">Nama, kampus, deskripsi, dan cara bergabung.</p><div><button type="button" class="btn secondary" data-class-edit>${icon('pencil', 'i-sm')}Ubah kelas</button></div></section><section class="card stack-sm"><h2>Pindahkan peran kosma</h2><p class="text-2">Buka tab Anggota, pilih nama, lalu Jadikan kosma. Setelah itu kamu menjadi anggota biasa dan bisa keluar dari kelas.</p><div><a class="btn secondary" href="${classUrl(c.id, 'anggota')}">Buka Anggota</a></div></section><section class="card stack-sm"><h2>Hapus kelas</h2><p class="text-2">Menghapus kelas beserta tugas turunannya untuk semua anggota.</p><div><button type="button" class="btn danger" data-class-delete>Hapus kelas</button></div></section></div>`
-    : `<section class="card stack-sm"><h2>Keluar dari kelas</h2><p class="text-2">Tugas dan jadwal dari kelas ini hilang dari akunmu. Tugas pribadimu tetap ada.</p><div><button type="button" class="btn danger" data-class-leave>Keluar dari kelas</button></div></section>`;
+const settingsTab = (c) => {
+  const admin = isAdmin(c.role);
+  const logoCard = admin
+    ? `<section class="card stack-sm"><h2>Logo kelas</h2><p class="text-2">Unggah gambar JPEG, PNG, atau WebP (maks. 2 MB) untuk kartu dan header kelas.</p><div class="row wrap">${avatarHTML(c.name, c.logoUrl, 'lg')}<label class="btn secondary sm doc-pick"><span>Unggah logo</span><input type="file" accept="image/jpeg,image/png,image/webp" data-class-logo-input></label>${c.logoUrl ? '<button type="button" class="btn ghost sm" data-class-logo-del>Hapus logo</button>' : ''}</div></section>`
+    : '';
+  if (c.role === 'kosma')
+    return `<div class="stack">${logoCard}<section class="card stack-sm"><h2>Data kelas & semester</h2><p class="text-2">Nama, kampus, deskripsi, akhir semester, total pertemuan, checkpoint, dan cara bergabung.</p><div><button type="button" class="btn secondary" data-class-edit>${icon('pencil', 'i-sm')}Ubah kelas</button></div></section><section class="card stack-sm"><h2>Peran Kosma & Wakosma</h2><p class="text-2">Buka tab Anggota untuk mengangkat Wakosma atau memindahkan peran Kosma.</p><div><a class="btn secondary" href="${classUrl(c.id, 'anggota')}">Buka Anggota</a></div></section><section class="card stack-sm"><h2>Hapus kelas</h2><p class="text-2">Menghapus kelas beserta tugas turunannya untuk semua anggota.</p><div><button type="button" class="btn danger" data-class-delete>Hapus kelas</button></div></section></div>`;
+  if (c.role === 'wakosma')
+    return `<div class="stack">${logoCard}<section class="card stack-sm"><h2>Data kelas & semester</h2><p class="text-2">Ubah deskripsi, akhir semester, total pertemuan, dan checkpoint.</p><div><button type="button" class="btn secondary" data-class-edit>${icon('pencil', 'i-sm')}Ubah kelas</button></div></section><section class="card stack-sm"><h2>Keluar dari kelas</h2><p class="text-2">Tugas dan jadwal dari kelas ini hilang dari akunmu. Tugas pribadimu tetap ada.</p><div><button type="button" class="btn danger" data-class-leave>Keluar dari kelas</button></div></section></div>`;
+  return `<section class="card stack-sm"><h2>Keluar dari kelas</h2><p class="text-2">Tugas dan jadwal dari kelas ini hilang dari akunmu. Tugas pribadimu tetap ada.</p><div><button type="button" class="btn danger" data-class-leave>Keluar dari kelas</button></div></section>`;
+};
 
 const RENDER = { info: infoTab, matkul: coursesTab, anggota: membersTab, pengaturan: settingsTab };
 
@@ -127,10 +165,12 @@ export async function renderClassDetail(params) {
     const body = await RENDER[tab](cls);
     if (current !== cls) return;
     const badge = cls.pendingCount ? ` <span class="count">${cls.pendingCount}</span>` : '';
-    box.innerHTML = `<div class="stack-sm">${`<div>${backBtn('data-back-classes', 'Semua kelas')}</div>`}<div class="row"><h2 class="display grow">${esc(cls.name)}</h2><span class="pill ${cls.role === 'kosma' ? 't-accent' : 't-info'}">${cls.role === 'kosma' ? 'Kosma' : 'Anggota'}</span></div><p class="text-2">${esc([campusLine(cls), cls.faculty, people(cls.memberCount)].join(' · '))}</p></div>
+    const roleTone = cls.role === 'kosma' ? 't-accent' : cls.role === 'wakosma' ? 't-info' : 't-done';
+    box.innerHTML = `<div class="stack-sm"><div>${backBtn('data-back-classes', 'Semua kelas')}</div><div class="row">${avatarHTML(cls.name, cls.logoUrl, 'lg')}<div class="grow"><div class="row wrap"><h2 class="display grow">${esc(cls.name)}</h2><span class="pill ${roleTone}">${esc(ROLE_LABEL[cls.role] ?? 'Anggota')}</span></div><p class="text-2">${esc([campusLine(cls), cls.faculty, people(cls.memberCount)].join(' · '))}</p></div></div></div>
 <div class="seg section fit" role="group" aria-label="Bagian kelas">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${t}${k === 'anggota' ? badge : ''}</button>`).join('')}</div><div>${body}</div>`;
     applyColors(box);
-    if (tab === 'info' && cls.role === 'kosma') bindShare(box, cls, reload);
+    box.querySelectorAll('[data-sem-pct]').forEach((el) => (el.style.width = `${el.dataset.semPct}%`));
+    if (tab === 'info' && isAdmin(cls.role)) bindShare(box, cls, reload);
   } catch (err) {
     current = null;
     box.innerHTML =
@@ -154,9 +194,20 @@ async function act(fn, message) {
 const memberPath = (id) => `/classes/${enc(current.id)}/members/${enc(id)}`;
 
 function memberMenu(btn, id) {
-  const { name } = members.members.find((m) => m.id === id);
-  openMenu(btn, [
-    {
+  const m = members.members.find((x) => x.id === id);
+  const { name } = m;
+  const items = [];
+  if (current.role === 'kosma') {
+    items.push({
+      label: m.role === 'wakosma' ? 'Copot wakosma' : 'Jadikan wakosma',
+      icon: 'users',
+      run: () =>
+        act(
+          () => patch(memberPath(id), { action: m.role === 'wakosma' ? 'remove_wakosma' : 'make_wakosma' }),
+          m.role === 'wakosma' ? 'Wakosma dicopot.' : `${name} sekarang menjadi Wakosma.`,
+        ),
+    });
+    items.push({
       label: 'Jadikan kosma',
       icon: 'shield',
       run: async () => {
@@ -168,22 +219,22 @@ function memberMenu(btn, id) {
         });
         if (ok) await act(() => patch(memberPath(id), { action: 'make_kosma' }), 'Peran kosma dipindahkan.');
       },
+    });
+  }
+  items.push({
+    label: 'Keluarkan dari kelas',
+    icon: 'log-out',
+    danger: true,
+    run: async () => {
+      const ok = await confirmDialog({
+        title: `Keluarkan ${name}?`,
+        message: 'Tugas dari kelas ini hilang dari akunnya. Kodenya masih berlaku sampai kamu menggantinya.',
+        confirmLabel: 'Keluarkan',
+      });
+      if (ok) await act(() => remove(memberPath(id)), 'Anggota dikeluarkan.');
     },
-    {
-      label: 'Keluarkan dari kelas',
-      icon: 'log-out',
-      danger: true,
-      run: async () => {
-        const ok = await confirmDialog({
-          title: `Keluarkan ${name}?`,
-          message:
-            'Tugas dari kelas ini hilang dari akunnya. Kodenya masih berlaku sampai kamu menggantinya.',
-          confirmLabel: 'Keluarkan',
-        });
-        if (ok) await act(() => remove(memberPath(id)), 'Anggota dikeluarkan.');
-      },
-    },
-  ]);
+  });
+  openMenu(btn, items);
 }
 
 function courseMenu(btn, id) {
@@ -293,4 +344,26 @@ $('#page-kelas-detail').addEventListener('click', (e) => {
     return act(() => patch(memberPath(approve.dataset.approve), { action: 'approve' }), 'Anggota disetujui.');
   const reject = on('reject');
   if (reject) return act(() => remove(memberPath(reject.dataset.reject)), 'Permintaan ditolak.');
+  const step = on('step-meeting');
+  if (step) {
+    const next = Math.max(
+      1,
+      Math.min(current.totalMeetings, current.currentMeeting + Number(step.dataset.stepMeeting)),
+    );
+    return act(
+      () => patch(`/classes/${enc(current.id)}`, { currentMeeting: next }),
+      `Checkpoint: Pertemuan ke-${next}.`,
+    );
+  }
+  if (on('class-logo-del')) {
+    return act(() => remove(`/classes/${enc(current.id)}/logo`), 'Logo kelas dihapus.');
+  }
+});
+
+$('#page-kelas-detail').addEventListener('change', async (e) => {
+  const logoInput = e.target.closest('[data-class-logo-input]');
+  if (!logoInput || !logoInput.files?.[0] || !current) return;
+  const file = logoInput.files[0];
+  logoInput.value = '';
+  await act(() => putFile(`/classes/${enc(current.id)}/logo`, file), 'Logo kelas diperbarui.');
 });

@@ -23,7 +23,7 @@ import {
   type ProgressCounts,
 } from '../assignments/service.js';
 import { insertNotifications, pushInBackground } from '../notifications/notify.js';
-import type { CourseAccess } from './access.js';
+import { isClassAdmin, type CourseAccess } from './access.js';
 import type { CreatePostInput, UpdatePostInput } from './schemas.js';
 
 const POST_NOT_FOUND = 'Posting tidak ditemukan.';
@@ -53,9 +53,9 @@ export interface PostView {
   } | null;
 }
 
-/** PJ boleh mengubah posting sendiri dan posting PJ lain di mata kuliah ini; kosma boleh semuanya. */
+/** PJ boleh mengubah posting sendiri dan posting PJ lain di mata kuliah ini; kosma & wakosma boleh semuanya. */
 function mayEdit(access: CourseAccess, userId: string, authorId: string | null, pjIds: Set<string>): boolean {
-  if (access.role === 'kosma') return true;
+  if (isClassAdmin(access.role)) return true;
   return access.isPj && authorId !== null && (authorId === userId || pjIds.has(authorId));
 }
 

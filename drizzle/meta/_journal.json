@@ -43,6 +43,13 @@
       "when": 1797130891475,
       "tag": "0005_task_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797145435099,
+      "tag": "0006_sprint_kelas_v2",
+      "breakpoints": true
     }
   ]
 }

@@ -33,10 +33,15 @@ const line = (s: string) => cleanContext(s).replace(/\s+/g, ' ').trim();
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Samarkan identitas user sendiri bila ikut terketik di pesan, judul tugas, atau deskripsi. */
-export function redactIdentity(user: Pick<User, 'name' | 'nim' | 'email'>, text: string): string {
+export function redactIdentity(
+  user: Pick<User, 'name' | 'nim' | 'email'> & { whatsapp?: string | null },
+  text: string,
+): string {
   const full = user.name.trim().length >= 3 ? escapeRegExp(user.name.trim()).replace(/\s+/g, '\\s+') : null;
   let out = text.replace(new RegExp(escapeRegExp(user.email), 'gi'), '[email]');
   if (user.nim) out = out.replace(new RegExp(`(?<!\\d)${escapeRegExp(user.nim)}(?!\\d)`, 'g'), '[nim]');
+  if (user.whatsapp)
+    out = out.replace(new RegExp(`(?<!\\d)${escapeRegExp(user.whatsapp)}(?!\\d)`, 'g'), '[telepon]');
   if (full) out = out.replace(new RegExp(`(?<!\\p{L})${full}(?!\\p{L})`, 'giu'), '[nama]');
   return out;
 }

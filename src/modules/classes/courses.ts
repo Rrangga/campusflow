@@ -12,9 +12,16 @@ import {
 } from '../../db/schema.js';
 import { AppError, validationError } from '../../lib/errors.js';
 import { deleteAssignments } from '../assignments/service.js';
-import type { CreateCourseInput, UpdateCourseInput } from './schemas.js';
+import type { CourseSettingsInput, CreateCourseInput, UpdateCourseInput } from './schemas.js';
 
 const MAX_COURSES = 40;
+
+export interface CourseWeights {
+  uts: number;
+  uas: number;
+  individual: number;
+  group: number;
+}
 
 export interface CourseView {
   id: string;
@@ -23,10 +30,46 @@ export interface CourseView {
   lecturer: string | null;
   color: string;
   archived: boolean;
+  mode: ClassCourse['mode'];
+  meetUrl: string | null;
+  maxAbsences: number;
+  syllabus: { fileName: string; updatedAt: string } | null;
+  weights: CourseWeights | null;
   meetings: Array<{ dayOfWeek: number; startTime: string; endTime: string; room: string | null }>;
-  pjs: Array<{ id: string; name: string }>;
+  pjs: Array<{ id: string; name: string; whatsapp: string | null; avatarUrl: string | null }>;
   /** Pemanggil adalah PJ mata kuliah ini. */
   isPj: boolean;
+}
+
+/** Validasi 4 komponen bobot nilai: boleh semuanya kosong, atau semuanya terisi dengan total tepat 100%. */
+function validateWeights(
+  current: Pick<ClassCourse, 'weightUts' | 'weightUas' | 'weightIndividual' | 'weightGroup'>,
+  patch: Partial<Pick<ClassCourse, 'weightUts' | 'weightUas' | 'weightIndividual' | 'weightGroup'>>,
+): void {
+  const touched =
+    patch.weightUts !== undefined ||
+    patch.weightUas !== undefined ||
+    patch.weightIndividual !== undefined ||
+    patch.weightGroup !== undefined;
+  if (!touched) return;
+  const vals = [
+    patch.weightUts !== undefined ? patch.weightUts : current.weightUts,
+    patch.weightUas !== undefined ? patch.weightUas : current.weightUas,
+    patch.weightIndividual !== undefined ? patch.weightIndividual : current.weightIndividual,
+    patch.weightGroup !== undefined ? patch.weightGroup : current.weightGroup,
+  ];
+  if (vals.every((v) => v === null)) return;
+  if (vals.some((v) => v === null))
+    throw validationError(
+      { weights: 'Isi keempat komponen bobot nilai (UTS, UAS, Tugas Mandiri, Tugas Kelompok)' },
+      'Bobot nilai belum lengkap.',
+    );
+  const sum = (vals as number[]).reduce((a, b) => a + b, 0);
+  if (sum !== 100)
+    throw validationError(
+      { weights: `Total bobot penilaian harus tepat 100% (saat ini ${sum}%)` },
+      `Total bobot penilaian harus 100%, bukan ${sum}%.`,
+    );
 }
 
 /** Lengkapi mata kuliah dengan pertemuan dan PJ (dua query untuk seluruh daftar). */
@@ -40,7 +83,13 @@ async function toViews(courses: ClassCourse[], userId: string): Promise<CourseVi
       .where(inArray(classCourseMeetings.courseId, ids))
       .orderBy(asc(classCourseMeetings.dayOfWeek), asc(classCourseMeetings.startTime)),
     getDb()
-      .select({ courseId: coursePjs.courseId, id: users.id, name: users.name })
+      .select({
+        courseId: coursePjs.courseId,
+        id: users.id,
+        name: users.name,
+        whatsapp: users.whatsapp,
+        avatarUpdatedAt: users.avatarUpdatedAt,
+      })
       .from(coursePjs)
       .innerJoin(users, eq(users.id, coursePjs.userId))
       .where(inArray(coursePjs.courseId, ids))
@@ -53,6 +102,22 @@ async function toViews(courses: ClassCourse[], userId: string): Promise<CourseVi
     lecturer: c.lecturer,
     color: c.color,
     archived: c.archived,
+    mode: c.mode,
+    meetUrl: c.meetUrl,
+    maxAbsences: c.maxAbsences,
+    syllabus:
+      c.syllabusFileName && c.syllabusUpdatedAt
+        ? { fileName: c.syllabusFileName, updatedAt: c.syllabusUpdatedAt.toISOString() }
+        : null,
+    weights:
+      c.weightUts !== null && c.weightUas !== null && c.weightIndividual !== null && c.weightGroup !== null
+        ? {
+            uts: c.weightUts,
+            uas: c.weightUas,
+            individual: c.weightIndividual,
+            group: c.weightGroup,
+          }
+        : null,
     meetings: meetings
       .filter((m) => m.courseId === c.id)
       .map(({ dayOfWeek, startTime, endTime, room }) => ({
@@ -61,7 +126,14 @@ async function toViews(courses: ClassCourse[], userId: string): Promise<CourseVi
         endTime: endTime.slice(0, 5),
         room,
       })),
-    pjs: pjs.filter((p) => p.courseId === c.id).map(({ id, name }) => ({ id, name })),
+    pjs: pjs
+      .filter((p) => p.courseId === c.id)
+      .map(({ id, name, whatsapp, avatarUpdatedAt }) => ({
+        id,
+        name,
+        whatsapp,
+        avatarUrl: avatarUpdatedAt ? `/api/users/${id}/avatar?v=${avatarUpdatedAt.getTime()}` : null,
+      })),
     isPj: pjs.some((p) => p.courseId === c.id && p.id === userId),
   }));
 }
@@ -114,6 +186,7 @@ export async function updateCourse(
   course: ClassCourse,
   { meetings, ...patch }: UpdateCourseInput,
 ): Promise<ClassCourse> {
+  validateWeights(course, patch);
   const set = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
   return getDb().transaction(async (tx) => {
     if (meetings) await replaceMeetings(tx, course.id, meetings);
@@ -142,6 +215,50 @@ export async function deleteCourse(courseId: string): Promise<void> {
     await deleteAssignments(tx, eq(assignments.courseId, courseId));
     await tx.delete(classCourses).where(eq(classCourses.id, courseId));
   });
+}
+
+export async function updateCourseSettings(
+  course: ClassCourse,
+  patch: CourseSettingsInput,
+): Promise<ClassCourse> {
+  validateWeights(course, patch);
+  const set = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+  if (!Object.keys(set).length) return course;
+  const [row] = await getDb()
+    .update(classCourses)
+    .set({ ...set, updatedAt: sql`now()` })
+    .where(eq(classCourses.id, course.id))
+    .returning();
+  return row ?? course;
+}
+
+export async function setSyllabus(
+  course: ClassCourse,
+  fileName: string,
+  content: Buffer,
+): Promise<ClassCourse> {
+  const [row] = await getDb()
+    .update(classCourses)
+    .set({ syllabusFileName: fileName, syllabusContent: content, syllabusUpdatedAt: new Date() })
+    .where(eq(classCourses.id, course.id))
+    .returning();
+  return row ?? course;
+}
+
+export async function clearSyllabus(course: ClassCourse): Promise<void> {
+  await getDb()
+    .update(classCourses)
+    .set({ syllabusFileName: null, syllabusContent: null, syllabusUpdatedAt: null })
+    .where(eq(classCourses.id, course.id));
+}
+
+export async function getSyllabus(courseId: string): Promise<{ fileName: string; content: Buffer } | null> {
+  const [row] = await getDb()
+    .select({ fileName: classCourses.syllabusFileName, content: classCourses.syllabusContent })
+    .from(classCourses)
+    .where(eq(classCourses.id, courseId))
+    .limit(1);
+  return row?.fileName && row.content ? { fileName: row.fileName, content: row.content } : null;
 }
 
 /** Ganti daftar PJ; semuanya harus anggota aktif kelas itu. */

@@ -50,7 +50,17 @@ export async function requireMember(
   return row;
 }
 
-/** Kosma kelas ini; anggota biasa → 403, bukan anggota → 404. */
+export const isClassAdmin = (role: ClassMember['role']): boolean => role === 'kosma' || role === 'wakosma';
+
+/** Kosma atau wakosma kelas ini; anggota biasa → 403, bukan anggota → 404. */
+export async function requireClassAdmin(userId: string, rawClassId: unknown): Promise<ClassAccess> {
+  const access = await requireMember(userId, rawClassId);
+  if (!isClassAdmin(access.role))
+    throw new AppError(403, 'FORBIDDEN', 'Hanya kosma atau wakosma yang bisa melakukan ini.');
+  return access;
+}
+
+/** Kosma kelas ini; selain kosma → 403, bukan anggota → 404. */
 export async function requireKosma(userId: string, rawClassId: unknown): Promise<ClassAccess> {
   const access = await requireMember(userId, rawClassId);
   if (access.role !== 'kosma') throw new AppError(403, 'FORBIDDEN', 'Hanya kosma yang bisa melakukan ini.');
@@ -72,10 +82,10 @@ export async function requireCourse(
     .limit(1);
   if (!row) throw notFound(COURSE_NOT_FOUND);
   const isPj = row.pj !== null;
-  return { ...access, course: row.course, isPj, canManage: isPj || access.role === 'kosma' };
+  return { ...access, course: row.course, isPj, canManage: isPj || isClassAdmin(access.role) };
 }
 
-/** PJ mata kuliah itu atau kosma; anggota lain → 403. */
+/** PJ mata kuliah itu, kosma, atau wakosma; anggota lain → 403. */
 export async function requireCourseManager(
   userId: string,
   rawClassId: unknown,
@@ -83,6 +93,10 @@ export async function requireCourseManager(
 ): Promise<CourseAccess> {
   const access = await requireCourse(userId, rawClassId, rawCourseId);
   if (!access.canManage)
-    throw new AppError(403, 'FORBIDDEN', 'Hanya PJ mata kuliah atau kosma yang bisa melakukan ini.');
+    throw new AppError(
+      403,
+      'FORBIDDEN',
+      'Hanya PJ mata kuliah, kosma, atau wakosma yang bisa melakukan ini.',
+    );
   return access;
 }

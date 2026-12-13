@@ -1,8 +1,8 @@
 import type { RequestHandler } from 'express';
 import { AppError } from '../lib/errors.js';
 
-/** Hanya rute pembuatan lampiran yang boleh menerima isi berkas mentah. */
-const UPLOAD_PATH = /\/attachments$/;
+/** Hanya rute unggah biner yang boleh menerima `application/octet-stream`. */
+const UPLOAD_PATH = /\/(?:attachments|avatar|logo|syllabus|materials\/file|proof)$/;
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
@@ -32,7 +32,10 @@ export function originCheck(appOrigin: string): RequestHandler {
     const hasBody = length > 0 || req.get('transfer-encoding') !== undefined;
     // Unggah lampiran mengirim isi berkas apa adanya. application/octet-stream bukan tipe "sederhana"
     // CORS, jadi origin lain tidak bisa memicunya, dan pemeriksaan Origin di atas tetap berlaku.
-    const upload = req.method === 'POST' && req.is('application/octet-stream') && UPLOAD_PATH.test(req.path);
+    const upload =
+      (req.method === 'POST' || req.method === 'PUT') &&
+      req.is('application/octet-stream') &&
+      UPLOAD_PATH.test(req.path);
     if (hasBody && !req.is('application/json') && !upload) {
       throw new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Data harus dikirim sebagai JSON.');
     }

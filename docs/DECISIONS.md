@@ -231,3 +231,13 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
   - **Keamanan konteks**: `<dokumen_tugas>` dan `<panduan_tugas>` diperlakukan sebagai data di `prompt.ts`, tag penutup dibersihkan di `cleanContext`, dan identitas user disamarkan di `redactIdentity`.
 - **Konsekuensi:** Ukuran dump database tumbuh seiring unggahan (dibatasi `ATTACH_MAX_MB`, `ATTACH_MAX_PER_TASK`, `ATTACH_MAX_MB_PER_USER`). Dokumen hasil scan/gambar belum terbaca sampai ada OCR atau model visi. Nama orang lain di dalam dokumen PJ tetap terkirim ke penyedia AI (dicatat di `/privasi`).
 
+## ADR-036 Sprint Kelas v2: Wakosma, Profil/WA, Materi, Semester, Silabus, Presensi, dan Logo
+- **Konteks:** Permintaan Sprint Kelas v2 menambahkan peran `wakosma`, avatar/WhatsApp profil, mode Online/Offline + link Google Meet, arsip materi per pertemuan, periode semester & checkpoint, info UTS/UAS/Quiz + silabus PDF + bobot nilai, presensi & pengajuan izin/sakit dengan bukti surat, serta logo kelas & aplikasi.
+- **Keputusan:**
+  - **Penyimpanan biner di PostgreSQL (`bytea`)**: mengikuti ADR-035 agar container `app` tetap `read_only` tanpa volume baru dan seluruh berkas (avatar, logo kelas, silabus PDF, materi, bukti surat izin) otomatis ikut `backup.sh` dan `restore.sh`. Jenis berkas selalu divalidasi lewat magic bytes (JPEG/PNG/WebP untuk gambar; PDF/DOCX/teks/gambar untuk materi; PDF untuk silabus; PDF/JPEG/PNG untuk bukti izin).
+  - **Hierarki peran kelas**: `kosma` (pemilik penuh: hapus kelas, transfer kosma, angkat/copot wakosma) > `wakosma` (mendampingi operasional kelas: kelola mata kuliah, jadwal, semester/checkpoint, anggota pending, logo kelas, PJ, dan seluruh konten mata kuliah) > `pj` (mengelola mata kuliah yang ditugaskan: posting, mode/GMeet, materi, ujian, silabus, bobot, presensi & verifikasi izin) > `member`. Guard terpusat di `src/modules/classes/access.ts` (`requireClassAdmin`, `requireKosma`, `requireCourseManager`).
+  - **Privasi AI**: nomor WhatsApp user tidak pernah masuk konteks AI dan ikut disamarkan di `redactIdentity`.
+  - **Logo utama aplikasi**: `scripts/gen-icons.mjs` dan `public/index.html` disiapkan memakai `public/icons/logo-buatan.jpeg` bila file tersebut tersedia di server, dengan fallback ke `icon.svg`.
+- **Konsekuensi:** Semua unggahan dibatasi ukuran ketat (avatar & logo kelas maks 2 MB; bukti izin & materi maks 5 MB; silabus PDF maks 10 MB) agar ukuran database tetap terkendali.
+
+

@@ -13,7 +13,7 @@ Semua task yang diminta sudah selesai (KLS-00 sampai KLS-19) dan berjalan di htt
 | Branch | `kelas` sudah di-merge ke `main` secara lokal (13 Des 2026) |
 | Remote git | Tidak ada. Kode hanya tersimpan di VPS ini |
 | Produksi | Menjalankan kode `kelas`; `/healthz` ok |
-| Migrasi terakhir | `0005_task_attachments` |
+| Migrasi terakhir | `0006_sprint_kelas_v2` |
 | Test | 330 lulus di 31 file, lint dan typecheck bersih (commit `cea4ffd`; sesudahnya hanya dokumen, `smoke.sh`, dan berkas compose dev) |
 | Smoke | Dev 108 cek, produksi 86 cek, lulus. Bagian panel peneliti dilewati di produksi |
 | Data produksi saat deploy | 97 user, 107 tugas, 22 jadwal; jumlahnya sama sebelum dan sesudah migrasi |

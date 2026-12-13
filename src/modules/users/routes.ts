@@ -1,9 +1,11 @@
 import { and, eq, ne } from 'drizzle-orm';
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { getDb } from '../../db/client.js';
 import { userIdentities, users, type User } from '../../db/schema.js';
-import { AppError, conflict, validationError } from '../../lib/errors.js';
+import { AppError, conflict, notFound, validationError } from '../../lib/errors.js';
+import { detectImageMime, MB, normalizeWhatsapp, rawBodyBuffer } from '../../lib/files.js';
+import { requireUuid } from '../../lib/ids.js';
 import { parseOrThrow } from '../../lib/validate.js';
 import { currentUser, requireAuth } from '../../middleware/auth.js';
 import { clearSessionCookie } from '../auth/cookies.js';
@@ -36,6 +38,7 @@ const profileSchema = z
     university: universityField.optional(),
     semester: semesterField.optional(),
     classGroup: classGroupField.optional(),
+    whatsapp: z.string().trim().max(30, 'Nomor WhatsApp terlalu panjang').nullable().optional(),
   })
   .strict();
 
@@ -107,11 +110,52 @@ async function updateProfile(user: User, input: Partial<User>): Promise<User> {
 
 export function usersRouter(): Router {
   const router = Router();
-  router.use('/me', requireAuth);
+  const avatarRaw = express.raw({ type: 'application/octet-stream', limit: 2 * MB });
+  router.use(['/me', '/users/:id/avatar'], requireAuth);
 
   router.patch('/me', async (req, res) => {
     const input = parseOrThrow(profileSchema, req.body);
-    res.json({ user: toPublicUser(await updateProfile(currentUser(req), input)) });
+    const patch: Partial<User> = {
+      ...input,
+      ...(input.whatsapp !== undefined ? { whatsapp: normalizeWhatsapp(input.whatsapp) } : {}),
+    };
+    res.json({ user: toPublicUser(await updateProfile(currentUser(req), patch)) });
+  });
+
+  router.put('/me/avatar', avatarRaw, async (req, res) => {
+    const buf = rawBodyBuffer(req, 2);
+    const mime = detectImageMime(buf);
+    if (!mime)
+      throw new AppError(415, 'UNSUPPORTED_FILE', 'Foto profil harus berupa gambar JPEG, PNG, atau WebP.');
+    const updated = await updateUser(currentUser(req).id, {
+      avatarMime: mime,
+      avatarContent: buf,
+      avatarUpdatedAt: new Date(),
+    });
+    res.json({ user: toPublicUser(updated) });
+  });
+
+  router.delete('/me/avatar', async (req, res) => {
+    await updateUser(currentUser(req).id, {
+      avatarMime: null,
+      avatarContent: null,
+      avatarUpdatedAt: null,
+    });
+    res.status(204).end();
+  });
+
+  router.get('/users/:id/avatar', async (req, res) => {
+    const id = requireUuid(req.params.id, 'Foto profil tidak ditemukan.');
+    const [row] = await getDb()
+      .select({ mime: users.avatarMime, content: users.avatarContent })
+      .from(users)
+      .where(eq(users.id, id))
+      .limit(1);
+    if (!row?.mime || !row.content) throw notFound('Foto profil tidak ditemukan.');
+    res.setHeader('Content-Type', row.mime);
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.setHeader('Content-Security-Policy', "default-src 'none'");
+    res.end(row.content);
   });
 
   // Sekali per akun; kolom yang dikosongkan tidak menimpa data yang sudah ada.

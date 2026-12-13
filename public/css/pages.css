@@ -231,3 +231,17 @@ fieldset>.label{margin-bottom:6px}
 .mention-item:hover,.mention-item[aria-selected=true]{background:var(--selected)}
 .mention-course{font-size:12px;color:var(--text-2)}
 .mention-empty{padding:var(--s2) var(--s3)}
+
+/* Sprint Kelas v2: logo, avatar, semester bar, bobot, presensi */
+.brand-logo{border-radius:6px;object-fit:cover}
+.avatar-img{width:100%;height:100%;border-radius:inherit;object-fit:cover;display:block}
+.stack-xs{display:flex;flex-direction:column;gap:4px}
+.sem-bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.sem-bar span{display:block;height:100%;background:var(--accent);border-radius:99px}
+.weights-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2)}
+.weights-grid>div{padding:var(--s2);text-align:center;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r)}
+.weights-grid b{display:block;font-size:15px}
+.weights-grid small{color:var(--text-2);font-size:12px}
+.mat-select{min-height:34px;padding:4px 8px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--surface);color:var(--text);font:inherit;font-size:13px}
+.att-btn{min-width:28px;height:28px;border-radius:6px;border:1px solid var(--line-strong);background:var(--surface);font-size:12px;font-weight:600}
+.att-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}

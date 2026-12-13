@@ -18,7 +18,7 @@ import { requireUuid } from '../../lib/ids.js';
 import { deleteAssignments, removeClassTasks, syncClassAssignmentsSafely } from '../assignments/service.js';
 import { insertNotifications, pushInBackground } from '../notifications/notify.js';
 import { isUniqueViolation } from '../auth/service.js';
-import { CLASS_NOT_FOUND, type ClassAccess } from './access.js';
+import { CLASS_NOT_FOUND, isClassAdmin, type ClassAccess } from './access.js';
 import {
   CODE_ALPHABET,
   CODE_LENGTH,
@@ -92,6 +92,9 @@ function assertNim(user: User): void {
 
 // ---------- Bentuk respons ----------
 
+const logoUrlOf = (id: string, updatedAt: Date | null) =>
+  updatedAt ? `/api/classes/${id}/logo?v=${updatedAt.getTime()}` : null;
+
 const classInfo = (c: Class) => ({
   id: c.id,
   name: c.name,
@@ -100,6 +103,10 @@ const classInfo = (c: Class) => ({
   studyProgram: c.studyProgram,
   term: c.term,
   description: c.description,
+  semesterEndDate: c.semesterEndDate,
+  totalMeetings: c.totalMeetings,
+  currentMeeting: c.currentMeeting,
+  logoUrl: logoUrlOf(c.id, c.logoUpdatedAt),
 });
 
 /** Teks ajakan siap tempel (SPRINT_KELAS §3.1); baris kosong dilewati. */
@@ -113,16 +120,18 @@ Gabung: ${link}
 Kode kelas: ${c.joinCode}`;
 }
 
-/** Detail kelas; kode, tautan, dan jumlah permintaan gabung hanya untuk kosma. */
+/** Detail kelas; kode, tautan, dan jumlah permintaan gabung untuk kosma dan wakosma. */
 export async function classDetail({ cls, role }: ClassAccess, env: Env) {
+  const admin = isClassAdmin(role);
   const detail = {
     ...classInfo(cls),
     role,
+    isAdmin: admin,
     memberCount: await countMembers(getDb(), cls.id, 'active'),
     joinMode: cls.joinMode,
     joinOpen: cls.joinOpen,
   };
-  if (role !== 'kosma') return detail;
+  if (!admin) return detail;
   const shareLink = `${env.APP_ORIGIN}/j/${cls.joinCode}`;
   return {
     ...detail,
@@ -167,6 +176,10 @@ export async function listClasses(userId: string) {
       university: classes.university,
       studyProgram: classes.studyProgram,
       term: classes.term,
+      semesterEndDate: classes.semesterEndDate,
+      totalMeetings: classes.totalMeetings,
+      currentMeeting: classes.currentMeeting,
+      logoUpdatedAt: classes.logoUpdatedAt,
       role: classMembers.role,
       status: classMembers.status,
       memberCount: memberCount('active'),
@@ -176,14 +189,50 @@ export async function listClasses(userId: string) {
     .innerJoin(classes, eq(classes.id, classMembers.classId))
     .where(eq(classMembers.userId, userId))
     .orderBy(asc(classMembers.status), asc(classes.name), asc(classes.id));
-  return rows.map(({ pendingCount, ...row }) => (row.role === 'kosma' ? { ...row, pendingCount } : row));
+  return rows.map(({ pendingCount, logoUpdatedAt, ...row }) => {
+    const base = { ...row, logoUrl: logoUrlOf(row.id, logoUpdatedAt) };
+    return isClassAdmin(row.role) ? { ...base, pendingCount } : base;
+  });
 }
 
 export async function updateClass(cls: Class, patch: UpdateClassInput): Promise<Class> {
   const set = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
   if (!Object.keys(set).length) return cls;
+  const total = (set.totalMeetings as number | undefined) ?? cls.totalMeetings;
+  const current = (set.currentMeeting as number | undefined) ?? cls.currentMeeting;
+  if (current > total) {
+    throw validationError(
+      { currentMeeting: `Pertemuan berjalan tidak boleh melebihi total pertemuan (${total})` },
+      'Checkpoint pertemuan melebihi total pertemuan.',
+    );
+  }
   const [row] = await getDb().update(classes).set(set).where(eq(classes.id, cls.id)).returning();
   return row ?? cls;
+}
+
+export async function setClassLogo(cls: Class, mime: string, content: Buffer): Promise<Class> {
+  const [row] = await getDb()
+    .update(classes)
+    .set({ logoMime: mime, logoContent: content, logoUpdatedAt: new Date() })
+    .where(eq(classes.id, cls.id))
+    .returning();
+  return row ?? cls;
+}
+
+export async function clearClassLogo(cls: Class): Promise<void> {
+  await getDb()
+    .update(classes)
+    .set({ logoMime: null, logoContent: null, logoUpdatedAt: null })
+    .where(eq(classes.id, cls.id));
+}
+
+export async function getClassLogo(classId: string): Promise<{ mime: string; content: Buffer } | null> {
+  const [row] = await getDb()
+    .select({ mime: classes.logoMime, content: classes.logoContent })
+    .from(classes)
+    .where(eq(classes.id, classId))
+    .limit(1);
+  return row?.mime && row.content ? { mime: row.mime, content: row.content } : null;
 }
 
 /** Kode baru; kode dan tautan lama langsung mati. */
@@ -289,25 +338,52 @@ export async function joinClass(
 // ---------- Anggota ----------
 
 export async function listMembers({ cls, role }: ClassAccess) {
-  const kosma = role === 'kosma';
-  const rows = await getDb()
-    .select({
-      id: users.id,
-      name: users.name,
-      nim: users.nim,
-      role: classMembers.role,
-      status: classMembers.status,
-      joinedAt: classMembers.joinedAt,
-    })
-    .from(classMembers)
-    .innerJoin(users, eq(users.id, classMembers.userId))
-    .where(eq(classMembers.classId, cls.id))
-    .orderBy(desc(eq(classMembers.role, 'kosma')), asc(users.name), asc(users.id));
-  const dto = ({ status: _status, nim, joinedAt, ...m }: (typeof rows)[number]) =>
-    kosma ? { ...m, nim, joinedAt: joinedAt.toISOString() } : m;
+  const admin = isClassAdmin(role);
+  const [rows, pjs] = await Promise.all([
+    getDb()
+      .select({
+        id: users.id,
+        name: users.name,
+        nim: users.nim,
+        whatsapp: users.whatsapp,
+        avatarUpdatedAt: users.avatarUpdatedAt,
+        role: classMembers.role,
+        status: classMembers.status,
+        joinedAt: classMembers.joinedAt,
+      })
+      .from(classMembers)
+      .innerJoin(users, eq(users.id, classMembers.userId))
+      .where(eq(classMembers.classId, cls.id))
+      .orderBy(
+        desc(eq(classMembers.role, 'kosma')),
+        desc(eq(classMembers.role, 'wakosma')),
+        asc(users.name),
+        asc(users.id),
+      ),
+    getDb()
+      .select({ userId: coursePjs.userId, courseName: classCourses.name })
+      .from(coursePjs)
+      .innerJoin(classCourses, eq(classCourses.id, coursePjs.courseId))
+      .where(eq(classCourses.classId, cls.id))
+      .orderBy(asc(classCourses.name)),
+  ]);
+  const pjMap = new Map<string, string[]>();
+  for (const p of pjs) {
+    const list = pjMap.get(p.userId) ?? [];
+    list.push(p.courseName);
+    pjMap.set(p.userId, list);
+  }
+  const dto = ({ status: _status, nim, joinedAt, avatarUpdatedAt, ...m }: (typeof rows)[number]) => {
+    const base = {
+      ...m,
+      avatarUrl: avatarUpdatedAt ? `/api/users/${m.id}/avatar?v=${avatarUpdatedAt.getTime()}` : null,
+      pjCourses: pjMap.get(m.id) ?? [],
+    };
+    return admin ? { ...base, nim, joinedAt: joinedAt.toISOString() } : base;
+  };
   return {
     members: rows.filter((m) => m.status === 'active').map(dto),
-    ...(kosma ? { pending: rows.filter((m) => m.status === 'pending').map(dto) } : {}),
+    ...(admin ? { pending: rows.filter((m) => m.status === 'pending').map(dto) } : {}),
   };
 }
 
@@ -351,13 +427,33 @@ export async function leaveClass(rawClassId: unknown, userId: string): Promise<v
   });
 }
 
-/** Keluarkan anggota atau tolak permintaan gabung. */
-export async function removeMember({ cls }: ClassAccess, rawUserId: unknown): Promise<void> {
+/** Keluarkan anggota atau tolak permintaan gabung. Wakosma tidak bisa mengeluarkan kosma/wakosma. */
+export async function removeMember({ cls, role }: ClassAccess, rawUserId: unknown): Promise<void> {
   await getDb().transaction(async (tx) => {
     await lockClass(tx, cls.id);
     const member = await getMember(tx, cls.id, rawUserId);
     if (member.role === 'kosma') throw conflict('Kosma tidak bisa dikeluarkan. Pindahkan perannya dulu.');
+    if (role === 'wakosma' && member.role === 'wakosma')
+      throw new AppError(403, 'FORBIDDEN', 'Hanya kosma yang bisa mengeluarkan wakosma.');
     await dropMember(tx, cls.id, member.userId);
+  });
+}
+
+/** Angkat atau copot Wakil Kosma (khusus kosma). */
+export async function setWakosma(
+  { cls }: ClassAccess,
+  rawUserId: unknown,
+  makeWakosma: boolean,
+): Promise<void> {
+  await getDb().transaction(async (tx) => {
+    await lockClass(tx, cls.id);
+    const target = await getMember(tx, cls.id, rawUserId);
+    if (target.role === 'kosma') throw conflict('Kosma tidak bisa diubah menjadi wakosma.');
+    if (target.status !== 'active') throw conflict('Setujui dulu anggota ini sebelum mengubah perannya.');
+    await tx
+      .update(classMembers)
+      .set({ role: makeWakosma ? 'wakosma' : 'member' })
+      .where(and(eq(classMembers.classId, cls.id), eq(classMembers.userId, target.userId)));
   });
 }
 

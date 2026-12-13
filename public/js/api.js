@@ -90,11 +90,11 @@ export const remove = (path, body, opts) => api(path, { ...opts, method: 'DELETE
 export const put = (path, body, opts) => api(path, { ...opts, method: 'PUT', body });
 
 /** Unggah satu berkas mentah (application/octet-stream) dengan nama di header X-File-Name. */
-export async function uploadFile(path, file) {
+export async function uploadFile(path, file, method = 'POST') {
   let res;
   try {
     res = await fetch(`/api${path}`, {
-      method: 'POST',
+      method,
       credentials: 'same-origin',
       headers: {
         Accept: 'application/json',
@@ -107,7 +107,10 @@ export async function uploadFile(path, file) {
     if (err?.name === 'AbortError') throw err;
     throw new ApiError(0, 'NETWORK', 'Tidak dapat terhubung ke server. Periksa koneksi internetmu.');
   }
+  if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
   if (!res.ok) throw toError(res, data, false);
   return data;
 }
+
+export const putFile = (path, file) => uploadFile(path, file, 'PUT');

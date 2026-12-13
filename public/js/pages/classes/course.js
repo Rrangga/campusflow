@@ -23,6 +23,7 @@ import {
   toast,
 } from '../../utils.js';
 import { meetingText } from './common.js';
+import { mountCourseAcademics, openCourseSettingsForm } from './academics.js';
 import { openAttendanceForm, openPostForm } from './post-forms.js';
 
 const enc = encodeURIComponent;
@@ -111,12 +112,36 @@ function draw() {
   const facts = [
     course.code,
     course.lecturer,
-    course.pjs.length ? `PJ: ${course.pjs.map((p) => p.name).join(', ')}` : 'Belum ada PJ',
+    `Pertemuan ke-${cls.currentMeeting ?? 1} dari ${cls.totalMeetings ?? 16}`,
   ];
+  const pjsHTML = course.pjs.length
+    ? `<div class="row wrap small text-2"><span>PJ:</span>${course.pjs
+        .map(
+          (p) =>
+            `<span class="row"><b>${esc(p.name)}</b>${p.whatsapp ? `<a class="btn ghost sm" href="https://wa.me/${esc(p.whatsapp)}" target="_blank" rel="noopener noreferrer">${icon('chat', 'i-sm')}WA</a>` : ''}</span>`,
+        )
+        .join('')}</div>`
+    : '<p class="small text-2">Belum ada PJ</p>';
+  const modePill = `<span class="pill ${course.mode === 'online' ? 't-info' : 't-done'}">${course.mode === 'online' ? 'Kelas Online' : 'Kelas Offline'}</span>`;
+  const meetBtn =
+    course.meetUrl && safeUrl(course.meetUrl)
+      ? `<a class="btn ${course.mode === 'online' ? 'primary' : 'secondary'} sm" href="${esc(course.meetUrl)}" target="_blank" rel="noopener noreferrer">${icon('link', 'i-sm')}Gabung Google Meet</a>`
+      : '';
+  const cfgBtn = course.canManage
+    ? `<button type="button" class="btn secondary sm" data-open-course-cfg>${icon('settings', 'i-sm')}Mode, GMeet & Bobot</button>`
+    : '';
   const box = $('#courseBody');
-  box.innerHTML = `<div class="stack-sm"><div>${backBtn('data-back-class', cls.name)}</div><h2 class="display">${esc(course.name)}</h2><p class="text-2">${esc(facts.filter(Boolean).join(' · '))}</p>${course.meetings.length ? `<p class="small text-2">${esc(course.meetings.map(meetingText).join('; '))}</p>` : ''}</div>
-<div class="cols course-cols section">${attendanceHTML()}${feedHTML()}</div>`;
+  box.innerHTML = `<div class="stack-sm"><div>${backBtn('data-back-class', cls.name)}</div><div class="row wrap"><h2 class="display grow">${esc(course.name)}</h2>${modePill}</div><p class="text-2">${esc(facts.filter(Boolean).join(' · '))}</p>${pjsHTML}${course.meetings.length ? `<p class="small text-2">${esc(course.meetings.map(meetingText).join('; '))}</p>` : ''}${meetBtn || cfgBtn ? `<div class="row wrap">${meetBtn}${cfgBtn}</div>` : ''}</div>
+<div class="cols course-cols section">${attendanceHTML()}${feedHTML()}</div>
+<div id="courseAcademics" class="section"></div>`;
   sizeBars(box);
+  mountCourseAcademics($('#courseAcademics'), {
+    basePath: base(),
+    cls,
+    course,
+    tz: tz(),
+    onCourseChanged: reload,
+  });
 }
 
 export async function renderCourse(params) {
@@ -197,6 +222,7 @@ $('#page-matkul').addEventListener('click', (e) => {
   if (on('retry')) return reload();
   if (!view) return;
   if (on('back-class')) return navigate('kelas-detail', { id: view.class.id, tab: 'matkul' });
+  if (on('open-course-cfg')) return openCourseSettingsForm(base(), view.course, reload);
   const more = on('more');
   if (more) return loadMore(more);
   const add = on('post-new');

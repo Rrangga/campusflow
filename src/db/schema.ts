@@ -56,9 +56,18 @@ export const assignmentTarget = pgEnum('assignment_target', [
   'class',
 ]);
 export const classJoinMode = pgEnum('class_join_mode', ['open', 'approval']);
-export const classMemberRole = pgEnum('class_member_role', ['kosma', 'member']);
+export const classMemberRole = pgEnum('class_member_role', ['kosma', 'wakosma', 'member']);
 export const classMemberStatus = pgEnum('class_member_status', ['active', 'pending']);
 export const coursePostKind = pgEnum('course_post_kind', ['info', 'assignment']);
+export const courseMode = pgEnum('course_mode', ['offline', 'online']);
+export const examKind = pgEnum('exam_kind', ['uts', 'uas', 'quiz']);
+export const studentAttendanceStatus = pgEnum('student_attendance_status', [
+  'hadir',
+  'izin',
+  'sakit',
+  'alpha',
+]);
+export const leaveRequestStatus = pgEnum('leave_request_status', ['pending', 'approved', 'rejected']);
 export const attendanceStatus = pgEnum('attendance_status', [
   'hadir',
   'terlambat',
@@ -103,6 +112,12 @@ export const users = pgTable(
     classGroup: varchar('class_group', { length: 30 }),
     /** false = tidak bisa login; sesinya dihapus. */
     isActive: boolean('is_active').notNull().default(true),
+    /** Nomor WhatsApp opsional, dinormalisasi ke format 628... */
+    whatsapp: varchar('whatsapp', { length: 20 }),
+    /** Foto profil opsional (JPEG/PNG/WebP), disimpan di DB (ADR-036). */
+    avatarMime: varchar('avatar_mime', { length: 40 }),
+    avatarContent: bytea('avatar_content'),
+    avatarUpdatedAt: tz('avatar_updated_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -382,6 +397,14 @@ export const classes = pgTable('classes', {
   joinCode: varchar('join_code', { length: 12 }).notNull().unique(),
   joinMode: classJoinMode('join_mode').notNull().default('open'),
   joinOpen: boolean('join_open').notNull().default(true),
+  /** Pengaturan periode semester & checkpoint pertemuan (REV-04). */
+  semesterEndDate: date('semester_end_date'),
+  totalMeetings: smallint('total_meetings').notNull().default(16),
+  currentMeeting: smallint('current_meeting').notNull().default(1),
+  /** Logo kustom kelas (REV-07). */
+  logoMime: varchar('logo_mime', { length: 40 }),
+  logoContent: bytea('logo_content'),
+  logoUpdatedAt: tz('logo_updated_at'),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -422,6 +445,19 @@ export const classCourses = pgTable(
     lecturer: varchar('lecturer', { length: 100 }),
     color: varchar('color', { length: 7 }).notNull().default('#3fb8c9'),
     archived: boolean('archived').notNull().default(false),
+    /** Mode perkuliahan & tautan Google Meet (REV-03). */
+    mode: courseMode('mode').notNull().default('offline'),
+    meetUrl: varchar('meet_url', { length: 500 }),
+    /** Batas maksimal ketidakhadiran per semester (REV-06). */
+    maxAbsences: smallint('max_absences').notNull().default(3),
+    /** Silabus PDF & bobot penilaian total 100% (REV-05). */
+    syllabusFileName: varchar('syllabus_file_name', { length: 200 }),
+    syllabusContent: bytea('syllabus_content'),
+    syllabusUpdatedAt: tz('syllabus_updated_at'),
+    weightUts: smallint('weight_uts'),
+    weightUas: smallint('weight_uas'),
+    weightIndividual: smallint('weight_individual'),
+    weightGroup: smallint('weight_group'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -519,6 +555,82 @@ export const attendanceConfirmations = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.reportId, t.userId] })],
+);
+
+/** Arsip materi kuliah per pertemuan (1..totalMeetings), berupa berkas atau tautan (REV-03). */
+export const courseMaterials = pgTable(
+  'course_materials',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => classCourses.id, { onDelete: 'cascade' }),
+    meetingNumber: smallint('meeting_number').notNull(),
+    title: varchar('title', { length: 140 }).notNull(),
+    url: varchar('url', { length: 500 }),
+    fileName: varchar('file_name', { length: 200 }),
+    mime: varchar('mime', { length: 100 }),
+    sizeBytes: integer('size_bytes'),
+    content: bytea('content'),
+    uploadedBy: uuid('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('course_materials_course_meeting_idx').on(t.courseId, t.meetingNumber),
+    check('course_materials_meeting_range', sql`${t.meetingNumber} between 1 and 32`),
+    check('course_materials_has_source', sql`${t.url} is not null or ${t.content} is not null`),
+  ],
+);
+
+/** Pengumuman evaluasi (UTS, UAS, Quiz) per mata kuliah dari PJ (REV-05). */
+export const courseExams = pgTable(
+  'course_exams',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => classCourses.id, { onDelete: 'cascade' }),
+    kind: examKind('kind').notNull(),
+    title: varchar('title', { length: 120 }).notNull(),
+    examAt: tz('exam_at'),
+    location: varchar('location', { length: 120 }),
+    notes: varchar('notes', { length: 2000 }),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('course_exams_course_idx').on(t.courseId, t.examAt)],
+);
+
+/** Presensi mahasiswa per pertemuan dan pengajuan izin/sakit dengan lampiran bukti (REV-06). */
+export const studentAttendance = pgTable(
+  'student_attendance',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => classCourses.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    meetingNumber: smallint('meeting_number').notNull(),
+    status: studentAttendanceStatus('status').notNull(),
+    reason: varchar('reason', { length: 500 }),
+    proofFileName: varchar('proof_file_name', { length: 200 }),
+    proofMime: varchar('proof_mime', { length: 100 }),
+    proofContent: bytea('proof_content'),
+    /** Diisi saat mahasiswa mengajukan izin/sakit; null bila dicatat langsung oleh PJ. */
+    requestStatus: leaveRequestStatus('request_status'),
+    recordedBy: uuid('recorded_by').references(() => users.id, { onDelete: 'set null' }),
+    verifiedBy: uuid('verified_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('student_attendance_unique').on(t.courseId, t.userId, t.meetingNumber),
+    index('student_attendance_course_meeting_idx').on(t.courseId, t.meetingNumber),
+    check('student_attendance_meeting_range', sql`${t.meetingNumber} between 1 and 32`),
+  ],
 );
 
 export const aiConversations = pgTable(
@@ -678,3 +790,6 @@ export type AttendanceReport = typeof attendanceReports.$inferSelect;
 export type AiMessage = typeof aiMessages.$inferSelect;
 export type TaskAttachment = typeof taskAttachments.$inferSelect;
 export type TaskGuide = typeof taskGuides.$inferSelect;
+export type CourseMaterial = typeof courseMaterials.$inferSelect;
+export type CourseExam = typeof courseExams.$inferSelect;
+export type StudentAttendance = typeof studentAttendance.$inferSelect;

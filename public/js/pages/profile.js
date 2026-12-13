@@ -1,4 +1,4 @@
-import { patch } from '../api.js';
+import { patch, putFile, remove } from '../api.js';
 import {
   clearErrors,
   fieldValue,
@@ -24,6 +24,7 @@ export function fillProfileForm() {
   form.elements.namedItem('university').value = u.university ?? '';
   form.elements.namedItem('semester').value = u.semester ? String(u.semester) : '';
   form.elements.namedItem('classGroup').value = u.classGroup ?? '';
+  form.elements.namedItem('whatsapp').value = u.whatsapp ? `+${u.whatsapp}` : '';
 }
 
 export function initProfile() {
@@ -49,6 +50,7 @@ export function initProfile() {
           university: fieldValue(form, 'university') || null,
           semester: semester ? Number(semester) : null,
           classGroup: fieldValue(form, 'classGroup') || null,
+          whatsapp: fieldValue(form, 'whatsapp') || null,
         });
         state.user = user;
         renderUser(user);
@@ -58,5 +60,30 @@ export function initProfile() {
         handleFormError(form, err);
       }
     });
+  });
+
+  $('#avatarInput')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const { user } = await putFile('/me/avatar', file);
+      state.user = user;
+      renderUser(user);
+      toast('Foto profil diperbarui.');
+    } catch (err) {
+      toast(err.message, 5000);
+    }
+  });
+
+  $('#deleteAvatarBtn')?.addEventListener('click', async () => {
+    try {
+      await remove('/me/avatar');
+      state.user = { ...state.user, avatarUrl: null };
+      renderUser(state.user);
+      toast('Foto profil dihapus.');
+    } catch (err) {
+      toast(err.message, 5000);
+    }
   });
 }

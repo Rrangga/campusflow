@@ -435,3 +435,10 @@ Titik awal: `npm test` 215/215 lulus, CSS 37.259 B.
 - UI bersama `public/js/ui/task-docs.js` dipasang di Detail Tugas (mandiri & anggota kelas) dan halaman Mata kuliah (penugasan PJ/kosma); pemilih `@` ditambahkan di `public/js/pages/chat.js`; `sw.js` diperbarui ke `2026.12.13-rev1`.
 - Halaman `/privasi`, `DECISIONS.md` (ADR-035), `API.md`, `ARCHITECTURE.md`, `PRD.md`, `TESTING.md`, `REVISI.md`, dan `HANDOFF.md` diperbarui.
 - `tests/test-env.ts` diperbaiki agar mengosongkan `AI_FAST_*` dan `AI_DEEP_*` sehingga test tidak memanggil Groq sungguhan.
+
+## 13 Des 2026 — Sprint Kelas v2 (REV-01..07, ADR-036)
+- Migrasi `0006_sprint_kelas_v2`: peran `wakosma`, avatar + nomor WhatsApp profil, periode semester + checkpoint + logo kelas, mode Online/Offline + link Google Meet + maks absen + silabus PDF + bobot nilai 100%, serta tabel `course_materials`, `course_exams`, dan `student_attendance`.
+- Badge peran (`Kosma`, `Wakosma`, `PJ <Matkul>`), avatar & tombol WhatsApp (`wa.me`) di daftar anggota & PJ, dan privasi WA di `redactIdentity`.
+- Panel akademik di halaman Mata kuliah (`public/js/pages/classes/academics.js`): Silabus PDF + bobot 100%, info UTS/UAS/Quiz, arsip materi per pertemuan 1..N, rekap presensi + pengajuan izin/sakit dengan bukti surat & verifikasi PJ.
+- Logo kelas di kartu & header kelas; `scripts/gen-icons.mjs` dan `public/index.html` disiapkan memakai `logo-buatan.jpeg` (fallback `icon.svg` sampai file `logo-buatan.jpeg` ditaruh di VPS).
+- `sw.js` diperbarui ke `2026.12.13-v2`; total CSS 44,1 KB (≤ 48 KB); `tests/sprint-kelas-v2.test.ts` ditambahkan.
