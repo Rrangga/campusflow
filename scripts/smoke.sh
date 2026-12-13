@@ -116,8 +116,13 @@ expect 200 GET /api/information "" "informasi"
 [ "$(json_field items.0.sample)" = "true" ] && pass "informasi berlabel sample" || fail "informasi tanpa flag sample"
 
 # --- Push & notifikasi (Sprint 4) ---
-code="$(curl -sS -o /dev/null -w '%{http_code};%header{cache-control};%header{service-worker-allowed}' "$BASE_URL/sw.js")"
-[ "$code" = "200;no-cache;/" ] && pass "sw.js no-cache + Service-Worker-Allowed" || fail "sw.js header salah: $code"
+code="$(curl -sS -o /dev/null -w '%{http_code};%header{cache-control};%header{service-worker-allowed};%header{server}' "$BASE_URL/sw.js")"
+case "$code" in
+  "200;no-cache;/;"*) pass "sw.js no-cache + Service-Worker-Allowed" ;;
+  # Cloudflare mengganti Cache-Control untuk browser (ADR-028), tetapi tetap memvalidasi ulang ke origin.
+  "200;max-age="*";/;cloudflare") pass "sw.js tersaji lewat Cloudflare + Service-Worker-Allowed" ;;
+  *) fail "sw.js header salah: $code" ;;
+esac
 code="$(curl -sS -o /dev/null -w '%{http_code}' "$BASE_URL/manifest.webmanifest")"
 [ "$code" = "200" ] && pass "manifest ($code)" || fail "manifest: $code"
 expect 200 GET /api/push/vapid-public-key "" "VAPID public key"

@@ -401,7 +401,7 @@ Titik awal: `npm test` 215/215 lulus, CSS 37.259 B.
 **Tidak dijalankan:** `ai-eval`, karena `ANTHROPIC_API_KEY` tidak ada. Mutu jawaban AI dan kepatuhannya pada aturan "membimbing, bukan mengerjakan" belum diketahui.
 
 **Keterbatasan**
-- Produksi belum di-deploy. Migrasinya menghapus penugasan admin lama (salinan di mahasiswa menjadi tugas pribadi); cadangkan dulu, lihat `docs/DEPLOYMENT.md`.
+- Produksi di-deploy 2026-12-13 (lihat bagian Deploy di bawah).
 - Tanpa SMTP, user yang lupa password hanya bisa ditolong lewat SQL.
 - Belum dicoba di Safari, Firefox, atau HP sungguhan. Lighthouse tidak diukur ulang.
 - Uji browser tidak termasuk `npm test`, jadi galat di dalam halaman hanya ketahuan bila dijalankan manual.
@@ -415,3 +415,9 @@ Titik awal: `npm test` 215/215 lulus, CSS 37.259 B.
 ### KLS-19 Penyedia AI per mode (2026-12-13)
 - **Jadi:** Cepat dan Teliti bisa memakai Anthropic atau penyedia berformat OpenAI, jatah harian aplikasi untuk penyedia gratis, pengalihan opsional, pengungkapan otomatis di `/privasi`, dan `ai:eval -- --mode fast|deep`. Migrasi `0004_ai_app_usage` hanya menambah tabel.
 - **Belum:** tidak ada penyedia sungguhan yang dipanggil karena belum ada kunci. `ai-eval` tetap belum dijalankan.
+
+### Deploy produksi (2026-12-13)
+- Branch `kelas` berjalan di https://campusflow.nekahost.com. Migrasi `0003` dan `0004` dicoba dulu pada salinan cadangan. Jumlah user (97), tugas (107), dan jadwal (22) sama sebelum dan sesudah; tidak ada penugasan admin lama yang terhapus karena memang tidak ada.
+- Smoke produksi lulus (bagian peneliti dilewati). Login Google, AI, dan email belum aktif karena `.env` belum berisi kredensialnya.
+- Cadangan: `backups/campusflow-20261213-0139.sql.gz`. Image lama: `campusflow-app:pre-kelas`.
+- `smoke.sh` kini menerima header `sw.js` yang diubah Cloudflare. Cloudflare juga menyisipkan skrip analytics yang diblokir CSP; tidak mengganggu, dan bisa dimatikan di Cloudflare (Web Analytics).
