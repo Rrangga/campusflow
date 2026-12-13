@@ -154,8 +154,8 @@ Diuji 2026-12-12 terhadap stack dev (image produksi) dan server uji lokal. Cara 
 | TR02 | Hak akses & batas lampiran (mandiri & kelas) | PJ/kosma unggah/hapus, anggota baca/unduh (403 bila ubah), orang luar 404; batas ukuran & jumlah berlaku | V | Lulus | `tests/attachments.test.ts` |
 | TR03 | Konteks AI dokumen + panduan + injeksi + privasi | `<dokumen_tugas>` dan `<panduan_tugas>` (published saja) masuk konteks, tag palsu dibersihkan, identitas disamarkan | V | Lulus | Klien AI tiruan |
 | TR04 | Pembuatan panduan AI + kuota 2 poin + simpan/terbit | Tolak tanpa sumber (`GUIDE_NO_SOURCE`), potong 2 poin, draf vs terbit dibedakan | V | Lulus | Klien AI tiruan |
-| TR05 | UI lampiran, panduan, dan pemilih `@` di chat | Tampil rapi di 390 & 1440, terang & gelap, tanpa error konsol | UI | Akan diuji browser |  |
+| TR05 | UI lampiran, panduan, dan pemilih `@` di chat | Tampil rapi di 390 & 1440, terang & gelap, tanpa error konsol | UI | Lulus | Diuji di Chromium Playwright (390 & 1440, terang & gelap) |
 
-Ringkasan otomatis: `npm test` **302/302 lulus** (30 file); lint dan typecheck bersih; `scripts/smoke.sh` lulus (108 cek) di container; axe 0 pelanggaran di 21 tampilan × 2 ukuran × 2 tema. Hanya Chromium.
+Ringkasan otomatis: `npm test` **341/341 lulus** (32 file); lint, typecheck, dan build bersih; `scripts/smoke.sh` lulus di container dev; uji browser Playwright 390 & 1440 terang & gelap lulus. Hanya Chromium.
 
 Baris TA01–TA04 di atas menguji penugasan admin yang sudah dihapus di Sprint Kelas, jadi hanya bernilai sebagai riwayat.
