@@ -218,3 +218,16 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
   - Isian penyedia yang belum lengkap menyembunyikan mode dan menulis peringatan di log, bukan menggagalkan start. Alamat yang bukan https menggagalkan start.
   - Jawaban kosong tanpa galat dianggap gagal dan poinnya kembali.
 - **Konsekuensi:** Bentuk `meta.ai` berubah dari boolean menjadi `{ fast, deep }`.
+
+## ADR-035 Lampiran dokumen tugas, ekstraksi teks, dan panduan pengerjaan AI
+- **Konteks:** `docs/REVISI.md`: PJ dan pengguna mandiri perlu melampirkan dokumen tugas (PDF, DOCX, teks) agar AI memahami tugas tanpa dijelaskan ulang dan bisa menyusun panduan pengerjaan terstruktur.
+- **Keputusan:**
+  - **Penyimpanan di database (`bytea`)**: tabel `task_attachments` dan `task_guides` (migrasi `0005_task_attachments`). Container `app` tetap `read_only` tanpa volume tambahan, dan berkas otomatis ikut `backup.sh` dan `restore.sh`.
+  - **Unggah mentah (`application/octet-stream`) + header `X-File-Name`**: tanpa pustaka `multipart` baru; `originCheck` mengizinkan `application/octet-stream` khusus rute berakhiran `/attachments` dengan pemeriksaan `Origin` tetap berlaku.
+  - **Rute penugasan kelas** di bawah `/api/classes/:id/courses/:courseId/posts/:postId/{attachments,guide}` (konsisten dengan struktur posting kelas), dan tugas mandiri di `/api/tasks/:id/{attachments,guide}`. Anggota kelas membaca lampiran/panduan lewat `/api/tasks/:id/{attachments,guide}` tanpa salinan per orang.
+  - **Dependency baru**: `unpdf` (MIT, berbasis pdf.js tanpa binary native atau akses jaringan) untuk PDF, dan `fflate` (MIT, ringan) untuk membuka `word/document.xml` pada DOCX. Jenis berkas dideteksi dari magic bytes, bukan ekstensi/header klien.
+  - **Ekstraksi sekali saat unggah**: teks dibersihkan dari email dan nomor telepon (maks 30.000 karakter) dan disimpan di `extracted_text`. PDF hasil scan atau pendek (<20 karakter) ditandai `empty`.
+  - **Panduan pengerjaan**: dibuat AI (2 poin kuota) lalu dikembalikan sebagai draf untuk ditinjau sebelum disimpan. Untuk penugasan kelas, hanya panduan berstatus `published` yang terlihat anggota dan masuk konteks AI; untuk tugas mandiri langsung `published`.
+  - **Keamanan konteks**: `<dokumen_tugas>` dan `<panduan_tugas>` diperlakukan sebagai data di `prompt.ts`, tag penutup dibersihkan di `cleanContext`, dan identitas user disamarkan di `redactIdentity`.
+- **Konsekuensi:** Ukuran dump database tumbuh seiring unggahan (dibatasi `ATTACH_MAX_MB`, `ATTACH_MAX_PER_TASK`, `ATTACH_MAX_MB_PER_USER`). Dokumen hasil scan/gambar belum terbaca sampai ada OCR atau model visi. Nama orang lain di dalam dokumen PJ tetap terkirim ke penyedia AI (dicatat di `/privasi`).
+

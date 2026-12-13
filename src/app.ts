@@ -15,6 +15,7 @@ import { createRateLimiters, defaultRateLimits, type RateLimitConfig } from './m
 import { adminGuard, adminRouter } from './modules/admin/routes.js';
 import type { AiClient } from './modules/ai/providers/index.js';
 import { aiRouter } from './modules/ai/routes.js';
+import { attachmentsRouter } from './modules/attachments/routes.js';
 import { agendaRouter } from './modules/agenda/routes.js';
 import { surveyRouter, surveysAdminRouter } from './modules/surveys/routes.js';
 import { assistantRouter } from './modules/assistant/routes.js';
@@ -147,6 +148,7 @@ export function createApp({
   api.use(calendarRouter(env));
   api.use(assistantRouter());
   api.use(aiRouter(env, limiters, logger, aiClient));
+  api.use(attachmentsRouter(env, limiters, logger, aiClient));
   api.use(informationRouter());
   api.use(pushRouter(env, limiters));
   api.use(notificationsRouter());

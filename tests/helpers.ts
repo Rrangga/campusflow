@@ -27,6 +27,8 @@ export const relaxedLimits: Partial<RateLimitConfig> = {
   apiPerClient: 100_000,
   pushTestPerUser: 10_000,
   aiChatPerUser: 10_000,
+  attachUploadPerUser: 10_000,
+  guidePerUser: 10_000,
 };
 
 /** Buat instance app untuk test (env & rate limit bisa di-override per test). */
@@ -47,6 +49,8 @@ const TABLES = [
   'ai_conversations',
   'attendance_confirmations',
   'attendance_reports',
+  'task_guides',
+  'task_attachments',
   'course_posts',
   'course_pjs',
   'class_course_meetings',

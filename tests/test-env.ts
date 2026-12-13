@@ -16,7 +16,23 @@ export function prepareTestEnv(): void {
   process.env.REGISTRATION_OPEN = 'true';
   process.env.DEV_ENDPOINTS = 'false';
   // Test tidak boleh memakai kredensial asli dari .env (tidak ada panggilan jaringan).
-  for (const key of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'ANTHROPIC_API_KEY', 'ADMIN_EMAILS'])
+  for (const key of [
+    'GOOGLE_CLIENT_ID',
+    'GOOGLE_CLIENT_SECRET',
+    'ANTHROPIC_API_KEY',
+    'ADMIN_EMAILS',
+    'AI_FAST_PROVIDER',
+    'AI_FAST_MODEL',
+    'AI_FAST_BASE_URL',
+    'AI_FAST_API_KEY',
+    'AI_FAST_FREE',
+    'AI_DEEP_PROVIDER',
+    'AI_DEEP_MODEL',
+    'AI_DEEP_BASE_URL',
+    'AI_DEEP_API_KEY',
+    'AI_DEEP_FREE',
+    'AI_FALLBACK_TO_DEEP',
+  ])
     process.env[key] = '';
   process.env.EMAIL_ENABLED = 'false';
   process.env.LOG_LEVEL = 'silent';

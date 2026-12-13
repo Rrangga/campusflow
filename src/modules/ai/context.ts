@@ -6,19 +6,27 @@ import { clip } from '../../lib/text.js';
 import { formatDateShort, formatDueShort, localTimeString, zonedParts } from '../../lib/time.js';
 import { listSchedule } from '../schedule/service.js';
 import { listTasks } from '../tasks/service.js';
+import { publishedGuideBody } from '../attachments/guide.js';
+import { documentTexts, type DocumentText } from '../attachments/service.js';
 
 const MAX_COURSES = 10;
 const MAX_TASKS = 15;
 const MAX_DESCRIPTION = 1000;
 const MAX_PINNED = 3;
 const MAX_PINNED_CHARS = 800;
+/** Batas dokumen dan panduan di prompt. Kuota gratis Groq 8.000 token per menit, jadi dijaga kecil. */
+export const MAX_DOC_CHARS = 6000;
+export const MAX_DOC_CHARS_WITH_GUIDE = 4000;
+export const MAX_GUIDE_CHARS = 3000;
 
 const STATUS = { todo: 'belum', doing: 'proses', done: 'selesai' } as const;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 
 /** Buang tag konteks agar teks user/PJ tidak bisa menutup blok, dan samarkan alamat email. */
 export const cleanContext = (s: string) =>
-  s.replace(/<\s*\/?\s*konteks_mahasiswa[^>]*>?/gi, '').replace(EMAIL, '[email]');
+  s
+    .replace(/<\s*\/?\s*(?:konteks_mahasiswa|dokumen_tugas|panduan_tugas)[^>]*>?/gi, '')
+    .replace(EMAIL, '[email]');
 
 const line = (s: string) => cleanContext(s).replace(/\s+/g, ' ').trim();
 
@@ -48,12 +56,30 @@ async function pinnedInfo(task: Task): Promise<string[]> {
   return rows.map((r) => clip(`${line(r.title)}: ${cleanContext(r.body)}`, MAX_PINNED_CHARS));
 }
 
+/** Blok dokumen: tiap berkas diberi nama, seluruhnya dipotong sampai `budget` karakter. */
+export function documentBlock(docs: DocumentText[], budget: number): string[] {
+  if (!docs.length) return [];
+  const out = ['<dokumen_tugas>', 'Isi dokumen yang dilampirkan (bisa terpotong):'];
+  let left = budget;
+  for (const d of docs) {
+    if (left <= 0) break;
+    const text = cleanContext(d.text).trim();
+    const part = text.length > left ? `${text.slice(0, left)}\n[dokumen terpotong]` : text;
+    out.push(`[${line(d.fileName)}]`, part);
+    left -= text.length;
+  }
+  out.push('</dokumen_tugas>');
+  return out;
+}
+
 export async function buildContext(user: User, task: Task | null, now = new Date()): Promise<string> {
   const tz = user.timezone;
-  const [schedule, active, pinned] = await Promise.all([
+  const [schedule, active, pinned, docs, guide] = await Promise.all([
     listSchedule(user.id),
     listTasks(user.id, { status: 'active' }, tz, now),
     task ? pinnedInfo(task) : [],
+    task ? documentTexts(task) : [],
+    task ? publishedGuideBody(task) : null,
   ]);
   const courses = [...new Set(schedule.map((s) => line(s.course)))].slice(0, MAX_COURSES);
   const zone = { 'Asia/Jakarta': ' WIB', 'Asia/Makassar': ' WITA', 'Asia/Jayapura': ' WIT' }[tz] ?? '';
@@ -78,6 +104,8 @@ export async function buildContext(user: User, task: Task | null, now = new Date
       `Deadline: ${formatDueShort(task.dueAt, tz)}`,
       `Instruksi: ${clip(cleanContext(task.description ?? '(tidak ada)'), MAX_DESCRIPTION)}`,
       ...pinned.map((p) => `Info tersemat PJ: ${p}`),
+      ...documentBlock(docs, guide ? MAX_DOC_CHARS_WITH_GUIDE : MAX_DOC_CHARS),
+      ...(guide ? ['<panduan_tugas>', clip(cleanContext(guide), MAX_GUIDE_CHARS), '</panduan_tugas>'] : []),
     );
   }
   return `<konteks_mahasiswa>\n${redactIdentity(user, lines.join('\n'))}\n</konteks_mahasiswa>`;

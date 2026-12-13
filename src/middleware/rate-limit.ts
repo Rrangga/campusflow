@@ -16,6 +16,8 @@ export interface RateLimitConfig {
   apiPerClient: number;
   pushTestPerUser: number;
   aiChatPerUser: number;
+  attachUploadPerUser: number;
+  guidePerUser: number;
 }
 
 export const defaultRateLimits: RateLimitConfig = {
@@ -31,6 +33,8 @@ export const defaultRateLimits: RateLimitConfig = {
   apiPerClient: 300,
   pushTestPerUser: 5,
   aiChatPerUser: 6,
+  attachUploadPerUser: 20,
+  guidePerUser: 5,
 };
 
 /** IP klien: header CF-Connecting-IP dari Cloudflare Tunnel, fallback req.ip. */
@@ -131,6 +135,18 @@ export function createRateLimiters(cfg: RateLimitConfig) {
       windowMs: MIN,
       limit: cfg.aiChatPerUser,
       keyGenerator: (req) => `ai-chat:${req.user?.id ?? ipKey(req)}`,
+    }),
+    /** Unggah lampiran: dokumen diurai di server, jadi dibatasi per user per jam. */
+    attachUpload: limiter(cfg.enabled, {
+      windowMs: 60 * MIN,
+      limit: cfg.attachUploadPerUser,
+      keyGenerator: (req) => `attach-upload:${req.user?.id ?? ipKey(req)}`,
+    }),
+    /** Pembuatan panduan memanggil AI. */
+    guide: limiter(cfg.enabled, {
+      windowMs: 10 * MIN,
+      limit: cfg.guidePerUser,
+      keyGenerator: (req) => `guide:${req.user?.id ?? ipKey(req)}`,
     }),
     pushTest: limiter(cfg.enabled, {
       windowMs: 60 * MIN,

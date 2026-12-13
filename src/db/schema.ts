@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  customType,
   date,
   index,
   integer,
@@ -19,6 +20,11 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
+
+/** Kolom `bytea` yang dibaca dan ditulis sebagai Buffer. */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => 'bytea',
+});
 
 const tz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 const createdAt = () => tz('created_at').notNull().defaultNow();
@@ -287,6 +293,62 @@ export const assignmentTargets = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
   },
   (t) => [primaryKey({ columns: [t.assignmentId, t.userId] })],
+);
+
+export const attachmentExtractStatus = pgEnum('attachment_extract_status', [
+  'ok',
+  'empty',
+  'unsupported',
+  'failed',
+]);
+export const guideStatus = pgEnum('guide_status', ['draft', 'published']);
+
+/**
+ * Lampiran dokumen tugas (ADR-035). Menempel pada tepat satu dari: penugasan kelas (dilampirkan PJ atau
+ * kosma, dibaca semua anggota lewat tugas turunannya) atau tugas mandiri milik user.
+ */
+export const taskAttachments = pgTable(
+  'task_attachments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    assignmentId: uuid('assignment_id').references(() => assignments.id, { onDelete: 'cascade' }),
+    taskId: uuid('task_id').references(() => tasks.id, { onDelete: 'cascade' }),
+    uploadedBy: uuid('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
+    fileName: varchar('file_name', { length: 200 }).notNull(),
+    mime: varchar('mime', { length: 100 }).notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    content: bytea('content').notNull(),
+    extractedText: text('extracted_text'),
+    extractStatus: attachmentExtractStatus('extract_status').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('task_attachments_one_owner', sql`(${t.assignmentId} is not null) <> (${t.taskId} is not null)`),
+    index('task_attachments_assignment_idx').on(t.assignmentId),
+    index('task_attachments_task_idx').on(t.taskId),
+  ],
+);
+
+/** Panduan pengerjaan per penugasan kelas atau tugas mandiri. Tugas kelas baru terlihat anggota bila `published`. */
+export const taskGuides = pgTable(
+  'task_guides',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    assignmentId: uuid('assignment_id').references(() => assignments.id, { onDelete: 'cascade' }),
+    taskId: uuid('task_id').references(() => tasks.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    status: guideStatus('status').notNull(),
+    /** true bila isinya dibuat AI dan belum diubah manusia. */
+    aiGenerated: boolean('ai_generated').notNull(),
+    updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check('task_guides_one_owner', sql`(${t.assignmentId} is not null) <> (${t.taskId} is not null)`),
+    uniqueIndex('task_guides_assignment_unique').on(t.assignmentId),
+    uniqueIndex('task_guides_task_unique').on(t.taskId),
+  ],
 );
 
 export const userIdentities = pgTable(
@@ -614,3 +676,5 @@ export type ClassCourse = typeof classCourses.$inferSelect;
 export type CoursePost = typeof coursePosts.$inferSelect;
 export type AttendanceReport = typeof attendanceReports.$inferSelect;
 export type AiMessage = typeof aiMessages.$inferSelect;
+export type TaskAttachment = typeof taskAttachments.$inferSelect;
+export type TaskGuide = typeof taskGuides.$inferSelect;
