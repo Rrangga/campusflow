@@ -40,7 +40,7 @@ Keputusan yang masih milik pemilik: membuat remote git privat.
 3. **Setelah kunci AI ada:** jalankan `npm run ai:eval -- --mode fast` dan `--mode deep`, lalu baca `docs/ai-eval-last.md`. Perintah ini memakai saldo. Mutu jawaban AI belum pernah dinilai.
 4. ~~Judul pengingat H-1~~ **Selesai**: "Deadline hari ini" bila tanggal jatuh tempo sama dengan hari ini di zona waktu user, selain itu "Deadline besok" (`reminder24hTitle`).
 
-Ide fitur lanjutan ada di [SPRINT_KELAS.md](SPRINT_KELAS.md) §14. Jangan dikerjakan sebelum diminta.
+Rencana revisi berikutnya (lampiran dokumen tugas dan panduan pengerjaan oleh AI) ada di [REVISI.md](REVISI.md); belum ada kodenya, dan beberapa keputusannya menunggu pemilik. Ide lain ada di [SPRINT_KELAS.md](SPRINT_KELAS.md) §14. Jangan dikerjakan sebelum diminta.
 
 ## Belum pernah diuji
 
