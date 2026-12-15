@@ -2,7 +2,7 @@
 
 Panduan untuk agent yang mengerjakan repo ini. Baca sampai habis sebelum menjalankan perintah apa pun. Status terakhir dan langkah berikutnya: [docs/HANDOFF.md](docs/HANDOFF.md).
 
-CampusFlow adalah asisten akademik mahasiswa: tugas, jadwal, kalender, kelas (kosma dan PJ), pengingat deadline lewat Web Push, dan asisten AI. Alamat produksi: https://campusflow.nekahost.com.
+CampusFlow adalah asisten akademik mahasiswa: tugas, jadwal, kalender, kelas (kosma dan PJ), pengingat deadline lewat Web Push, dan asisten AI. Alamat produksi: https://campusflow.reezakim.my.id.
 
 ## 1. Bahaya: folder ini adalah produksi
 
@@ -119,9 +119,9 @@ Pemilik tidak bisa membuka localhost, jadi perubahan yang selesai dan teruji lan
 ./scripts/backup.sh                                                  # 1. cadangan DB
 docker tag campusflow-app:latest campusflow-app:rollback-<keterangan>  # 2. simpan image lama
 docker compose up -d --build app                                     # 3. hanya file produksi
-curl -s https://campusflow.nekahost.com/healthz                      # 4. periksa
+curl -s https://campusflow.reezakim.my.id/healthz                  # 4. periksa
 docker compose logs --since 5m app
-BASE_URL=https://campusflow.nekahost.com bash scripts/smoke.sh
+BASE_URL=https://campusflow.reezakim.my.id bash scripts/smoke.sh
 ```
 
 - Lakukan ini setelah smoke di stack dev lulus. Migrasi yang mengubah data dicoba dulu pada salinan cadangan di DB dev.

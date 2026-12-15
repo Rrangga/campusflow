@@ -449,3 +449,7 @@ Titik awal: `npm test` 215/215 lulus, CSS 37.259 B.
 - **Audit performa (TOAST/bytea):** proyeksi kolom `userSelect`, `classSelect`, `courseSelect` menghilangkan pembacaan `avatar_content`, `logo_content`, dan `syllabus_content` pada query rutin (auth/session, daftar kelas/matkul, kalender).
 - **Audit logika & UI:** `createCourse` ikut memvalidasi bobot 100%; notifikasi permintaan gabung dikirim ke `kosma` dan `wakosma`; `submitLeaveRequest` mereset bukti surat lama dan `attachLeaveProof` menolak ubah setelah diverifikasi (409); perbaikan bug timezone UTC di `openExamForm`, tombol hapus override langsung dari Kalender, perbaikan posisi caret `@` di `chat.js`, serta pembaruan `/privasi`, `API.md`, dan `HANDOFF.md`.
 - Logo kustom `logo-buatan.jpeg` di-generate ke seluruh aset ikon (`npm run icons`) dan dipasang sebagai favicon & logo navbar/login.
+
+## 15 Des 2026 — Ganti domain produksi ke `campusflow.reezakim.my.id`
+- `APP_ORIGIN` di `.env` produksi diganti dari `https://campusflow.nekahost.com` ke `https://campusflow.reezakim.my.id`, lalu container `app` di-restart (`docker compose up -d app`).
+- Referensi domain di `AGENTS.md`, `docs/HANDOFF.md`, dan `docs/SETUP_EKSTERNAL.md` diperbarui. DNS/Cloudflare Tunnel dan Google OAuth redirect URI perlu diperbarui pemilik di dashboard masing-masing.
