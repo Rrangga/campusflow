@@ -241,3 +241,25 @@ Format: `## ADR-NNN Judul` → Konteks, Keputusan, Konsekuensi. Claude Code mena
 - **Konsekuensi:** Semua unggahan dibatasi ukuran ketat (avatar & logo kelas maks 2 MB; bukti izin & materi maks 5 MB; silabus PDF maks 10 MB) agar ukuran database tetap terkendali.
 
 
+
+## ADR-037 Aturan kuota absen dan rekap izin (audit A-05, A-06)
+- **Konteks:** Audit 22 Des 2026: rekap menghitung izin yang belum disetujui sebagai "Izin", izin yang ditolak menjadi Alpha tetapi tidak memotong kuota, dan mahasiswa bisa menimpa presensi yang sudah dipastikan PJ (termasuk `hadir`), sehingga surat dari izin yang disetujui ikut terhapus.
+- **Keputusan:**
+  - Satu fungsi `tally()` di `src/modules/classes/academics.ts` untuk rekap pribadi dan roster. `izin`/`sakit` baru dihitung setelah disetujui; pengajuan yang menunggu punya angka sendiri (`pending`).
+  - **Semua ketidakhadiran memotong kuota**: izin/sakit yang disetujui, yang masih menunggu, yang ditolak (menjadi `alpha`), dan alpha dari PJ. Hanya `hadir` yang tidak.
+  - Mahasiswa hanya boleh mengajukan untuk pertemuan tanpa catatan, pengajuan yang masih menunggu, atau yang tercatat `alpha` (termasuk pengajuan yang ditolak). Selain itu `409 LEAVE_LOCKED`; perubahan lewat PJ. Keputusan izin hanya bisa diambil sekali (`409 LEAVE_LOCKED` dari halaman yang basi).
+- **Konsekuensi:** Bila kampus tidak menghitung izin/sakit yang disetujui sebagai jatah absen, ubah `used` di `tally()`. Keputusan ini milik pemilik/kampus; belum dikonfirmasi.
+
+## ADR-038 Batas total berkas per kelas (audit A-10)
+- **Konteks:** Materi (maks 120 × 5 MB per mata kuliah) dan silabus disimpan sebagai `bytea` (ADR-035/036). Tanpa batas per kelas, satu kelas bisa membuat disk dan setiap cadangan membengkak.
+- **Keputusan:** `CLASS_STORAGE_MAX_MB` (bawaan 300, rentang 10–10.000) membatasi jumlah `size_bytes` materi + `octet_length(syllabus_content)` semua mata kuliah satu kelas. Dicek sebelum unggah materi berkas dan silabus; tautan tidak dihitung. Melewati batas → `409 CLASS_STORAGE`. Berkas lama tidak dihapus.
+- **Konsekuensi:** Pemeriksaan tanpa kunci, jadi dua unggahan bersamaan bisa sedikit melewati batas; dapat diterima untuk batas lunak. Saat dipasang (22 Des 2026) total berkas semua kelas di produksi 0 MB.
+
+## ADR-039 Tanggal checkpoint pertemuan (`classes.current_meeting_on`, AR-03)
+- **Konteks:** `predictCourseMeetings` selalu menghitung dari hari ini memakai `currentMeeting`. Bila kosma lupa menekan "+1 Pertemuan", pertemuan berikutnya selalu P(checkpoint+1) dan prediksi akhir semester terus mundur.
+- **Keputusan:**
+  - Migrasi `0008`: kolom `classes.current_meeting_on date null`, hanya tambahan; baris lama tidak diisi.
+  - `createClass` dan `updateClass` (setiap kali `currentMeeting` dikirim) mengisi tanggal hari ini dalam WIB.
+  - Prediksi memakai checkpoint efektif per mata kuliah = `currentMeeting` + jumlah hari pertemuan mata kuliah itu sesudah `current_meeting_on` sampai kemarin. Libur tidak dihitung; pengganti dan ujian dihitung; dibatasi `totalMeetings` dan `semesterEndDate`.
+  - `null` = perilaku lama. Kelas lama berubah setelah kosma menyetel checkpoint sekali.
+- **Konsekuensi:** Kartu "Progres semester" dan tombol "+1/-1" tetap menampilkan `currentMeeting` yang tersimpan, bukan checkpoint efektif. Kosma yang menekan "+1" dari angka lama justru menyetel ulang hitungan ke angka itu. Menampilkan checkpoint efektif di kartu itu belum dikerjakan (di luar AUDIT_REPO).

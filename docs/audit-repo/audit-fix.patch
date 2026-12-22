@@ -1,0 +1,1380 @@
+diff --git a/.env.example b/.env.example
+index a0bfa4d..6344ada 100644
+--- a/.env.example
++++ b/.env.example
+@@ -81,6 +81,8 @@ AI_MAX_CONCURRENT=8
+ CLASS_MAX_PER_USER=5
+ CLASS_MAX_OWNED=3
+ CLASS_MAX_MEMBERS=200
++# Total berkas materi + silabus per kelas (disimpan di database)
++CLASS_STORAGE_MAX_MB=300
+ 
+ # --- Lampiran dokumen tugas (PDF, DOCX, teks) ---
+ ATTACH_MAX_MB=5
+diff --git a/public/css/components.css b/public/css/components.css
+index 9da37b1..c6f675e 100644
+--- a/public/css/components.css
++++ b/public/css/components.css
+@@ -114,16 +114,27 @@ input.switch:checked::after{transform:translateX(12px);background:var(--accent)}
+ .task-side .icon-btn{color:var(--meta)}
+ .task.is-focus{background:var(--surface-2)}
+ .task-why{display:block;font-size:12px;color:var(--text-2)}
+-@media (max-width:833px){.task{align-items:start}.task-side{display:grid;grid-template-columns:auto 44px;justify-items:end;align-items:center;gap:0;padding-top:var(--s1)}.task-side .pill{grid-column:1}.task-side .dot{grid-column:1;margin:var(--s2) var(--s2) 0 0}.task-side>.icon-btn{grid-column:2;grid-row:1/span 2;align-self:start;margin-top:-10px}}
++.prio{display:inline-flex;align-items:center;gap:6px;min-width:58px;font-size:12px;color:var(--text-2)}
++/* Pembungkus daftar tugas wajib punya class .task-list (container query) */
++.task-list{container-type:inline-size}
++@container (max-width:599px){.task{grid-template-columns:44px auto minmax(0,1fr) 44px;align-items:start;row-gap:2px}.task-body{grid-column:2/4}.task-side{display:contents}.task-side .pill{grid-area:2/2}.task-side .prio{grid-area:2/3;align-self:center}.task-side>.icon-btn{grid-area:1/4}}
+ /* Baris jadwal */
+-.sched{display:grid;grid-template-columns:52px 3px minmax(0,1fr) auto;align-items:center;column-gap:var(--s3);padding:var(--s3) var(--s2);border-radius:var(--r)}
++.sched-list{container-type:inline-size}
++.sched{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);padding:var(--s2);border-radius:var(--r)}
+ .sched+.sched{margin-top:2px}
+ .sched.is-now{background:var(--surface-2)}
++.sched-main{flex:1 1 240px;min-width:0;display:grid;grid-template-columns:52px 3px minmax(0,1fr);grid-auto-flow:column;align-items:center;column-gap:var(--s3);min-height:var(--tap);color:inherit;text-align:left;text-decoration:none}
++:is(a,button).sched-main{border-radius:6px}
++.sched:has(:is(a,button).sched-main:hover){background:var(--rose)}
+ .sched-time{display:flex;flex-direction:column;font-size:13px;font-weight:600;line-height:1.4}
+ .sched-time small{font-weight:400;color:var(--meta-strong)}
+ .sched-bar{align-self:stretch;width:3px;border-radius:2px;background:var(--c,var(--info))}
+-.sched-name{font-weight:500}
++.sched-text{min-width:0;overflow-wrap:anywhere}
++.sched-name{display:block;font-weight:500;line-height:1.4}
+ .sched-meta{display:block;font-size:13px;color:var(--meta-strong)}
++.sched-side{flex:none;display:flex;align-items:center;gap:var(--s2);margin-left:auto}
++.sched-side .pill,.sched-main .pill{flex:none}
++@container (max-width:400px){.sched-main:has(+.sched-side>:nth-child(2)){flex-basis:100%}.sched-side:has(>:nth-child(2)){margin-left:79px}}
+ /* Notifikasi */
+ .notif{display:grid;grid-template-columns:8px 1fr;gap:var(--s3);width:100%;padding:var(--s3) var(--s4);text-align:left;border-radius:var(--r);background:var(--surface)}
+ .notif.unread{background:var(--surface-2)}
+@@ -180,7 +191,7 @@ input.switch:checked::after{transform:translateX(12px);background:var(--accent)}
+ .menu{position:fixed;z-index:70;width:220px;padding:var(--s1);background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-overlay)}
+ .menu button{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:var(--tap);padding:0 var(--s3);border-radius:6px;font-size:14px;text-align:left}
+ .menu button:hover,.menu button:focus-visible{background:var(--rose);outline:0}
+-.menu .danger{color:var(--danger)}
++.menu .danger{color:var(--late)}
+ .menu .i{color:var(--meta)}
+ .menu .danger .i{color:inherit}
+ /* Modal, drawer, sheet */
+diff --git a/public/css/pages.css b/public/css/pages.css
+index db02f07..0bf2de9 100644
+--- a/public/css/pages.css
++++ b/public/css/pages.css
+@@ -56,7 +56,8 @@
+ .progress p{margin-bottom:var(--s2);font-size:13px;color:var(--text-2)}
+ #todayClasses{padding:var(--s2)}
+ #todayClasses>.empty{padding:var(--s3)}
+-@media (min-width:834px){.dash{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--s8);align-items:start}.dash-col{display:flex;flex-direction:column;gap:var(--s8)}}
++@media (min-width:600px) and (max-width:1099px){.dash .stats{grid-template-columns:repeat(4,1fr)}}
++@media (min-width:1100px){.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,352px);gap:var(--s8);align-items:start}.dash-col{display:flex;flex-direction:column;gap:var(--s8)}}
+ #focusList>.skel,#statsBody>.skel{min-height:240px}
+ /* Tugas */
+ .tasks-tools{display:grid;grid-template-columns:1fr;gap:var(--s3);margin-bottom:var(--s3)}
+@@ -81,9 +82,6 @@
+ .cal-legend{display:flex;gap:var(--s4);margin-top:var(--s3);color:var(--meta-strong)}
+ .cal-legend span::before{content:"";display:inline-block;width:12px;height:2px;margin-right:6px;vertical-align:middle;background:var(--k)}
+ .ev-list,.wk-list{padding:var(--s2)}
+-button.sched{width:100%;text-align:left}
+-a.sched{color:inherit;text-decoration:none}
+-a.sched:hover,button.sched:hover{background:var(--rose)}
+ @media (min-width:834px){
+ .cal-grid{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+ .cal-cell{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;gap:4px;min-height:108px;padding:var(--s2);border-top:1px solid var(--line);border-right:1px solid var(--line);border-radius:0;text-align:left}
+@@ -99,7 +97,6 @@ a.sched:hover,button.sched:hover{background:var(--rose)}
+ /* Jadwal */
+ .chip[aria-current=date]{color:var(--accent)}
+ .wk{display:none}
+-@media (min-width:834px){.wk{display:grid}.wk-list{display:none}}
+ .day-chips{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--s1);margin-bottom:var(--s4)}
+ .day-chips .chip{justify-content:center;padding:0}
+ .day-chips .count{display:none}
+@@ -110,9 +107,14 @@ a.sched:hover,button.sched:hover{background:var(--rose)}
+ .wk-axis,.wk-col{height:calc(var(--rows) * 56px);overflow:hidden}
+ .wk-col{position:relative;border-left:1px solid var(--line);background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 56px}
+ .wk-col.is-today{background-color:var(--surface-2)}
+-.wk-block{position:absolute;left:4px;right:4px;display:flex;flex-direction:column;gap:2px;padding:6px 8px;overflow:hidden;font-size:12px;color:var(--text-2);text-align:left;text-decoration:none;background:color-mix(in srgb,var(--c) 14%,var(--surface));border-left:3px solid var(--c);border-radius:6px}
++.wk-block{position:absolute;display:flex;flex-direction:column;gap:2px;padding:6px 8px;overflow:hidden;font-size:12px;line-height:1.4;color:var(--text-2);text-align:left;text-decoration:none;background:color-mix(in srgb,var(--c) 14%,var(--surface));border-left:3px solid var(--c);border-radius:6px}
+ .wk-block:hover{background:color-mix(in srgb,var(--c) 22%,var(--surface))}
+-.wk-block b{font-size:13px;font-weight:600;color:var(--text);line-height:1.3}
++.wk-block b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;flex:none;overflow:hidden;font-size:13px;font-weight:600;color:var(--text);line-height:1.3;overflow-wrap:anywhere}
++.wk-block span{flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
++.is-short,.is-mid{padding-block:4px}
++.is-short b,.is-mid b{-webkit-line-clamp:1}
++.is-short span,.is-mid b~span~span{display:none}
++@media (min-width:1100px){.wk{display:grid}.wk-list,.day-chips{display:none}}
+ .swatches{display:flex;flex-wrap:wrap;gap:var(--s1)}
+ .swatch{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;cursor:pointer}
+ .swatch input{position:absolute;opacity:0}
+@@ -248,5 +250,6 @@ fieldset>.label{margin-bottom:6px}
+ .weights-grid b{display:block;font-size:15px}
+ .weights-grid small{color:var(--text-2);font-size:12px}
+ .mat-select{min-height:34px;padding:4px 8px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--surface);color:var(--text);font:inherit;font-size:13px}
+-.att-btn{min-width:28px;height:28px;border-radius:6px;border:1px solid var(--line-strong);background:var(--surface);font-size:12px;font-weight:600}
+-.att-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
++.att-who{flex-basis:160px}
++.att-btn{min-width:44px;height:44px;border-radius:6px;border:1px solid var(--line-strong);background:var(--surface);font-size:12px;font-weight:600}
++.att-btn[aria-pressed=true]{background:var(--btn);color:var(--on-btn);border-color:var(--btn)}
+diff --git a/public/dev/components.js b/public/dev/components.js
+index 0876e8e..fd83cbc 100644
+--- a/public/dev/components.js
++++ b/public/dev/components.js
+@@ -4,6 +4,7 @@ import { emptyHTML, errorHTML, loadingHTML, actionBtn } from '/js/ui/feedback.js
+ import { icon } from '/js/ui/icon.js';
+ import { openMenu } from '/js/ui/menu.js';
+ import { initModals, openModal } from '/js/ui/overlay.js';
++import { schedItem } from '/js/ui/sched-row.js';
+ import { taskRow } from '/js/ui/task-row.js';
+ import { $, toast } from '/js/utils.js';
+ 
+@@ -113,10 +114,11 @@ $('#tasksAdmin').innerHTML = SAMPLES.map((t) =>
+   taskRow({ ...t, assignment: { courseName: 'Basis Data' } }),
+ ).join('');
+ 
+-const sched = (state, tone, label, cls = '') =>
+-  `<div class="sched ${cls}"><span class="sched-time">08.00<small>09.40</small></span><span class="sched-bar"></span><span><span class="sched-name">Basis Data</span><span class="sched-meta">Gedung B · R.301 · Bu Rina</span></span><span class="pill ${tone}">${label}</span></div>`;
++const SCHED = { start: '08.00', end: '09.40', title: 'Basis Data', meta: 'Gedung B · R.301 · Bu Rina' };
++const sched = (tone, label, cls = '') =>
++  schedItem({ ...SCHED, cls, trail: `<span class="pill ${tone}">${label}</span>` });
+ $('#sched').innerHTML =
+-  `<div class="card flush dev-pad">${sched('now', 't-safe', 'Berlangsung', 'is-now')}${sched('next', 't-info', 'Berikutnya')}${sched('done', 't-done', 'Selesai')}</div>`;
++  `<div class="card flush dev-pad sched-list">${sched('t-safe', 'Berlangsung', 'is-now')}${sched('t-info', 'Berikutnya')}${sched('t-done', 'Selesai')}${schedItem({ ...SCHED, title: 'Pendidikan Pancasila dan Kewarganegaraan', href: '#', side: '<span class="pill t-info">Kelas</span><button type="button" class="btn ghost sm">Atur</button>' })}</div>`;
+ const notif = (unread) =>
+   `<button type="button" class="notif${unread ? ' unread' : ''}"><span><b>Laporan routing dikumpulkan malam ini</b><span>Jaringan Komputer · Batas pukul 23.59.</span><small>2 jam lalu</small></span></button>`;
+ $('#notifs').innerHTML = `<div class="card dev-pad">${notif(true)}${notif(false)}</div>`;
+diff --git a/public/index.html b/public/index.html
+index 5d89af1..e61f364 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -139,13 +139,13 @@
+         <div class="page-head"><div><p class="display" id="greeting">Selamat datang</p><p id="todayDate"></p></div><button type="button" class="btn primary desk-only" data-add-task><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#plus"/></svg><span>Tambah tugas</span></button></div>
+         <div class="dash">
+           <div class="dash-col">
+-            <section id="dFocus" aria-labelledby="focusHeading"><div class="sec-head"><h2 id="focusHeading"><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=2#star4"/></svg>Fokus hari ini</h2><a class="btn ghost sm" href="#tasks">Lihat semua</a></div><div id="focusList"></div></section>
+-            <section id="dWeek" aria-labelledby="weekHeading"><div class="sec-head"><h2 id="weekHeading">Deadline minggu ini</h2></div><div id="weekList"></div></section>
++            <section id="dFocus" aria-labelledby="focusHeading"><div class="sec-head"><h2 id="focusHeading"><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=2#star4"/></svg>Fokus hari ini</h2><a class="btn ghost sm" href="#tasks">Lihat semua</a></div><div id="focusList" class="task-list"></div></section>
++            <section id="dWeek" aria-labelledby="weekHeading"><div class="sec-head"><h2 id="weekHeading">Deadline minggu ini</h2></div><div id="weekList" class="task-list"></div></section>
+             <div id="dashboardBanners" class="stack"></div>
+           </div>
+           <div class="dash-col">
+             <section id="dStats" class="card" aria-labelledby="statsHeading"><h2 id="statsHeading" class="sr-only">Ringkasan tugas</h2><div id="statsBody"></div></section>
+-            <section id="dSched" aria-labelledby="schedHeading"><div class="sec-head"><h2 id="schedHeading">Jadwal hari ini</h2><a class="btn ghost sm" href="#schedule">Lihat jadwal</a></div><div id="todayClasses" class="card flush"></div></section>
++            <section id="dSched" aria-labelledby="schedHeading"><div class="sec-head"><h2 id="schedHeading">Jadwal hari ini</h2><a class="btn ghost sm" href="#schedule">Lihat jadwal</a></div><div id="todayClasses" class="card flush sched-list"></div></section>
+             <div id="dClass"></div>
+           </div>
+         </div>
+@@ -176,7 +176,7 @@
+           <button type="button" class="btn primary desk-only" data-add-task><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#plus"/></svg><span>Tambah tugas</span></button>
+         </div>
+         <div class="seg fit" role="group" aria-label="Filter tugas" id="taskFilters"><button type="button" data-filter="active" aria-pressed="true">Aktif <span class="count" id="cnt-active"></span></button><button type="button" data-filter="overdue" aria-pressed="false">Terlambat <span class="count" id="cnt-overdue"></span></button><button type="button" data-filter="done" aria-pressed="false">Selesai <span class="count" id="cnt-done"></span></button><button type="button" data-filter="all" aria-pressed="false">Semua <span class="count" id="cnt-all"></span></button></div>
+-        <div id="allTasks" aria-live="polite"></div>
++        <div id="allTasks" class="task-list" aria-live="polite"></div>
+       </section>
+ 
+       <section id="page-calendar" class="page">
+@@ -184,15 +184,15 @@
+         <div class="page-head"><div class="row cal-nav"><button type="button" id="prevMonth" class="icon-btn" aria-label="Bulan sebelumnya"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#chevron-left"/></svg></button><h2 id="monthLabel" aria-live="polite"></h2><button type="button" id="nextMonth" class="icon-btn" aria-label="Bulan berikutnya"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#chevron-right"/></svg></button><button type="button" id="todayMonth" class="btn ghost sm">Hari ini</button></div><button type="button" id="addAgendaBtn" class="btn primary"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#plus"/></svg><span>Tambah agenda</span></button></div>
+         <div class="cols cal-cols">
+           <div><div class="cal-grid" id="calendarGrid"></div><p class="cal-legend small"><span class="k-deadline">Deadline</span><span class="k-class">Kuliah</span><span class="k-agenda">Agenda</span></p></div>
+-          <aside aria-labelledby="dayPanelTitle"><div class="sec-head"><h2 id="dayPanelTitle">Hari ini</h2></div><div id="dayEvents" class="card flush ev-list" aria-live="polite"></div>
+-            <div class="sec-head section"><h2>Agenda mendatang</h2></div><div id="agendaList" class="card flush ev-list"></div></aside>
++          <aside aria-labelledby="dayPanelTitle"><div class="sec-head"><h2 id="dayPanelTitle">Hari ini</h2></div><div id="dayEvents" class="card flush ev-list sched-list" aria-live="polite"></div>
++            <div class="sec-head section"><h2>Agenda mendatang</h2></div><div id="agendaList" class="card flush ev-list sched-list"></div></aside>
+         </div>
+       </section>
+ 
+       <section id="page-schedule" class="page">
+         <nav class="seg mob-only cal-switch" aria-label="Kalender atau jadwal"><a href="#calendar">Kalender</a><a href="#schedule" aria-current="page">Jadwal</a></nav>
+         <div class="page-head"><p class="text-2" id="scheduleInfo"></p><button type="button" id="addClassBtn" class="btn primary"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#plus"/></svg><span>Tambah jadwal</span></button></div>
+-        <div class="choices mob-only day-chips" id="dayChips" role="group" aria-label="Pilih hari"></div>
++        <div class="day-chips" id="dayChips" role="group" aria-label="Pilih hari"></div>
+         <div id="weekGrid"></div>
+       </section>
+ 
+diff --git a/public/js/pages/calendar.js b/public/js/pages/calendar.js
+index a24af20..e5adc50 100644
+--- a/public/js/pages/calendar.js
++++ b/public/js/pages/calendar.js
+@@ -6,6 +6,7 @@ import { emptyHTML, errorHTML, loadingHTML } from '../ui/feedback.js';
+ import { icon } from '../ui/icon.js';
+ import { openMenu } from '../ui/menu.js';
+ import { closeModal, openModal } from '../ui/overlay.js';
++import { schedItem } from '../ui/sched-row.js';
+ import { $, addDays, courseUrl, dateKey, emit, esc, formatClock, on, shortDateKey, toast } from '../utils.js';
+ import { openCalendarOverrideForm } from './classes/academics.js';
+ import { openTaskDetail } from './tasks.js';
+@@ -70,40 +71,44 @@ function drawGrid() {
+   $('#calendarGrid').innerHTML = html;
+ }
+ 
++/** Pill dan tombol "Atur" untuk pertemuan kelas. Ujian dari daftar evaluasi diubah di halaman mata kuliah. */
++function courseSide(e) {
++  const [tone, label] =
++    e.status === 'holiday'
++      ? ['t-done', 'Libur']
++      : e.type === 'exam'
++        ? ['t-accent', 'Evaluasi']
++        : ['t-info', 'Kelas'];
++  const pill = `<span class="pill ${tone}">${label}</span>`;
++  if (!e.canManage || !e.courseId || (e.type === 'exam' && !e.overrideId)) return pill;
++  return `${pill}<button type="button" class="btn ghost sm" data-cal-ov-class="${esc(e.classId)}" data-cal-ov-course="${esc(e.courseId)}" data-cal-ov-date="${esc(e.date)}" data-cal-ov-id="${esc(e.overrideId ?? '')}" data-cal-ov-kind="${esc(e.overrideKind ?? 'holiday')}" data-cal-ov-m="${esc(e.meetingNumber ?? '')}" data-cal-ov-note="${esc(e.note ?? '')}" aria-label="${esc(`Atur ${e.title}, ${shortDateKey(e.date)}`)}">Atur</button>`;
++}
++
+ function eventRow(e) {
+-  const time =
+-    e.type === 'class' && e.time
+-      ? `${esc(formatClock(e.time))}${e.endTime ? `<small>${esc(formatClock(e.endTime))}</small>` : ''}`
+-      : e.time
+-        ? esc(formatClock(e.time))
+-        : '<small>Sepanjang hari</small>';
+   const pTag =
+     e.meetingNumber && e.totalMeetings
+-      ? e.meetingNumber === e.totalMeetings
+-        ? `P${e.meetingNumber}/${e.totalMeetings} (Terakhir)`
+-        : `P${e.meetingNumber}/${e.totalMeetings}`
++      ? `P${e.meetingNumber}/${e.totalMeetings}${e.meetingNumber === e.totalMeetings ? ' (Terakhir)' : ''}`
+       : null;
+-  const meta = [TYPE_LABEL[e.type], pTag, e.course, e.room].filter(Boolean).join(' · ');
+-  const body = `<span class="sched-time">${time}</span><span class="sched-bar"></span><span><span class="sched-name">${esc(e.title)}</span><span class="sched-meta">${esc(meta)}</span></span>`;
+   const k = kind(e);
+-  if (k === 'deadline')
+-    return `<button type="button" class="sched ev k-deadline" data-open-task="${esc(e.refId)}">${body}${e.status === 'done' ? '<span class="pill t-done">Selesai</span>' : icon('chevron-right', 'i-sm')}</button>`;
+-  if (k === 'agenda' && !e.classId)
+-    return `<div class="sched ev k-agenda">${body}<button type="button" class="icon-btn" data-agenda-menu="${esc(e.refId)}" aria-label="${esc(`Opsi agenda ${e.title}`)}">${icon('ellipsis')}</button></div>`;
+-  const ovBtn =
+-    e.canManage && e.classId && e.courseId
+-      ? `<button type="button" class="btn ghost sm" data-cal-ov-class="${esc(e.classId)}" data-cal-ov-course="${esc(e.courseId)}" data-cal-ov-date="${esc(e.date)}" data-cal-ov-id="${esc(e.overrideId ?? '')}" data-cal-ov-kind="${esc(e.status === 'holiday' ? 'holiday' : e.status === 'reschedule' ? 'reschedule' : e.type === 'exam' ? 'uas' : 'holiday')}" data-cal-ov-m="${esc(e.meetingNumber ?? '')}" data-cal-ov-note="${esc(e.note ?? '')}">Atur</button>`
+-      : '';
+-  if (e.classId) {
+-    const pillHTML =
+-      e.status === 'holiday'
+-        ? '<span class="pill t-done">Libur</span>'
+-        : e.type === 'exam'
+-          ? '<span class="pill t-accent">Evaluasi</span>'
+-          : '<span class="pill t-info">Kelas</span>';
+-    return `<div class="sched ev k-${k}" data-color="${esc(e.color ?? '')}"><a class="row grow" href="${esc(courseUrl(e.classId, e.courseId))}">${body}</a>${pillHTML}${ovBtn}</div>`;
+-  }
+-  return `<div class="sched ev k-class" data-color="${esc(e.color)}">${body}<span></span></div>`;
++  const row = {
++    start: e.time ? formatClock(e.time) : '',
++    end: e.type === 'class' && e.time && e.endTime ? formatClock(e.endTime) : '',
++    title: e.title,
++    meta: [TYPE_LABEL[e.type], pTag, e.course, e.room].filter(Boolean).join(' · '),
++    cls: `ev k-${k}`,
++  };
++  if (k === 'deadline') {
++    row.attrs = `data-open-task="${esc(e.refId)}"`;
++    row.trail =
++      e.status === 'done' ? '<span class="pill t-done">Selesai</span>' : icon('chevron-right', 'i-sm');
++  } else if (e.classId) {
++    row.color = e.color;
++    row.href = courseUrl(e.classId, e.courseId);
++    row.side = courseSide(e);
++  } else if (k === 'agenda')
++    row.side = `<button type="button" class="icon-btn" data-agenda-menu="${esc(e.refId)}" aria-label="${esc(`Opsi agenda ${e.title}`)}">${icon('ellipsis')}</button>`;
++  else row.color = e.color;
++  return schedItem(row);
+ }
+ 
+ function renderDay() {
+@@ -113,7 +118,7 @@ function renderDay() {
+   const box = $('#dayEvents');
+   box.innerHTML = ev.length
+     ? ev.map(eventRow).join('')
+-    : emptyHTML('Hari ini kosong', 'Tidak ada kuliah, agenda, atau deadline di tanggal ini.');
++    : emptyHTML('Tidak ada acara', 'Tidak ada kuliah, agenda, atau deadline di tanggal ini.');
+   box.querySelectorAll('[data-color]').forEach((el) => el.style.setProperty('--c', el.dataset.color));
+ }
+ 
+diff --git a/public/js/pages/classes/academics.js b/public/js/pages/classes/academics.js
+index b6ca4ed..b87f928 100644
+--- a/public/js/pages/classes/academics.js
++++ b/public/js/pages/classes/academics.js
+@@ -226,8 +226,8 @@ export function mountCourseAcademics(container, { basePath, cls, course, tz, onC
+   let loading = true;
+ 
+   async function load() {
+-    loading = true;
+-    draw();
++    loading = !att; // muat ulang setelah aksi tidak mengosongkan layar
++    if (loading) draw();
+     try {
+       const [mRes, eRes, aRes, cRes] = await Promise.all([
+         get(`${basePath}/materials`),
+@@ -314,7 +314,7 @@ export function mountCourseAcademics(container, { basePath, cls, course, tz, onC
+     if (!att) return '';
+     const mine = att.mine;
+     const can = course.canManage;
+-    const myBar = `<div class="row wrap small"><span class="pill t-safe">Hadir ${mine.hadir}</span><span class="pill t-info">Izin ${mine.izin}</span><span class="pill t-today">Sakit ${mine.sakit}</span><span class="pill t-over">Alpha ${mine.alpha}</span><span class="text-2">Sisa kuota absen: <b>${mine.absencesRemaining}</b>/${mine.maxAbsences}</span></div>`;
++    const myBar = `<div class="row wrap small"><span class="pill t-safe">Hadir ${mine.hadir}</span><span class="pill t-info">Izin ${mine.izin}</span><span class="pill t-today">Sakit ${mine.sakit}</span><span class="pill t-over">Alpha ${mine.alpha}</span>${mine.pending ? `<span class="pill t-done">Menunggu ${mine.pending}</span>` : ''}<span class="text-2">Sisa kuota absen: <b>${mine.absencesRemaining}</b>/${mine.maxAbsences}</span></div>`;
+     const myRows = mine.records.length
+       ? `<div class="stack-xs">${mine.records
+           .map(
+@@ -343,10 +343,10 @@ export function mountCourseAcademics(container, { basePath, cls, course, tz, onC
+           const btns = ['hadir', 'izin', 'sakit', 'alpha']
+             .map(
+               (st) =>
+-                `<button type="button" class="att-btn${cur === st ? ' active' : ''}" data-att-set="${st}" data-att-user="${esc(r.userId)}">${st[0].toUpperCase()}</button>`,
++                `<button type="button" class="att-btn" aria-pressed="${cur === st}" aria-label="${esc(`${ATT_LABEL[st]}: ${r.name}`)}" data-att-set="${st}" data-att-user="${esc(r.userId)}">${st[0].toUpperCase()}</button>`,
+             )
+             .join('');
+-          return `<div class="doc-item row wrap"><div class="grow"><b>${esc(r.name)}</b><p class="small text-2">H:${r.hadir} I:${r.izin} S:${r.sakit} A:${r.alpha} · Sisa absen: <b>${r.absencesRemaining}</b></p></div><div class="row">${btns}</div></div>`;
++          return `<div class="doc-item row wrap"><div class="grow att-who"><b>${esc(r.name)}</b><p class="small text-2">H:${r.hadir} I:${r.izin} S:${r.sakit} A:${r.alpha} · Sisa absen: <b>${r.absencesRemaining}</b></p></div><div class="row">${btns}</div></div>`;
+         })
+         .join('');
+       pjSection = `<div class="stack-sm doc-panel">${pendingHTML}<div class="row wrap"><b class="grow small">Rekap & input presensi anggota</b><select class="mat-select" data-att-meeting aria-label="Pilih pertemuan presensi">${mOpts}</select></div><div class="stack-xs">${rosterRows}</div></div>`;
+diff --git a/public/js/pages/classes/main.js b/public/js/pages/classes/main.js
+index c86c13b..6bcb778 100644
+--- a/public/js/pages/classes/main.js
++++ b/public/js/pages/classes/main.js
+@@ -80,7 +80,7 @@ function semesterCard(c) {
+   const stepBtns = isAdmin(c.role)
+     ? `<div class="row wrap">${c.currentMeeting > 1 ? `<button type="button" class="btn ghost sm" data-step-meeting="-1">-1 Pertemuan</button>` : ''}${c.currentMeeting < c.totalMeetings ? `<button type="button" class="btn secondary sm" data-step-meeting="1">Pertemuan berikutnya (+1)</button>` : ''}<button type="button" class="btn ghost sm" data-class-edit>Atur semester</button></div>`
+     : '';
+-  return `<section class="card stack-sm"><div class="row wrap"><h2 class="grow">Progres semester</h2><span class="pill t-accent">${esc(`Pertemuan ke-${c.currentMeeting ?? 1} dari ${c.totalMeetings ?? 16}`)}</span></div><p class="small text-2">${esc(`${pct}% perjalanan semester${end}`)}</p><div class="sem-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span data-sem-pct="${pct}"></span></div>${stepBtns}</section>`;
++  return `<section class="card stack-sm"><div class="row wrap"><h2 class="grow">Progres semester</h2><span class="pill t-accent">${esc(`Pertemuan ke-${c.currentMeeting ?? 1} dari ${c.totalMeetings ?? 16}`)}</span></div><p class="small text-2">${esc(`${pct}% perjalanan semester${end}`)}</p><div class="sem-bar" role="progressbar" aria-label="Progres semester" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span data-sem-pct="${pct}"></span></div>${stepBtns}</section>`;
+ }
+ 
+ function infoTab(c) {
+diff --git a/public/js/pages/dashboard.js b/public/js/pages/dashboard.js
+index 6e4fdec..2966a78 100644
+--- a/public/js/pages/dashboard.js
++++ b/public/js/pages/dashboard.js
+@@ -2,6 +2,7 @@ import { get } from '../api.js';
+ import { state } from '../state.js';
+ import { navigate } from '../router.js';
+ import { actionBtn, emptyHTML, errorHTML, loadingHTML } from '../ui/feedback.js';
++import { schedItem } from '../ui/sched-row.js';
+ import { taskRow } from '../ui/task-row.js';
+ import {
+   $,
+@@ -42,14 +43,17 @@ export const classTag = (c) =>
+ export function schedRow(c, editable = false) {
+   const tag = CLASS_TAG[c.state];
+   const meta = [c.room, classTag(c), c.lecturer].filter(Boolean).join(' · ');
+-  const shared = c.source === 'class';
+-  const el = shared ? 'a' : editable ? 'button' : 'div';
+-  const attrs = shared
+-    ? ` href="${esc(courseUrl(c.classId, c.courseId))}"`
+-    : editable
+-      ? ` type="button" data-edit-class="${esc(c.id)}"`
+-      : '';
+-  return `<${el}${attrs} class="sched${c.state === 'ongoing' ? ' is-now' : ''}" data-color="${esc(c.color)}"><span class="sched-time">${esc(formatClock(c.startTime))}<small>${esc(formatClock(c.endTime))}</small></span><span class="sched-bar"></span><span><span class="sched-name">${esc(c.course)}</span>${meta ? `<span class="sched-meta">${esc(meta)}</span>` : ''}</span>${tag ? `<span class="pill ${tag[1]}">${tag[0]}</span>` : '<span></span>'}</${el}>`;
++  return schedItem({
++    start: formatClock(c.startTime),
++    end: formatClock(c.endTime),
++    title: c.course,
++    meta,
++    cls: c.state === 'ongoing' ? 'is-now' : '',
++    color: c.color,
++    href: c.source === 'class' ? courseUrl(c.classId, c.courseId) : '',
++    attrs: editable ? `data-edit-class="${esc(c.id)}"` : '',
++    trail: tag ? `<span class="pill ${tag[1]}">${tag[0]}</span>` : '',
++  });
+ }
+ 
+ /** Warna kelas lewat CSSOM (CSP melarang style inline). */
+diff --git a/public/js/pages/schedule.js b/public/js/pages/schedule.js
+index b60a14f..3a07805 100644
+--- a/public/js/pages/schedule.js
++++ b/public/js/pages/schedule.js
+@@ -37,6 +37,28 @@ export async function loadSchedule() {
+   return schedule;
+ }
+ 
++/** Kelas yang jamnya bentrok dibagi menjadi lajur berdampingan: Map(id → [lajur, jumlah lajur]). */
++export function assignLanes(list) {
++  const out = new Map();
++  let group = [];
++  let ends = []; // menit selesai per lajur
++  const flush = () => {
++    for (const [id, lane] of group) out.set(id, [lane, ends.length]);
++    group = [];
++    ends = [];
++  };
++  for (const c of [...list].sort(byStart)) {
++    const start = minutes(c.startTime);
++    if (ends.length && start >= Math.max(...ends)) flush();
++    let lane = ends.findIndex((e) => e <= start);
++    if (lane < 0) lane = ends.length;
++    ends[lane] = minutes(c.endTime);
++    group.push([c.id, lane]);
++  }
++  flush();
++  return out;
++}
++
+ /** Desktop: kolom per hari dengan sumbu jam 07.00–18.00 (melebar bila ada kelas di luar itu). */
+ function weekHTML(days) {
+   const from = Math.min(7, ...schedule.map((c) => Math.floor(minutes(c.startTime) / 60)));
+@@ -49,19 +71,23 @@ function weekHTML(days) {
+   const axis = hours.map((h) => `<span>${String(h).padStart(2, '0')}.00</span>`).join('');
+   const cols = days
+     .map((d) => {
+-      const blocks = schedule
+-        .filter((c) => c.dayOfWeek === d)
++      const list = schedule.filter((c) => c.dayOfWeek === d);
++      const lanes = assignLanes(list);
++      const blocks = list
+         .sort(byStart)
+         .map((c) => {
+           const top = ((minutes(c.startTime) - from * 60) / 60) * HOUR_PX;
+           const h = ((minutes(c.endTime) - minutes(c.startTime)) / 60) * HOUR_PX;
+           const where = [c.room, classTag(c)].filter(Boolean).join(' · ');
++          const [lane, of] = lanes.get(c.id);
++          const time = `${formatClock(c.startTime)}–${formatClock(c.endTime)}`;
++          const size = h < 52 ? ' is-short' : h < 84 ? ' is-mid' : '';
+           const shared = c.source === 'class';
+           const el = shared ? 'a' : 'button';
+           const attrs = shared
+             ? `href="${esc(courseUrl(c.classId, c.courseId))}"`
+             : `type="button" data-edit-class="${esc(c.id)}"`;
+-          return `<${el} ${attrs} class="wk-block" data-color="${esc(c.color)}" data-top="${top}" data-h="${h}"><b>${esc(c.course)}</b><span>${esc(formatClock(c.startTime))}–${esc(formatClock(c.endTime))}</span>${where ? `<span>${esc(where)}</span>` : ''}</${el}>`;
++          return `<${el} ${attrs} class="wk-block${size}" title="${esc([c.course, time, where].filter(Boolean).join(' · '))}" data-lane="${lane}" data-of="${of}" data-color="${esc(c.color)}" data-top="${top}" data-h="${h}"><b>${esc(c.course)}</b><span>${esc(time)}</span>${where ? `<span>${esc(where)}</span>` : ''}</${el}>`;
+         })
+         .join('');
+       return `<div class="wk-col${d === t ? ' is-today' : ''}" role="group" aria-label="${DAYS[d - 1]}">${blocks}</div>`;
+@@ -73,7 +99,7 @@ function weekHTML(days) {
+ /** Mobile: chip hari + daftar baris jadwal. */
+ function dayHTML() {
+   const list = schedule.filter((c) => c.dayOfWeek === day).sort(byStart);
+-  return `<div class="card flush wk-list">${
++  return `<div class="card flush wk-list sched-list">${
+     list.length
+       ? list.map((c) => schedRow(c, true)).join('')
+       : emptyHTML(`Tidak ada kuliah hari ${DAYS[day - 1]}`, 'Pilih hari lain atau tambah jadwal.')
+@@ -111,6 +137,9 @@ function draw() {
+   box.querySelectorAll('.wk-block').forEach((b) => {
+     b.style.top = `${b.dataset.top}px`;
+     b.style.height = `${b.dataset.h}px`;
++    const w = 100 / Number(b.dataset.of);
++    b.style.left = `calc(${w * Number(b.dataset.lane)}% + 3px)`;
++    b.style.width = `calc(${w}% - 6px)`;
+   });
+   applyColors(box);
+ }
+diff --git a/public/js/ui/sched-row.js b/public/js/ui/sched-row.js
+new file mode 100644
+index 0000000..8e7e66f
+--- /dev/null
++++ b/public/js/ui/sched-row.js
+@@ -0,0 +1,24 @@
++/**
++ * Satu-satunya pembuat baris jadwal/kalender (Beranda, Jadwal, Kalender, Kelas).
++ * Struktur wajib: .sched > .sched-main (waktu | bar | teks | trail) + .sched-side (pill/tombol).
++ * Jangan menaruh pill atau tombol langsung di .sched: keduanya akan merebut kolom teks.
++ */
++import { esc } from '../utils.js';
++
++/**
++ * @param {{ start?: string, end?: string, title: string, meta?: string, cls?: string, color?: string,
++ *   href?: string, attrs?: string, trail?: string, side?: string }} o
++ * start/end = jam siap tampil; href → tautan, attrs → tombol, selain itu teks biasa.
++ * attrs, trail, side = HTML tepercaya (pemanggil sudah meng-escape).
++ */
++export function schedItem({ start, end, title, meta, cls = '', color, href, attrs, trail = '', side = '' }) {
++  const [open, close] = href
++    ? [`<a href="${esc(href)}"`, 'a']
++    : attrs
++      ? [`<button type="button" ${attrs}`, 'button']
++      : ['<div', 'div'];
++  const time = start
++    ? `${esc(start)}${end ? `<small>${esc(end)}</small>` : ''}`
++    : '<small>Sepanjang hari</small>';
++  return `<div class="sched${cls ? ` ${cls}` : ''}"${color ? ` data-color="${esc(color)}"` : ''}>${open} class="sched-main"><span class="sched-time">${time}</span><span class="sched-bar"></span><span class="sched-text"><span class="sched-name">${esc(title)}</span>${meta ? `<span class="sched-meta">${esc(meta)}</span>` : ''}</span>${trail}</${close}>${side ? `<div class="sched-side">${side}</div>` : ''}</div>`;
++}
+diff --git a/public/js/ui/task-row.js b/public/js/ui/task-row.js
+index 6394007..38e2bbd 100644
+--- a/public/js/ui/task-row.js
++++ b/public/js/ui/task-row.js
+@@ -31,6 +31,6 @@ export function taskRow(t, { tz, focus = false, why = '' } = {}) {
+   return `<article class="${cls}" data-task-id="${esc(t.id)}">
+ <button type="button" class="task-status" data-cycle="${esc(t.id)}" aria-label="${esc(`${NEXT_STATUS_LABEL[t.status]}: ${t.title}`)}">${icon(done ? 'circle-check' : 'circle')}</button>
+ <button type="button" class="task-body" data-open="${esc(t.id)}"><span class="task-title">${esc(t.title)}</span><span class="task-meta">${esc(taskMeta(t, tz))}</span>${why ? `<span class="task-why">${esc(why)}</span>` : ''}${from}</button>
+-<div class="task-side">${pill(t, tz)}<span class="dot prio-${esc(t.priority)}"><span class="sr-only">${esc(`Prioritas ${PRIORITY_LABEL[t.priority] ?? ''}`)}</span></span><button type="button" class="icon-btn" data-task-menu="${esc(t.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(menuLabel)}">${icon(assigned ? 'lock' : 'ellipsis')}</button></div>
++<div class="task-side">${pill(t, tz)}<span class="prio"><span class="dot prio-${esc(t.priority)}"></span><span class="sr-only">Prioritas </span>${esc(PRIORITY_LABEL[t.priority] ?? '')}</span><button type="button" class="icon-btn" data-task-menu="${esc(t.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(menuLabel)}">${icon(assigned ? 'lock' : 'ellipsis')}</button></div>
+ </article>`;
+ }
+diff --git a/public/sw.js b/public/sw.js
+index 5e15544..d80e33e 100644
+--- a/public/sw.js
++++ b/public/sw.js
+@@ -4,7 +4,7 @@
+  * - /api/* tidak pernah di-cache.
+  * - Web Push: tampilkan notifikasi; klik → fokus tab yang ada atau buka jendela baru.
+  */
+-const VERSION = '2026.12.13-v2-audit';
++const VERSION = '2026.12.22-audit';
+ const CACHE = `campusflow-shell-${VERSION}`;
+ 
+ const SHELL = [
+@@ -60,6 +60,7 @@ const SHELL = [
+   '/js/ui/menu.js',
+   '/js/ui/orbit.js',
+   '/js/ui/overlay.js',
++  '/js/ui/sched-row.js',
+   '/js/ui/sheet.js',
+   '/js/ui/task-docs.js',
+   '/js/ui/task-row.js',
+diff --git a/scripts/ui-audit.mjs b/scripts/ui-audit.mjs
+new file mode 100644
+index 0000000..b976521
+--- /dev/null
++++ b/scripts/ui-audit.mjs
+@@ -0,0 +1,109 @@
++/* global document, getComputedStyle, innerWidth */
++/**
++ * Audit tata letak: teks bertumpuk, halaman meluber ke samping, dan teks yang terjepit jadi satu kata per baris.
++ * Jalankan saat app dev menyala:  node scripts/ui-audit.mjs
++ *   BASE=http://localhost:3000 LOGIN=demo@campusflow.local PASS=... ROUTES=dashboard,tasks WIDTHS=360,834 SHOTS=./tmp-shots
++ * Keluar dengan kode 1 bila ada temuan. Playwright bukan dependency proyek: jalankan dari image playwright (lihat AGENTS.md §6).
++ */
++import { mkdirSync } from 'node:fs';
++import { chromium } from 'playwright';
++
++const env = process.env;
++const BASE = env.BASE ?? 'http://localhost:3000';
++const ROUTES = (env.ROUTES ?? 'dashboard,tasks,calendar,schedule,notifications,profile').split(',');
++const WIDTHS = (env.WIDTHS ?? '360,460,834,1100,1440').split(',').map(Number);
++
++function probe() {
++  const label = (e) => `${e.tagName.toLowerCase()}.${e.className} "${e.textContent.trim().slice(0, 32)}"`;
++  const clip = (r, c) => ({
++    left: Math.max(r.left, c.left),
++    right: Math.min(r.right, c.right),
++    top: Math.max(r.top, c.top),
++    bottom: Math.min(r.bottom, c.bottom),
++  });
++  const items = [];
++  for (const e of document.querySelectorAll('body *')) {
++    if (
++      !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
++      e.closest('.sr-only,.toast')
++    )
++      continue;
++    let rects = [];
++    for (const n of e.childNodes) {
++      if (n.nodeType !== 3 || !n.textContent.trim()) continue;
++      const range = document.createRange();
++      range.selectNodeContents(n);
++      rects.push(...range.getClientRects());
++    }
++    if (!rects.length) continue;
++    const lines = rects.length;
++    for (let p = e; p && p !== document.body; p = p.parentElement)
++      if (getComputedStyle(p).overflowX !== 'visible') {
++        const box = p.getBoundingClientRect();
++        rects = rects.map((r) => clip(r, box)).filter((r) => r.right > r.left && r.bottom > r.top);
++      }
++    items.push({ e, rects, lines, layer: e.closest('.bottom-nav,.topbar,.modal,.menu,.sidebar,.fab') });
++  }
++  const out = [];
++  const over = document.documentElement.scrollWidth - innerWidth;
++  if (over > 0) out.push(`meluber ${over}px ke samping`);
++  for (const { e, lines } of items)
++    if (
++      getComputedStyle(e).webkitLineClamp === 'none' &&
++      lines >= 4 &&
++      e.textContent.trim().length / lines < 9
++    )
++      out.push(`terjepit: ${label(e)}`);
++  items.forEach((a, i) => {
++    for (const b of items.slice(i + 1))
++      if (
++        a.layer === b.layer &&
++        a.rects.some((x) =>
++          b.rects.some((y) => {
++            const c = clip(x, y);
++            return c.right - c.left > 3 && c.bottom - c.top > 5;
++          }),
++        )
++      )
++        out.push(`bertumpuk: ${label(a.e)}  ×  ${label(b.e)}`);
++  });
++  return out;
++}
++
++const browser = await chromium.launch(env.CHROME ? { executablePath: env.CHROME } : {});
++let total = 0;
++if (env.SHOTS) mkdirSync(env.SHOTS, { recursive: true });
++try {
++  const ctx = await browser.newContext({
++    serviceWorkers: 'block',
++    locale: 'id-ID',
++    timezoneId: 'Asia/Jakarta',
++  });
++  const login = await ctx.request.post(`${BASE}/api/auth/login`, {
++    data: { identifier: env.LOGIN ?? 'demo@campusflow.local', password: env.PASS ?? env.DEMO_PASSWORD },
++    headers: { Origin: BASE },
++  });
++  if (!login.ok()) throw new Error(`Login gagal (${login.status()}). Isi LOGIN dan PASS.`);
++  for (const width of WIDTHS) {
++    const page = await ctx.newPage();
++    await page.setViewportSize({ width, height: 900 });
++    for (const route of ROUTES) {
++      await page.goto(`${BASE}/?audit=${width}-${encodeURIComponent(route)}#${route}`);
++      await page.waitForLoadState('networkidle');
++      const found = await page.evaluate(probe);
++      total += found.length;
++      console.log(`${found.length ? '✗' : '✓'} ${route} @${width}`);
++      for (const f of found) console.log(`    ${f}`);
++      if (env.SHOTS)
++        await page.screenshot({
++          path: `${env.SHOTS}/${route.replace(/\W+/g, '_')}-${width}.png`,
++          fullPage: true,
++        });
++    }
++    await page.close();
++  }
++} finally {
++  await browser.close();
++}
++console.log(total ? `${total} temuan` : 'Bersih');
++process.exitCode = total ? 1 : 0;
+diff --git a/src/config/env.ts b/src/config/env.ts
+index c1ee72f..a2434c9 100644
+--- a/src/config/env.ts
++++ b/src/config/env.ts
+@@ -123,6 +123,7 @@ export const envSchema = z
+     CLASS_MAX_PER_USER: int(5, 1, 100),
+     CLASS_MAX_OWNED: int(3, 1, 100),
+     CLASS_MAX_MEMBERS: int(200, 2, 5000),
++    CLASS_STORAGE_MAX_MB: int(300, 10, 10_000),
+     ATTACH_MAX_MB: int(5, 1, 20),
+     ATTACH_MAX_PER_TASK: int(3, 1, 10),
+     ATTACH_MAX_MB_PER_USER: int(20, 1, 500),
+diff --git a/src/modules/calendar/service.ts b/src/modules/calendar/service.ts
+index 78171f8..0b7d34a 100644
+--- a/src/modules/calendar/service.ts
++++ b/src/modules/calendar/service.ts
+@@ -57,6 +57,7 @@ export interface CalendarEvent {
+   note?: string | null;
+   canManage?: boolean;
+   overrideId?: string | null;
++  overrideKind?: CourseCalendarOverride['kind'];
+ }
+ 
+ const TYPE_ORDER: Record<CalendarEventType, number> = {
+@@ -281,6 +282,7 @@ export async function monthEvents(
+               note: ov.note,
+               canManage,
+               overrideId: ov.id,
++              overrideKind: ov.kind,
+             });
+             continue;
+           }
+@@ -304,6 +306,7 @@ export async function monthEvents(
+               note: ov.note,
+               canManage,
+               overrideId: ov.id,
++              overrideKind: ov.kind,
+             });
+             continue;
+           }
+@@ -326,6 +329,7 @@ export async function monthEvents(
+               note: ov.note,
+               canManage,
+               overrideId: ov.id,
++              overrideKind: ov.kind,
+             });
+             continue;
+           }
+diff --git a/src/modules/classes/academics.ts b/src/modules/classes/academics.ts
+index 2b605b6..4c27f72 100644
+--- a/src/modules/classes/academics.ts
++++ b/src/modules/classes/academics.ts
+@@ -4,10 +4,11 @@
+  * - Pengumuman evaluasi UTS/UAS/Quiz dari PJ (REV-05)
+  * - Rekap presensi mahasiswa & pengajuan izin/sakit dengan bukti surat (REV-06)
+  */
+-import { and, asc, eq, sql } from 'drizzle-orm';
++import { and, asc, eq, ne, or, sql } from 'drizzle-orm';
+ import { getDb } from '../../db/client.js';
+ import {
+   classCourseMeetings,
++  classCourses,
+   classMembers,
+   courseCalendarOverrides,
+   courseExams,
+@@ -20,11 +21,16 @@ import {
+   type CourseExam,
+   type CourseMaterial,
+   type StudentAttendance,
++  type User,
+ } from '../../db/schema.js';
+ import { AppError, notFound, validationError } from '../../lib/errors.js';
++import { MB } from '../../lib/files.js';
+ import { requireUuid } from '../../lib/ids.js';
+-import { localDateString } from '../../lib/time.js';
++import { formatDateShort, formatDueShort, localDateString, startOfLocalDate } from '../../lib/time.js';
+ import { predictCourseMeetings } from '../calendar/service.js';
++import { insertNotifications, pushInBackground } from '../notifications/notify.js';
++import { isClassAdmin, type CourseAccess } from './access.js';
++import { courseManagerIds, courseUrl } from './attendance.js';
+ import type { CalendarOverrideInput, ExamInput, UpdateExamInput } from './schemas.js';
+ 
+ const MATERIAL_NOT_FOUND = 'Materi tidak ditemukan.';
+@@ -89,6 +95,22 @@ async function assertMaterialLimit(courseId: string): Promise<void> {
+     throw new AppError(409, 'MATERIAL_LIMIT', `Maksimal ${MAX_MATERIALS_PER_COURSE} materi per mata kuliah.`);
+ }
+ 
++/** Berkas materi dan silabus disimpan di database, jadi total per kelas dibatasi agar disk dan backup terjaga. */
++export async function assertClassStorage(classId: string, addBytes: number, maxMb: number): Promise<void> {
++  const [row] = await getDb()
++    .select({
++      bytes: sql<string>`coalesce(sum(coalesce(octet_length(${classCourses.syllabusContent}), 0) + (select coalesce(sum(m.size_bytes), 0) from course_materials m where m.course_id = class_courses.id)), 0)`,
++    })
++    .from(classCourses)
++    .where(eq(classCourses.classId, classId));
++  if (Number(row?.bytes ?? 0) + addBytes > maxMb * MB)
++    throw new AppError(
++      409,
++      'CLASS_STORAGE',
++      `Total berkas kelas melewati ${maxMb} MB. Hapus materi lama atau pakai tautan Google Drive.`,
++    );
++}
++
+ export async function addMaterialLink(
+   courseId: string,
+   userId: string,
+@@ -194,7 +216,55 @@ export async function listExams(courseId: string): Promise<ExamView[]> {
+   return rows.map(toExamView);
+ }
+ 
+-export async function createExam(courseId: string, userId: string, input: ExamInput): Promise<ExamView> {
++const KIND_LABEL: Record<CourseCalendarOverride['kind'], string> = {
++  uts: 'UTS',
++  uas: 'UAS',
++  quiz: 'Quiz',
++  holiday: 'Libur',
++  reschedule: 'Kelas pengganti',
++};
++
++/** Beri tahu semua anggota aktif selain pelakunya tentang ujian atau perubahan jadwal. */
++async function notifyMembers(
++  course: ClassCourse,
++  actorId: string,
++  event: { key: string; title: string; body: string },
++): Promise<void> {
++  const members = await getDb()
++    .select({ id: classMembers.userId })
++    .from(classMembers)
++    .where(
++      and(
++        eq(classMembers.classId, course.classId),
++        eq(classMembers.status, 'active'),
++        ne(classMembers.userId, actorId),
++      ),
++    );
++  const notes = await insertNotifications(
++    getDb(),
++    members.map((m) => ({
++      userId: m.id,
++      kind: 'class_post' as const,
++      dedupeKey: `${event.key}:${m.id}`,
++      title: event.title,
++      body: event.body,
++      url: courseUrl(course),
++    })),
++  );
++  void pushInBackground(notes);
++}
++
++const notifyExam = (course: ClassCourse, actorId: string, exam: CourseExam, changed: boolean) =>
++  notifyMembers(course, actorId, {
++    key: `class_exam:${exam.id}:${exam.updatedAt.getTime()}`,
++    title: `${changed ? 'Perubahan ' : ''}${KIND_LABEL[exam.kind]} ${course.name}: ${exam.title}`,
++    body: [exam.examAt ? formatDueShort(exam.examAt) : 'Jadwal belum ditentukan', exam.location]
++      .filter(Boolean)
++      .join(' · '),
++  });
++
++export async function createExam(course: ClassCourse, userId: string, input: ExamInput): Promise<ExamView> {
++  const courseId = course.id;
+   const [cnt] = await getDb()
+     .select({ n: sql<number>`count(*)::int` })
+     .from(courseExams)
+@@ -219,22 +289,33 @@ export async function createExam(courseId: string, userId: string, input: ExamIn
+     })
+     .returning();
+   if (!row) throw new Error('gagal menyimpan evaluasi');
++  await notifyExam(course, userId, row, false);
+   return toExamView(row);
+ }
+ 
++/** Anggota hanya diberi tahu bila waktu, tempat, atau jenis ujiannya berubah. */
+ export async function updateExam(
+-  courseId: string,
++  course: ClassCourse,
++  userId: string,
+   rawId: unknown,
+   patch: UpdateExamInput,
+ ): Promise<ExamView> {
+   const id = requireUuid(rawId, EXAM_NOT_FOUND);
++  const mine = and(eq(courseExams.id, id), eq(courseExams.courseId, course.id));
++  const [prev] = await getDb().select().from(courseExams).where(mine).limit(1);
+   const set = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+   const [row] = await getDb()
+     .update(courseExams)
+     .set({ ...set, updatedAt: new Date() })
+-    .where(and(eq(courseExams.id, id), eq(courseExams.courseId, courseId)))
++    .where(mine)
+     .returning();
+-  if (!row) throw notFound(EXAM_NOT_FOUND);
++  if (!prev || !row) throw notFound(EXAM_NOT_FOUND);
++  if (
++    prev.examAt?.getTime() !== row.examAt?.getTime() ||
++    prev.location !== row.location ||
++    prev.kind !== row.kind
++  )
++    await notifyExam(course, userId, row, true);
+   return toExamView(row);
+ }
+ 
+@@ -276,19 +357,43 @@ const toRecordView = (
+   updatedAt: r.updatedAt.toISOString(),
+ });
+ 
+-/** Hitung jumlah tidak hadir (izin/sakit/alpha yang tidak ditolak). */
+-const isAbsence = (r: {
+-  status: StudentAttendance['status'];
+-  requestStatus: StudentAttendance['requestStatus'];
+-}) => r.status !== 'hadir' && r.requestStatus !== 'rejected';
++/** Kolom tanpa isi surat, supaya `bytea` tidak ikut ditarik. */
++const RECORD = {
++  id: studentAttendance.id,
++  userId: studentAttendance.userId,
++  meetingNumber: studentAttendance.meetingNumber,
++  status: studentAttendance.status,
++  reason: studentAttendance.reason,
++  proofFileName: studentAttendance.proofFileName,
++  requestStatus: studentAttendance.requestStatus,
++  updatedAt: studentAttendance.updatedAt,
++};
++
++type Tallied = Pick<StudentAttendance, 'status' | 'requestStatus'>;
++
++/** Rekap satu mahasiswa. Izin/sakit baru dihitung setelah disetujui; semua ketidakhadiran memakai kuota. */
++function tally(records: Tallied[], maxAbsences: number) {
++  const n = (status: Tallied['status']) =>
++    records.filter((r) => r.status === status && r.requestStatus !== 'pending').length;
++  const used = records.filter((r) => r.status !== 'hadir').length;
++  return {
++    hadir: n('hadir'),
++    izin: n('izin'),
++    sakit: n('sakit'),
++    alpha: n('alpha'),
++    pending: records.filter((r) => r.requestStatus === 'pending').length,
++    absencesUsed: used,
++    absencesRemaining: Math.max(0, maxAbsences - used),
++  };
++}
+ 
++/** Roster hanya untuk pengelola mata kuliah; NIM di dalamnya hanya untuk kosma dan wakosma (/privasi). */
+ export async function getStudentAttendanceSummary(
+-  course: ClassCourse,
+-  classId: string,
++  { course, cls, role, canManage }: CourseAccess,
+   viewerId: string,
+-  canManage: boolean,
+   meetingNumber?: number,
+ ) {
++  const showNim = isClassAdmin(role);
+   const records = await getDb()
+     .select({
+       id: studentAttendance.id,
+@@ -309,14 +414,8 @@ export async function getStudentAttendanceSummary(
+     .orderBy(asc(studentAttendance.meetingNumber));
+ 
+   const mine = records.filter((r) => r.userId === viewerId);
+-  const myAbsences = mine.filter(isAbsence).length;
+   const mySummary = {
+-    hadir: mine.filter((r) => r.status === 'hadir').length,
+-    izin: mine.filter((r) => r.status === 'izin' && r.requestStatus !== 'rejected').length,
+-    sakit: mine.filter((r) => r.status === 'sakit' && r.requestStatus !== 'rejected').length,
+-    alpha: mine.filter((r) => r.status === 'alpha').length,
+-    absencesUsed: myAbsences,
+-    absencesRemaining: Math.max(0, course.maxAbsences - myAbsences),
++    ...tally(mine, course.maxAbsences),
+     maxAbsences: course.maxAbsences,
+     records: mine.map(toRecordView),
+   };
+@@ -333,7 +432,7 @@ export async function getStudentAttendanceSummary(
+     })
+     .from(classMembers)
+     .innerJoin(users, eq(users.id, classMembers.userId))
+-    .where(and(eq(classMembers.classId, classId), eq(classMembers.status, 'active')))
++    .where(and(eq(classMembers.classId, cls.id), eq(classMembers.status, 'active')))
+     .orderBy(asc(users.name));
+ 
+   const byUser = new Map<string, typeof records>();
+@@ -345,20 +444,14 @@ export async function getStudentAttendanceSummary(
+ 
+   const roster = members.map((m) => {
+     const list = byUser.get(m.id) ?? [];
+-    const used = list.filter(isAbsence).length;
+     const current = meetingNumber ? (list.find((r) => r.meetingNumber === meetingNumber) ?? null) : null;
+     return {
+       userId: m.id,
+       name: m.name,
+-      nim: m.nim,
++      ...(showNim ? { nim: m.nim } : {}),
+       whatsapp: m.whatsapp,
+       avatarUrl: m.avatarUpdatedAt ? `/api/users/${m.id}/avatar?v=${m.avatarUpdatedAt.getTime()}` : null,
+-      hadir: list.filter((r) => r.status === 'hadir').length,
+-      izin: list.filter((r) => r.status === 'izin' && r.requestStatus !== 'rejected').length,
+-      sakit: list.filter((r) => r.status === 'sakit' && r.requestStatus !== 'rejected').length,
+-      alpha: list.filter((r) => r.status === 'alpha').length,
+-      absencesUsed: used,
+-      absencesRemaining: Math.max(0, course.maxAbsences - used),
++      ...tally(list, course.maxAbsences),
+       currentRecord: current ? toRecordView(current) : null,
+     };
+   });
+@@ -424,37 +517,56 @@ export async function recordStudentAttendance(
+   return toRecordView(row);
+ }
+ 
++/**
++ * Pengajuan baru, atau ajukan ulang atas pengajuan yang masih menunggu/ditolak dan alpha dari PJ.
++ * Hadir, izin, dan sakit yang sudah dipastikan PJ terkunci: perubahannya lewat PJ.
++ */
+ export async function submitLeaveRequest(
+   course: ClassCourse,
+-  userId: string,
++  user: Pick<User, 'id' | 'name'>,
+   input: { meetingNumber: number; status: 'izin' | 'sakit'; reason: string },
+ ): Promise<StudentAttendanceItem> {
+-  const [row] = await getDb()
+-    .insert(studentAttendance)
+-    .values({
+-      courseId: course.id,
+-      userId,
+-      meetingNumber: input.meetingNumber,
+-      status: input.status,
+-      reason: input.reason,
+-      requestStatus: 'pending',
+-      recordedBy: userId,
+-    })
+-    .onConflictDoUpdate({
+-      target: [studentAttendance.courseId, studentAttendance.userId, studentAttendance.meetingNumber],
+-      set: {
+-        status: input.status,
+-        reason: input.reason,
+-        proofFileName: null,
+-        proofMime: null,
+-        proofContent: null,
+-        requestStatus: 'pending',
+-        verifiedBy: null,
+-        updatedAt: new Date(),
+-      },
+-    })
+-    .returning();
+-  if (!row) throw new Error('gagal mengajukan izin');
++  const managers = await courseManagerIds(getDb(), course);
++  const { row, notes } = await getDb().transaction(async (tx) => {
++    const request = { ...input, requestStatus: 'pending' as const, recordedBy: user.id };
++    const [row] = await tx
++      .insert(studentAttendance)
++      .values({ ...request, courseId: course.id, userId: user.id })
++      .onConflictDoUpdate({
++        target: [studentAttendance.courseId, studentAttendance.userId, studentAttendance.meetingNumber],
++        set: {
++          ...request,
++          proofFileName: null,
++          proofMime: null,
++          proofContent: null,
++          verifiedBy: null,
++          updatedAt: new Date(),
++        },
++        setWhere: or(eq(studentAttendance.requestStatus, 'pending'), eq(studentAttendance.status, 'alpha')),
++      })
++      .returning(RECORD);
++    if (!row)
++      throw new AppError(
++        409,
++        'LEAVE_LOCKED',
++        `Presensi pertemuan ${input.meetingNumber} sudah dicatat PJ. Hubungi PJ bila ada yang keliru.`,
++      );
++    const notes = await insertNotifications(
++      tx,
++      managers
++        .filter((id) => id !== user.id)
++        .map((id) => ({
++          userId: id,
++          kind: 'class_attendance' as const,
++          dedupeKey: `class_leave:${row.id}:${row.updatedAt.getTime()}:${id}`,
++          title: `${user.name} mengajukan ${input.status} di ${course.name}`,
++          body: `Pertemuan ${input.meetingNumber}. Buka mata kuliah untuk menyetujui atau menolak.`,
++          url: courseUrl(course),
++        })),
++    );
++    return { row, notes };
++  });
++  void pushInBackground(notes);
+   return toRecordView(row);
+ }
+ 
+@@ -493,13 +605,15 @@ export async function attachLeaveProof(
+   return toRecordView(row);
+ }
+ 
++/** Hanya pengajuan yang masih menunggu; keputusan yang sudah ada diubah lewat pencatatan presensi. */
+ export async function verifyLeaveRequest(
+-  courseId: string,
++  course: ClassCourse,
+   verifierId: string,
+   rawId: unknown,
+   decision: 'approved' | 'rejected',
+ ): Promise<StudentAttendanceItem> {
+   const id = requireUuid(rawId, RECORD_NOT_FOUND);
++  const mine = and(eq(studentAttendance.id, id), eq(studentAttendance.courseId, course.id));
+   const [row] = await getDb()
+     .update(studentAttendance)
+     .set({
+@@ -508,9 +622,26 @@ export async function verifyLeaveRequest(
+       ...(decision === 'rejected' ? { status: 'alpha' as const } : {}),
+       updatedAt: new Date(),
+     })
+-    .where(and(eq(studentAttendance.id, id), eq(studentAttendance.courseId, courseId)))
+-    .returning();
+-  if (!row) throw notFound(RECORD_NOT_FOUND);
++    .where(and(mine, eq(studentAttendance.requestStatus, 'pending')))
++    .returning(RECORD);
++  if (!row) {
++    const [exists] = await getDb().select({ id: studentAttendance.id }).from(studentAttendance).where(mine);
++    if (!exists) throw notFound(RECORD_NOT_FOUND);
++    throw new AppError(409, 'LEAVE_LOCKED', 'Pengajuan ini sudah diputuskan. Muat ulang halaman.');
++  }
++  if (row.userId !== verifierId) {
++    const notes = await insertNotifications(getDb(), [
++      {
++        userId: row.userId,
++        kind: 'class_attendance',
++        dedupeKey: `class_leave_result:${row.id}:${row.updatedAt.getTime()}`,
++        title: `Pengajuan izin/sakit ${course.name} ${decision === 'approved' ? 'disetujui' : 'ditolak'}`,
++        body: `Pertemuan ${row.meetingNumber}${decision === 'rejected' ? ' dicatat Alpha. Kamu bisa mengajukan ulang dengan bukti.' : '.'}`,
++        url: courseUrl(course),
++      },
++    ]);
++    void pushInBackground(notes);
++  }
+   return toRecordView(row);
+ }
+ 
+@@ -584,14 +715,14 @@ export async function listCalendarOverrides(
+ }
+ 
+ export async function upsertCalendarOverride(
+-  courseId: string,
++  course: ClassCourse,
+   userId: string,
+   input: CalendarOverrideInput,
+ ): Promise<CalendarOverrideView> {
+   const [row] = await getDb()
+     .insert(courseCalendarOverrides)
+     .values({
+-      courseId,
++      courseId: course.id,
+       date: input.date,
+       kind: input.kind,
+       meetingNumber: input.meetingNumber ?? null,
+@@ -610,6 +741,12 @@ export async function upsertCalendarOverride(
+     })
+     .returning();
+   if (!row) throw new Error('gagal menyimpan perubahan kalender');
++  if (row.date >= localDateString(new Date()))
++    await notifyMembers(course, userId, {
++      key: `class_calendar:${row.id}:${row.updatedAt.getTime()}`,
++      title: `${KIND_LABEL[row.kind]} ${course.name}: ${formatDateShort(startOfLocalDate(row.date))}`,
++      body: row.note ?? 'Jadwal di Kalender sudah diperbarui.',
++    });
+   return toOverrideView(row);
+ }
+ 
+diff --git a/src/modules/classes/attendance.ts b/src/modules/classes/attendance.ts
+index bbf46fb..6de0887 100644
+--- a/src/modules/classes/attendance.ts
++++ b/src/modules/classes/attendance.ts
+@@ -1,6 +1,6 @@
+ import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
+ import { alias } from 'drizzle-orm/pg-core';
+-import { getDb, type Tx } from '../../db/client.js';
++import { getDb, type DbLike, type Tx } from '../../db/client.js';
+ import {
+   attendanceConfirmations,
+   attendanceReports,
+@@ -96,14 +96,9 @@ async function viewOf(reportId: string, userId: string): Promise<AttendanceView>
+   return view;
+ }
+ 
+-/** Laporan baru dari anggota biasa: minta PJ dan kosma memverifikasi. */
+-async function notifyManagers(
+-  tx: Tx,
+-  course: ClassCourse,
+-  report: AttendanceReport,
+-  reporter: User,
+-): Promise<Notification[]> {
+-  const managers = await tx
++/** Yang boleh memverifikasi di mata kuliah ini: kosma, wakosma, dan PJ-nya. */
++export async function courseManagerIds(db: DbLike, course: ClassCourse): Promise<string[]> {
++  const rows = await db
+     .selectDistinct({ id: classMembers.userId })
+     .from(classMembers)
+     .leftJoin(coursePjs, and(eq(coursePjs.userId, classMembers.userId), eq(coursePjs.courseId, course.id)))
+@@ -111,15 +106,26 @@ async function notifyManagers(
+       and(
+         eq(classMembers.classId, course.classId),
+         eq(classMembers.status, 'active'),
+-        or(eq(classMembers.role, 'kosma'), eq(coursePjs.courseId, course.id)),
++        or(inArray(classMembers.role, ['kosma', 'wakosma']), eq(coursePjs.courseId, course.id)),
+       ),
+     );
++  return rows.map((r) => r.id);
++}
++
++/** Laporan baru dari anggota biasa: minta PJ, kosma, dan wakosma memverifikasi. */
++async function notifyManagers(
++  tx: Tx,
++  course: ClassCourse,
++  report: AttendanceReport,
++  reporter: User,
++): Promise<Notification[]> {
++  const managers = await courseManagerIds(tx, course);
+   return insertNotifications(
+     tx,
+-    managers.map((m) => ({
+-      userId: m.id,
++    managers.map((id) => ({
++      userId: id,
+       kind: 'class_attendance' as const,
+-      dedupeKey: `class_attendance:report:${report.id}:${m.id}`,
++      dedupeKey: `class_attendance:report:${report.id}:${id}`,
+       title: `Ada laporan kehadiran dosen ${course.name}, mohon diverifikasi`,
+       body: `${dateText(report)}: dosen ${STATUS_TEXT[report.status]}. Dilaporkan oleh ${reporter.name}.`,
+       url: courseUrl(course),
+@@ -149,7 +155,7 @@ async function notifyVerified(
+   );
+ }
+ 
+-const courseUrl = (c: ClassCourse) => `/#matkul?kelas=${c.classId}&id=${c.id}`;
++export const courseUrl = (c: ClassCourse) => `/#matkul?kelas=${c.classId}&id=${c.id}`;
+ const dateText = (r: AttendanceReport) => formatDateShort(startOfLocalDate(r.meetingDate));
+ 
+ /**
+diff --git a/src/modules/classes/routes.ts b/src/modules/classes/routes.ts
+index b5fb432..dee6a2c 100644
+--- a/src/modules/classes/routes.ts
++++ b/src/modules/classes/routes.ts
+@@ -27,6 +27,7 @@ import {
+ import {
+   addMaterialFile,
+   addMaterialLink,
++  assertClassStorage,
+   attachLeaveProof,
+   createExam,
+   deleteCalendarOverride,
+@@ -374,6 +375,7 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
+     const { course, canManage } = await requireCourseManager(userId, req.params.id, req.params.courseId);
+     const buf = rawBodyBuffer(req, 10);
+     if (!isPdfBuffer(buf)) throw new AppError(415, 'UNSUPPORTED_FILE', 'Silabus harus berupa berkas PDF.');
++    await assertClassStorage(course.classId, buf.length, env.CLASS_STORAGE_MAX_MB);
+     const updated = await setSyllabus(
+       course,
+       cleanFileName(headerFileName(req) || 'silabus.pdf', 'pdf'),
+@@ -423,6 +425,7 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
+         'Jenis berkas materi tidak didukung. Gunakan PDF, DOCX, PPTX, gambar, atau teks.',
+       );
+     const fileName = cleanFileName(rawName, detected.ext);
++    await assertClassStorage(cls.id, buf.length, env.CLASS_STORAGE_MAX_MB);
+     res.status(201).json({
+       material: await addMaterialFile(course.id, userId, {
+         meetingNumber,
+@@ -459,13 +462,18 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
+   router.post(`${courseBase}/exams`, async (req, res) => {
+     const userId = currentUser(req).id;
+     const { course } = await requireCourseManager(userId, req.params.id, req.params.courseId);
+-    res.status(201).json({ exam: await createExam(course.id, userId, parseOrThrow(examSchema, req.body)) });
++    res.status(201).json({ exam: await createExam(course, userId, parseOrThrow(examSchema, req.body)) });
+   });
+ 
+   router.patch(`${courseBase}/exams/:examId`, async (req, res) => {
+     const { course } = await requireCourseManager(currentUser(req).id, req.params.id, req.params.courseId);
+     res.json({
+-      exam: await updateExam(course.id, req.params.examId, parseOrThrow(updateExamSchema, req.body)),
++      exam: await updateExam(
++        course,
++        currentUser(req).id,
++        req.params.examId,
++        parseOrThrow(updateExamSchema, req.body),
++      ),
+     });
+   });
+ 
+@@ -481,10 +489,11 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
+ 
+   router.get(stuAtt, async (req, res) => {
+     const userId = currentUser(req).id;
+-    const { cls, course, canManage } = await requireCourse(userId, req.params.id, req.params.courseId);
++    const access = await requireCourse(userId, req.params.id, req.params.courseId);
++    const { cls } = access;
+     const m = req.query.meetingNumber ? Number(req.query.meetingNumber) : cls.currentMeeting;
+     const meeting = Number.isInteger(m) && m >= 1 && m <= cls.totalMeetings ? m : cls.currentMeeting;
+-    res.json(await getStudentAttendanceSummary(course, cls.id, userId, canManage, meeting));
++    res.json(await getStudentAttendanceSummary(access, userId, meeting));
+   });
+ 
+   router.put(stuAtt, async (req, res) => {
+@@ -502,7 +511,7 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
+     const input = parseOrThrow(leaveRequestSchema, req.body);
+     if (input.meetingNumber > cls.totalMeetings)
+       throw validationError({ meetingNumber: `Pertemuan maksimal ${cls.totalMeetings}` });
+-    res.status(201).json({ record: await submitLeaveRequest(course, userId, input) });
++    res.status(201).json({ record: await submitLeaveRequest(course, currentUser(req), input) });
+   });
+ 
+   router.put(`${stuAtt}/:recordId/proof`, limits.attachUpload, raw5Mb, async (req, res) => {
+@@ -536,7 +545,7 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
+     const userId = currentUser(req).id;
+     const { course } = await requireCourseManager(userId, req.params.id, req.params.courseId);
+     const { decision } = parseOrThrow(verifyLeaveSchema, req.body);
+-    res.json({ record: await verifyLeaveRequest(course.id, userId, req.params.recordId, decision) });
++    res.json({ record: await verifyLeaveRequest(course, userId, req.params.recordId, decision) });
+   });
+ 
+   // ---------- Perubahan kalender per tanggal oleh PJ ----------
+@@ -553,7 +562,7 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
+     const userId = currentUser(req).id;
+     const { course } = await requireCourseManager(userId, req.params.id, req.params.courseId);
+     const input = parseOrThrow(calendarOverrideSchema, req.body);
+-    res.json({ override: await upsertCalendarOverride(course.id, userId, input) });
++    res.json({ override: await upsertCalendarOverride(course, userId, input) });
+   });
+ 
+   router.delete(`${calOv}/:overrideId`, async (req, res) => {
+diff --git a/tests/presensi-izin.test.ts b/tests/presensi-izin.test.ts
+new file mode 100644
+index 0000000..d1bfb6c
+--- /dev/null
++++ b/tests/presensi-izin.test.ts
+@@ -0,0 +1,122 @@
++import type { Express } from 'express';
++import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
++import {
++  createClassWith,
++  createCourseIn,
++  createTestApp,
++  joinAs,
++  resetDb,
++  type LoggedInUser,
++} from './helpers.js';
++
++const FAKE_PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n', 'latin1');
++
++async function setup(app: Express) {
++  const cls = await createClassWith(app);
++  const course = await createCourseIn(cls);
++  const pj = await joinAs(app, cls, 'PJ Jaringan');
++  const student = await joinAs(app, cls, 'Budi');
++  const base = `/api/classes/${cls.id}/courses/${course.id}`;
++  await cls.kosma.agent.put(`${base}/pjs`).send({ userIds: [pj.user.id] });
++  return { cls, pj, student, base, att: `${base}/student-attendance` };
++}
++const titles = async (u: LoggedInUser): Promise<string[]> =>
++  (await u.agent.get('/api/notifications')).body.items.map((n: { title: string }) => n.title);
++
++describe('presensi, izin, dan pemberitahuan kelas', () => {
++  let app: Express;
++  beforeAll(() => {
++    app = createTestApp();
++  });
++  beforeEach(resetDb);
++
++  it('izin baru dihitung setelah disetujui; yang ditolak menjadi alpha dan memakai kuota', async () => {
++    const { pj, student, att } = await setup(app);
++    const req = await student.agent
++      .post(`${att}/leave`)
++      .send({ meetingNumber: 2, status: 'izin', reason: 'Acara' });
++    expect(req.status).toBe(201);
++    expect((await student.agent.get(att)).body.mine).toMatchObject({ izin: 0, pending: 1 });
++
++    const verify = `${att}/${req.body.record.id}/verify`;
++    expect((await pj.agent.patch(verify).send({ decision: 'rejected' })).status).toBe(200);
++    expect((await student.agent.get(att)).body.mine).toMatchObject({
++      izin: 0,
++      alpha: 1,
++      pending: 0,
++      absencesUsed: 1,
++      absencesRemaining: 2,
++    });
++    // Keputusan kedua dari halaman yang basi tidak membalik keputusan pertama.
++    expect((await pj.agent.patch(verify).send({ decision: 'approved' })).status).toBe(409);
++    // Ajukan ulang setelah ditolak tetap boleh.
++    expect(
++      (await student.agent.post(`${att}/leave`).send({ meetingNumber: 2, status: 'sakit', reason: 'Surat' }))
++        .status,
++    ).toBe(201);
++  });
++
++  it('pengajuan yang disetujui beserta suratnya dan presensi hadir tidak bisa ditimpa mahasiswa', async () => {
++    const { pj, student, att } = await setup(app);
++    const leave = { meetingNumber: 3, status: 'sakit', reason: 'Demam' };
++    const { record } = (await student.agent.post(`${att}/leave`).send(leave)).body;
++    await student.agent
++      .put(`${att}/${record.id}/proof`)
++      .set('Content-Type', 'application/octet-stream')
++      .set('X-File-Name', 'surat.pdf')
++      .send(FAKE_PDF);
++    await pj.agent.patch(`${att}/${record.id}/verify`).send({ decision: 'approved' });
++    expect((await student.agent.post(`${att}/leave`).send({ ...leave, reason: 'Lain' })).status).toBe(409);
++    expect((await pj.agent.get(`${att}/${record.id}/proof`)).status).toBe(200);
++
++    await pj.agent.put(att).send({ meetingNumber: 4, userId: student.user.id, status: 'hadir' });
++    expect((await student.agent.post(`${att}/leave`).send({ ...leave, meetingNumber: 4 })).status).toBe(409);
++  });
++
++  it('NIM di roster hanya untuk kosma dan wakosma', async () => {
++    const { cls, pj, student, att } = await setup(app);
++    expect((await pj.agent.get(att)).text).not.toContain(student.input.nim);
++    expect((await cls.kosma.agent.get(att)).text).toContain(student.input.nim);
++  });
++
++  it('ujian, libur, dan pengajuan izin memberi tahu orang yang tepat', async () => {
++    const { cls, pj, student, base, att } = await setup(app);
++    const exam = { kind: 'uts', title: 'UTS Teori', examAt: '2099-01-05T01:00:00.000Z', location: 'R301' };
++    const { id } = (await pj.agent.post(`${base}/exams`).send(exam)).body.exam;
++    expect((await titles(student)).filter((t) => t.includes('UTS Teori'))).toHaveLength(1);
++    expect((await titles(pj)).filter((t) => t.includes('UTS Teori'))).toHaveLength(0);
++    await pj.agent.patch(`${base}/exams/${id}`).send({ notes: 'Open book' }); // catatan saja: tidak berisik
++    expect((await titles(student)).filter((t) => t.includes('UTS Teori'))).toHaveLength(1);
++    await pj.agent.patch(`${base}/exams/${id}`).send({ location: 'R302' });
++    expect((await titles(student)).filter((t) => t.startsWith('Perubahan UTS'))).toHaveLength(1);
++
++    await pj.agent
++      .put(`${base}/calendar-overrides`)
++      .send({ date: '2099-01-12', kind: 'holiday', note: 'Dinas' });
++    expect((await titles(student)).some((t) => t.startsWith('Libur'))).toBe(true);
++
++    const req = await student.agent
++      .post(`${att}/leave`)
++      .send({ meetingNumber: 5, status: 'izin', reason: 'x' });
++    for (const u of [pj, cls.kosma])
++      expect((await titles(u)).some((t) => t.includes('mengajukan izin'))).toBe(true);
++    await pj.agent.patch(`${att}/${req.body.record.id}/verify`).send({ decision: 'approved' });
++    expect((await titles(student)).some((t) => t.endsWith('disetujui'))).toBe(true);
++  });
++
++  it('total berkas per kelas dibatasi CLASS_STORAGE_MAX_MB', async () => {
++    const small = createTestApp({ CLASS_STORAGE_MAX_MB: '10' });
++    const { pj, base } = await setup(small);
++    const upload = () =>
++      pj.agent
++        .post(`${base}/materials/file?meetingNumber=1`)
++        .set('Content-Type', 'application/octet-stream')
++        .set('X-File-Name', 'materi.pdf')
++        .send(Buffer.concat([FAKE_PDF, Buffer.alloc(4 * 1024 * 1024, 32)]));
++    expect((await upload()).status).toBe(201);
++    expect((await upload()).status).toBe(201);
++    const res = await upload();
++    expect(res.status).toBe(409);
++    expect(res.body.error.code).toBe('CLASS_STORAGE');
++  });
++});

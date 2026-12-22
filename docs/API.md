@@ -116,7 +116,7 @@ Bukan anggota aktif → 404 di semua endpoint kelas. Hak di bawah kosma/PJ yang 
 | POST | `/api/classes` | NIM terisi | `{ name, university, faculty, studyProgram, term?, description?, joinMode?: 'open'\|'approval' }` → 201. 409 `NIM_REQUIRED` / `CLASS_LIMIT` |
 | POST | `/api/classes/join` | NIM terisi | `{ code }` → `{ status: 'active'\|'pending', classId }`. 404 kode salah, 409 `CLASS_CLOSED` / `CLASS_FULL` / `CLASS_LIMIT` |
 | GET | `/api/classes/:id` | anggota | detail + `courses[]`; `joinCode`, `shareLink`, `shareText`, `pendingCount` hanya untuk kosma |
-| PATCH | `/api/classes/:id` | kosma | kolom di atas + `joinOpen` |
+| PATCH | `/api/classes/:id` | kosma | kolom di atas + `joinOpen`, `semesterEndDate`, `totalMeetings`, `currentMeeting`. Mengirim `currentMeeting` juga mencatat tanggal hari ini (WIB) sebagai `current_meeting_on` (ADR-039) |
 | DELETE | `/api/classes/:id` | kosma | `{ confirmName }` → 204 |
 | POST | `/api/classes/:id/code/regenerate` | kosma | kode lama langsung mati |
 | POST | `/api/classes/:id/leave` | anggota | 204; juga membatalkan permintaan yang menunggu. Kosma → 409 |
@@ -189,7 +189,7 @@ Percakapan milik orang lain → 404. Mode tanpa penyedia → 503 `AI_DISABLED`; 
 | PUT / DELETE | `/api/tasks/:id/guide` | Simpan (`{ body, status, fromAi }`; tugas mandiri selalu `published`) / hapus panduan tugas mandiri |
 | GET / POST / PUT / DELETE | `/api/classes/:id/courses/:courseId/posts/:postId/guide[/generate]` | Sama seperti tugas mandiri, dikelola PJ/kosma (`draft` terlihat PJ/kosma; anggota hanya melihat `published`) |
 
-## Sprint Kelas v2 & Kalender Cerdas (`requireAuth`; ADR-036, migrasi `0006` & `0007`)
+## Sprint Kelas v2 & Kalender Cerdas (`requireAuth`; ADR-036..039, migrasi `0006`..`0008`)
 | Metode | Path | Keterangan |
 |---|---|---|
 | PUT / DELETE | `/api/me/avatar` | Unggah (`application/octet-stream`, JPEG/PNG/WebP maks 2 MB, rate-limited) / hapus foto profil. `PATCH /api/me` menerima `whatsapp` (dinormalisasi ke `62...`) |
@@ -197,11 +197,11 @@ Percakapan milik orang lain → 404. Mode tanpa penyedia → 503 `AI_DISABLED`; 
 | GET / PUT / DELETE | `/api/classes/:id/logo` | Ambil (anggota) / unggah (kosma & wakosma, maks 2 MB) / hapus logo kelas |
 | PATCH | `/api/classes/:id/members/:userId` | `action`: `approve` (kosma/wakosma), `make_kosma`, `make_wakosma`, `remove_wakosma` (khusus kosma). Daftar anggota menyertakan `avatarUrl`, `whatsapp`, `pjCourses` |
 | PATCH | `/api/classes/:id/courses/:courseId/settings` | PJ/kosma/wakosma: `mode` (`offline`/`online`), `meetUrl` (`https://`), `maxAbsences`, `weightUts`/`weightUas`/`weightIndividual`/`weightGroup` (total wajib 100%) |
-| GET / PUT / DELETE | `/api/classes/:id/courses/:courseId/syllabus` | Unduh (anggota) / unggah PDF maks 10 MB / hapus (PJ/kosma/wakosma) |
-| GET / POST / DELETE | `/api/classes/:id/courses/:courseId/materials[/:materialId \| /file]` | Arsip materi per pertemuan 1..N (tautan https atau berkas maks 5 MB) |
-| GET / POST / PATCH / DELETE | `/api/classes/:id/courses/:courseId/exams[/:examId]` | Pengumuman `uts`/`uas`/`quiz` (jadwal opsional + `meetingNumber`, otomatis tampil di kalender) |
-| GET / PUT | `/api/classes/:id/courses/:courseId/student-attendance` | Rekap presensi + sisa kuota absen (anggota hanya melihat miliknya; PJ/kosma/wakosma melihat seluruh roster & mencatat status `hadir`/`izin`/`sakit`/`alpha`) |
-| POST / PUT / GET / PATCH | `/api/classes/:id/courses/:courseId/student-attendance/leave` & `/:recordId/{proof,verify}` | Mahasiswa ajukan `izin`/`sakit` + unggah bukti surat PDF/gambar (selama `pending`); PJ/kosma/wakosma setujui/tolak & unduh bukti |
-| GET / PUT / DELETE | `/api/classes/:id/courses/:courseId/calendar-overrides[/:overrideId]` | Perubahan kalender per tanggal (`holiday`, `uts`, `uas`, `quiz`, `reschedule`) & `predictedLastDate`. `GET /api/calendar` otomatis memprediksi akhir pertemuan sesuai checkpoint & menggeser saat `holiday` |
+| GET / PUT / DELETE | `/api/classes/:id/courses/:courseId/syllabus` | Unduh (anggota) / unggah PDF maks 10 MB / hapus (PJ/kosma/wakosma). Total materi + silabus satu kelas dibatasi `CLASS_STORAGE_MAX_MB` (bawaan 300) → `409 CLASS_STORAGE` (ADR-038) |
+| GET / POST / DELETE | `/api/classes/:id/courses/:courseId/materials[/:materialId \| /file]` | Arsip materi per pertemuan 1..N (tautan https atau berkas maks 5 MB). Unggahan berkas yang membuat total kelas melewati `CLASS_STORAGE_MAX_MB` → `409 CLASS_STORAGE`; tautan tidak dihitung |
+| GET / POST / PATCH / DELETE | `/api/classes/:id/courses/:courseId/exams[/:examId]` | Pengumuman `uts`/`uas`/`quiz` (jadwal opsional + `meetingNumber`, otomatis tampil di kalender). Membuat ujian memberi tahu semua anggota aktif kecuali pelaku; `PATCH` hanya memberi tahu bila waktu, tempat, atau jenisnya berubah |
+| GET / PUT | `/api/classes/:id/courses/:courseId/student-attendance` | Rekap presensi + sisa kuota absen (anggota hanya melihat miliknya; PJ/kosma/wakosma melihat seluruh roster & mencatat status `hadir`/`izin`/`sakit`/`alpha`). Rekap (`mine` dan tiap baris `roster`): `hadir`, `izin`, `sakit`, `alpha` (izin/sakit dihitung setelah disetujui), `pending` (pengajuan yang menunggu), `absencesUsed` = semua ketidakhadiran termasuk yang menunggu/ditolak, `absencesRemaining` (ADR-037). `nim` di `roster` hanya dikirim ke kosma/wakosma |
+| POST / PUT / GET / PATCH | `/api/classes/:id/courses/:courseId/student-attendance/leave` & `/:recordId/{proof,verify}` | Mahasiswa ajukan `izin`/`sakit` + unggah bukti surat PDF/gambar (selama `pending`); PJ/kosma/wakosma setujui/tolak & unduh bukti. `POST …/leave` hanya boleh untuk pertemuan tanpa catatan, pengajuan yang masih `pending`, atau yang tercatat `alpha` (termasuk pengajuan yang ditolak); presensi `hadir`/`izin`/`sakit` yang sudah dipastikan PJ → `409 LEAVE_LOCKED`. `PATCH …/verify` hanya untuk pengajuan `pending`; keputusan yang sudah ada → `409 LEAVE_LOCKED`. Pengajuan memberi tahu PJ/kosma/wakosma; hasilnya memberi tahu mahasiswa |
+| GET / PUT / DELETE | `/api/classes/:id/courses/:courseId/calendar-overrides[/:overrideId]` | Perubahan kalender per tanggal (`holiday`, `uts`, `uas`, `quiz`, `reschedule`) & `predictedLastDate`. `PUT` untuk tanggal hari ini atau sesudahnya memberi tahu semua anggota aktif kecuali pelaku. `GET /api/calendar` otomatis memprediksi akhir pertemuan sesuai checkpoint & menggeser saat `holiday`; event dari override menyertakan `overrideId` dan `overrideKind`. Checkpoint efektif = `currentMeeting` + pertemuan sesudah `current_meeting_on` sampai kemarin (ADR-039) |
 
 

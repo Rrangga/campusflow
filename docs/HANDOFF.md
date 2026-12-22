@@ -11,7 +11,7 @@ Semua task Sprint Kelas (KLS-00 sampai KLS-19), Revisi Lampiran & Panduan AI (RE
 | Hal | Keadaan |
 |---|---|
 | Branch | `kelas` sudah di-merge ke `main` secara lokal (13 Des 2026) |
-| Remote git | Tidak ada. Kode hanya tersimpan di VPS ini |
+| Remote git | `origin` = https://github.com/Rrangga/campusflow (**publik**, lihat AUDIT_REPO §3). Push dilakukan pemilik dari terminalnya |
 | Produksi | Menjalankan kode `kelas`; `/healthz` ok |
 | Migrasi terakhir | `0007_calendar_overrides` |
 | Test | 346 lulus di 33 file, lint, typecheck, dan build bersih |
@@ -32,7 +32,7 @@ Variabel berikut belum ada di `.env` produksi. Langkah mendapatkannya ada di [SE
 | Lupa password | `EMAIL_ENABLED=true`, `SMTP_*`, `MAIL_FROM` | **Aktif** di produksi |
 | Kontak di halaman privasi | `SUPPORT_EMAIL` | Opsional |
 
-Keputusan yang masih milik pemilik: membuat remote git privat.
+Keputusan yang masih milik pemilik: menjadikan remote git privat (saat ini publik) dan tujuan cadangan di luar VPS (AUDIT_REPO §3).
 
 ## Langkah berikutnya, berurutan
 
@@ -45,8 +45,9 @@ Rencana revisi lampiran dokumen tugas dan panduan pengerjaan oleh AI di [REVISI.
 
 ## Belum pernah diuji
 
-- Google, penyedia AI mana pun, dan SMTP yang sungguhan.
-- Groq atau penyedia berformat OpenAI lain. Dokumentasi Groq yang dibaca memakai `max_completion_tokens`, sedangkan penerimaan `max_tokens` dan `stream_options` tidak disebut. Bila gagal, mulai dari `src/modules/ai/providers/openai-compat.ts`.
+- Login Google dan SMTP sudah aktif di produksi, tetapi tidak ada catatan uji manual menyeluruh (SETUP_EKSTERNAL §5) oleh agent; test otomatis hanya memakai tiruan.
+- Groq sudah dipanggil sungguhan lewat `npm run ai:eval -- --mode fast` (20/20 lulus, `docs/ai-eval-last.md`); mode Teliti dan penyedia lain belum.
+- Push notifikasi dari kelas (ujian, libur, izin; audit A-07) baru diuji dengan tiruan.
 - Pratinjau tautan undangan di WhatsApp dan push di HP sungguhan.
 - Safari dan Firefox. Uji browser hanya di Chromium.
 - Lighthouse setelah Sprint Kelas.
