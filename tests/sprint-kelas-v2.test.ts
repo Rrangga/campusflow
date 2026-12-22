@@ -355,5 +355,7 @@ describe('Sprint Kelas v2 (REV-01..07)', () => {
       meetingNumber: 16,
       room: 'Ruang 301',
     });
+    // Nomor pertemuan hanya dari meetingNumber (klien menulis "P16/16"), tidak diulang di `course`.
+    expect(uasEv.course).toBeUndefined();
   });
 });

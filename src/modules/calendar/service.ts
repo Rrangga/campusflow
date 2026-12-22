@@ -310,7 +310,6 @@ export async function monthEvents(
               title: `${EXAM_PREFIX[ov.kind]} · ${course.name}`,
               type: 'exam',
               refId: ov.id,
-              course: num ? `Pertemuan ${num}/${meta.totalMeetings}` : undefined,
               color: course.color,
               room: ov.note ?? firstSlot?.room ?? null,
               classId: course.classId,
@@ -390,7 +389,7 @@ export async function monthEvents(
         title: `${EXAM_PREFIX[ex.kind]} · ${ex.title}`,
         type: 'exam',
         refId: ex.id,
-        course: [c.name, ex.meetingNumber ? `P${ex.meetingNumber}` : null].filter(Boolean).join(' · '),
+        course: c.name, // nomor pertemuan ditulis klien dari meetingNumber (P2/16)
         color: c.color,
         room: ex.location,
         classId: c.classId,
