@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { getDb, type Tx } from '../../db/client.js';
+import { getDb, type DbLike, type Tx } from '../../db/client.js';
 import {
   attendanceConfirmations,
   attendanceReports,
@@ -96,14 +96,9 @@ async function viewOf(reportId: string, userId: string): Promise<AttendanceView>
   return view;
 }
 
-/** Laporan baru dari anggota biasa: minta PJ dan kosma memverifikasi. */
-async function notifyManagers(
-  tx: Tx,
-  course: ClassCourse,
-  report: AttendanceReport,
-  reporter: User,
-): Promise<Notification[]> {
-  const managers = await tx
+/** Yang boleh memverifikasi di mata kuliah ini: kosma, wakosma, dan PJ-nya. */
+export async function courseManagerIds(db: DbLike, course: ClassCourse): Promise<string[]> {
+  const rows = await db
     .selectDistinct({ id: classMembers.userId })
     .from(classMembers)
     .leftJoin(coursePjs, and(eq(coursePjs.userId, classMembers.userId), eq(coursePjs.courseId, course.id)))
@@ -111,15 +106,26 @@ async function notifyManagers(
       and(
         eq(classMembers.classId, course.classId),
         eq(classMembers.status, 'active'),
-        or(eq(classMembers.role, 'kosma'), eq(coursePjs.courseId, course.id)),
+        or(inArray(classMembers.role, ['kosma', 'wakosma']), eq(coursePjs.courseId, course.id)),
       ),
     );
+  return rows.map((r) => r.id);
+}
+
+/** Laporan baru dari anggota biasa: minta PJ, kosma, dan wakosma memverifikasi. */
+async function notifyManagers(
+  tx: Tx,
+  course: ClassCourse,
+  report: AttendanceReport,
+  reporter: User,
+): Promise<Notification[]> {
+  const managers = await courseManagerIds(tx, course);
   return insertNotifications(
     tx,
-    managers.map((m) => ({
-      userId: m.id,
+    managers.map((id) => ({
+      userId: id,
       kind: 'class_attendance' as const,
-      dedupeKey: `class_attendance:report:${report.id}:${m.id}`,
+      dedupeKey: `class_attendance:report:${report.id}:${id}`,
       title: `Ada laporan kehadiran dosen ${course.name}, mohon diverifikasi`,
       body: `${dateText(report)}: dosen ${STATUS_TEXT[report.status]}. Dilaporkan oleh ${reporter.name}.`,
       url: courseUrl(course),
@@ -149,7 +155,7 @@ async function notifyVerified(
   );
 }
 
-const courseUrl = (c: ClassCourse) => `/#matkul?kelas=${c.classId}&id=${c.id}`;
+export const courseUrl = (c: ClassCourse) => `/#matkul?kelas=${c.classId}&id=${c.id}`;
 const dateText = (r: AttendanceReport) => formatDateShort(startOfLocalDate(r.meetingDate));
 
 /**

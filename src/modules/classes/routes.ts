@@ -27,6 +27,7 @@ import {
 import {
   addMaterialFile,
   addMaterialLink,
+  assertClassStorage,
   attachLeaveProof,
   createExam,
   deleteCalendarOverride,
@@ -374,6 +375,7 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
     const { course, canManage } = await requireCourseManager(userId, req.params.id, req.params.courseId);
     const buf = rawBodyBuffer(req, 10);
     if (!isPdfBuffer(buf)) throw new AppError(415, 'UNSUPPORTED_FILE', 'Silabus harus berupa berkas PDF.');
+    await assertClassStorage(course.classId, buf.length, env.CLASS_STORAGE_MAX_MB);
     const updated = await setSyllabus(
       course,
       cleanFileName(headerFileName(req) || 'silabus.pdf', 'pdf'),
@@ -423,6 +425,7 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
         'Jenis berkas materi tidak didukung. Gunakan PDF, DOCX, PPTX, gambar, atau teks.',
       );
     const fileName = cleanFileName(rawName, detected.ext);
+    await assertClassStorage(cls.id, buf.length, env.CLASS_STORAGE_MAX_MB);
     res.status(201).json({
       material: await addMaterialFile(course.id, userId, {
         meetingNumber,
@@ -459,13 +462,18 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
   router.post(`${courseBase}/exams`, async (req, res) => {
     const userId = currentUser(req).id;
     const { course } = await requireCourseManager(userId, req.params.id, req.params.courseId);
-    res.status(201).json({ exam: await createExam(course.id, userId, parseOrThrow(examSchema, req.body)) });
+    res.status(201).json({ exam: await createExam(course, userId, parseOrThrow(examSchema, req.body)) });
   });
 
   router.patch(`${courseBase}/exams/:examId`, async (req, res) => {
     const { course } = await requireCourseManager(currentUser(req).id, req.params.id, req.params.courseId);
     res.json({
-      exam: await updateExam(course.id, req.params.examId, parseOrThrow(updateExamSchema, req.body)),
+      exam: await updateExam(
+        course,
+        currentUser(req).id,
+        req.params.examId,
+        parseOrThrow(updateExamSchema, req.body),
+      ),
     });
   });
 
@@ -481,10 +489,11 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
 
   router.get(stuAtt, async (req, res) => {
     const userId = currentUser(req).id;
-    const { cls, course, canManage } = await requireCourse(userId, req.params.id, req.params.courseId);
+    const access = await requireCourse(userId, req.params.id, req.params.courseId);
+    const { cls } = access;
     const m = req.query.meetingNumber ? Number(req.query.meetingNumber) : cls.currentMeeting;
     const meeting = Number.isInteger(m) && m >= 1 && m <= cls.totalMeetings ? m : cls.currentMeeting;
-    res.json(await getStudentAttendanceSummary(course, cls.id, userId, canManage, meeting));
+    res.json(await getStudentAttendanceSummary(access, userId, meeting));
   });
 
   router.put(stuAtt, async (req, res) => {
@@ -502,7 +511,7 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
     const input = parseOrThrow(leaveRequestSchema, req.body);
     if (input.meetingNumber > cls.totalMeetings)
       throw validationError({ meetingNumber: `Pertemuan maksimal ${cls.totalMeetings}` });
-    res.status(201).json({ record: await submitLeaveRequest(course, userId, input) });
+    res.status(201).json({ record: await submitLeaveRequest(course, currentUser(req), input) });
   });
 
   router.put(`${stuAtt}/:recordId/proof`, limits.attachUpload, raw5Mb, async (req, res) => {
@@ -536,7 +545,7 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
     const userId = currentUser(req).id;
     const { course } = await requireCourseManager(userId, req.params.id, req.params.courseId);
     const { decision } = parseOrThrow(verifyLeaveSchema, req.body);
-    res.json({ record: await verifyLeaveRequest(course.id, userId, req.params.recordId, decision) });
+    res.json({ record: await verifyLeaveRequest(course, userId, req.params.recordId, decision) });
   });
 
   // ---------- Perubahan kalender per tanggal oleh PJ ----------
@@ -553,7 +562,7 @@ export function classesRouter(env: Env, limits: RateLimiters): Router {
     const userId = currentUser(req).id;
     const { course } = await requireCourseManager(userId, req.params.id, req.params.courseId);
     const input = parseOrThrow(calendarOverrideSchema, req.body);
-    res.json({ override: await upsertCalendarOverride(course.id, userId, input) });
+    res.json({ override: await upsertCalendarOverride(course, userId, input) });
   });
 
   router.delete(`${calOv}/:overrideId`, async (req, res) => {

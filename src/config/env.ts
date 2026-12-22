@@ -123,6 +123,7 @@ export const envSchema = z
     CLASS_MAX_PER_USER: int(5, 1, 100),
     CLASS_MAX_OWNED: int(3, 1, 100),
     CLASS_MAX_MEMBERS: int(200, 2, 5000),
+    CLASS_STORAGE_MAX_MB: int(300, 10, 10_000),
     ATTACH_MAX_MB: int(5, 1, 20),
     ATTACH_MAX_PER_TASK: int(3, 1, 10),
     ATTACH_MAX_MB_PER_USER: int(20, 1, 500),
