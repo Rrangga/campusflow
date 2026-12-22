@@ -1,0 +1,1 @@
+ALTER TABLE "classes" ADD COLUMN "current_meeting_on" date;

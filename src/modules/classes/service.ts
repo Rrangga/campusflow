@@ -16,6 +16,7 @@ import {
 } from '../../db/schema.js';
 import { AppError, conflict, notFound, validationError } from '../../lib/errors.js';
 import { requireUuid } from '../../lib/ids.js';
+import { localDateString } from '../../lib/time.js';
 import { deleteAssignments, removeClassTasks, syncClassAssignmentsSafely } from '../assignments/service.js';
 import { insertNotifications, pushInBackground } from '../notifications/notify.js';
 import { isUniqueViolation } from '../auth/service.js';
@@ -159,7 +160,7 @@ export async function createClass(user: User, input: CreateClassInput, limits: L
       await assertClassQuota(tx, user.id, limits);
       const [row] = await tx
         .insert(classes)
-        .values({ ...input, joinCode, createdBy: user.id })
+        .values({ ...input, joinCode, createdBy: user.id, currentMeetingOn: localDateString(new Date()) })
         .returning(classSelect);
       if (!row) throw new Error('gagal membuat kelas');
       await tx.insert(classMembers).values({ classId: row.id, userId: user.id, role: 'kosma' });
@@ -207,6 +208,8 @@ export async function updateClass(cls: Class, patch: UpdateClassInput): Promise<
       'Checkpoint pertemuan melebihi total pertemuan.',
     );
   }
+  // Tanggal checkpoint (WIB) dipakai prediksi Kalender untuk menghitung pertemuan sesudahnya (ADR-039).
+  if (set.currentMeeting !== undefined) set.currentMeetingOn = localDateString(new Date());
   const [row] = await getDb().update(classes).set(set).where(eq(classes.id, cls.id)).returning(classSelect);
   return row ?? cls;
 }

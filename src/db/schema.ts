@@ -408,6 +408,8 @@ export const classes = pgTable('classes', {
   semesterEndDate: date('semester_end_date'),
   totalMeetings: smallint('total_meetings').notNull().default(16),
   currentMeeting: smallint('current_meeting').notNull().default(1),
+  /** Tanggal (WIB) `currentMeeting` terakhir disetel; null = kelas lama, prediksi memakai perilaku lama (ADR-039). */
+  currentMeetingOn: date('current_meeting_on'),
   /** Logo kustom kelas (REV-07). */
   logoMime: varchar('logo_mime', { length: 40 }),
   logoContent: bytea('logo_content'),

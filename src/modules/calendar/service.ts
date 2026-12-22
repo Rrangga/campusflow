@@ -80,33 +80,45 @@ export interface CoursePrediction {
 /**
  * Prediksi tanggal pertemuan yang masih tersisa mulai `today` berdasarkan checkpoint (`currentMeeting`)
  * dan `totalMeetings`, menghormati `semesterEndDate` dan tanggal libur (`holiday`) yang menggeser pertemuan.
+ *
+ * `checkpointOn` = tanggal checkpoint terakhir disetel (ADR-039). Pertemuan sesudahnya sampai kemarin
+ * ikut dihitung, sehingga nomor pertemuan tidak mundur bila kosma lupa menekan "+1". `null` = perilaku lama.
  */
 export function predictCourseMeetings(params: {
   daysOfWeek: number[];
   currentMeeting: number;
+  checkpointOn?: string | null;
   totalMeetings: number;
   semesterEndDate: string | null;
   overrides: Map<string, Pick<CourseCalendarOverride, 'kind' | 'meetingNumber'>>;
   today: string;
 }): CoursePrediction {
-  const { daysOfWeek, currentMeeting, totalMeetings, semesterEndDate, overrides, today } = params;
+  const { daysOfWeek, checkpointOn, totalMeetings, semesterEndDate, overrides, today } = params;
   const futureMeetings = new Map<string, number>();
   const daySet = new Set(daysOfWeek);
-  const remaining = Math.max(0, totalMeetings - currentMeeting);
-  if (remaining === 0 || daySet.size === 0) {
-    return { futureMeetings, predictedLastDate: null };
+  if (daySet.size === 0) return { futureMeetings, predictedLastDate: null };
+  /** Hari berlangsungnya pertemuan: jadwal rutin atau ujian/pengganti, kecuali yang diliburkan. */
+  const isMeetingDay = (d: string) => {
+    const ov = overrides.get(d);
+    if (ov?.kind === 'holiday') return false;
+    return daySet.has(isoWeekday(d)) || ov !== undefined;
+  };
+  let currentMeeting = params.currentMeeting;
+  if (checkpointOn && checkpointOn < today) {
+    for (let d = addDays(checkpointOn, 1); d < today && currentMeeting < totalMeetings; d = addDays(d, 1)) {
+      if (semesterEndDate && d > semesterEndDate) break;
+      if (isMeetingDay(d)) currentMeeting++;
+    }
   }
+  const remaining = Math.max(0, totalMeetings - currentMeeting);
+  if (remaining === 0) return { futureMeetings, predictedLastDate: null };
   let assigned = 0;
   let lastDate: string | null = null;
   const limit = addDays(today, 365);
   for (let d = today; d <= limit && assigned < remaining; d = addDays(d, 1)) {
     if (semesterEndDate && d > semesterEndDate) break;
+    if (!isMeetingDay(d)) continue;
     const ov = overrides.get(d);
-    if (ov?.kind === 'holiday') continue;
-    const isRegular = daySet.has(isoWeekday(d));
-    const isExtra =
-      ov?.kind === 'reschedule' || ov?.kind === 'uts' || ov?.kind === 'uas' || ov?.kind === 'quiz';
-    if (!isRegular && !isExtra) continue;
     assigned++;
     const num = ov?.meetingNumber ?? currentMeeting + assigned;
     futureMeetings.set(d, num);
@@ -144,6 +156,7 @@ export async function monthEvents(
         semesterEndDate: classes.semesterEndDate,
         totalMeetings: classes.totalMeetings,
         currentMeeting: classes.currentMeeting,
+        currentMeetingOn: classes.currentMeetingOn,
       })
       .from(classMembers)
       .innerJoin(classes, eq(classes.id, classMembers.classId))
@@ -249,6 +262,7 @@ export async function monthEvents(
       const pred = predictCourseMeetings({
         daysOfWeek: courseMeetings.map((x) => x.dayOfWeek),
         currentMeeting: meta.currentMeeting,
+        checkpointOn: meta.currentMeetingOn,
         totalMeetings: meta.totalMeetings,
         semesterEndDate: meta.semesterEndDate,
         overrides: ovMap,

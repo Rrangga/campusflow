@@ -688,7 +688,7 @@ const toOverrideView = (o: CourseCalendarOverride): CalendarOverrideView => ({
 });
 
 export async function listCalendarOverrides(
-  cls: Pick<Class, 'currentMeeting' | 'totalMeetings' | 'semesterEndDate'>,
+  cls: Pick<Class, 'currentMeeting' | 'currentMeetingOn' | 'totalMeetings' | 'semesterEndDate'>,
   courseId: string,
   tz: string,
 ): Promise<{ overrides: CalendarOverrideView[]; predictedLastDate: string | null }> {
@@ -706,6 +706,7 @@ export async function listCalendarOverrides(
   const pred = predictCourseMeetings({
     daysOfWeek: slots.map((s) => s.dayOfWeek),
     currentMeeting: cls.currentMeeting,
+    checkpointOn: cls.currentMeetingOn,
     totalMeetings: cls.totalMeetings,
     semesterEndDate: cls.semesterEndDate,
     overrides: new Map(rows.map((r) => [r.date, r])),
