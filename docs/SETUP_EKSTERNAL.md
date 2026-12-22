@@ -15,16 +15,16 @@ Biaya: gratis.
    - **App name**: CampusFlow
    - **User support email** dan **Developer contact email**: email kamu
    - **Logo**: kosongkan dulu. Logo baru ditampilkan setelah aplikasi lolos verifikasi Google
-   - **App home page**: `https://campusflow.reezakim.my.id`
-   - **Privacy policy**: `https://campusflow.reezakim.my.id/privasi`
-   - **Terms of service**: `https://campusflow.reezakim.my.id/ketentuan`
-   - **Authorized domains**: `reezakim.my.id` (domain utama, bukan subdomain)
+   - **App home page**: `https://campusflow.sangkat.web.id`
+   - **Privacy policy**: `https://campusflow.sangkat.web.id/privasi`
+   - **Terms of service**: `https://campusflow.sangkat.web.id/ketentuan`
+   - **Authorized domains**: `sangkat.web.id` (domain utama, bukan subdomain)
    - **Audience / User type**: **External**
 3. **Scopes**: hanya `openid`, `email`, `profile`. Jangan tambah scope lain. Dengan scope dasar ini biasanya tidak perlu proses verifikasi aplikasi yang panjang, tetapi cek notifikasi di console kalau ada permintaan tambahan.
 4. **Publishing status**: ubah dari *Testing* menjadi **In production**. Jika dibiarkan *Testing*, hanya maksimal 100 test user yang bisa masuk dan loginnya kedaluwarsa tiap 7 hari. Ini jebakan paling umum.
 5. **Clients → Create client → Web application**. Isi:
    - **Authorized redirect URIs** (harus persis sama, termasuk `https` dan tanpa garis miring di akhir):
-     - `https://campusflow.reezakim.my.id/api/auth/google/callback`
+     - `https://campusflow.sangkat.web.id/api/auth/google/callback`
      - `http://localhost:3000/api/auth/google/callback` (untuk uji lokal)
    - **Authorized JavaScript origins** boleh dikosongkan karena aplikasi memakai alur redirect, bukan skrip Google.
 6. Salin **Client ID** dan **Client secret** ke `.env`:
@@ -134,12 +134,12 @@ Email dipakai **hanya untuk "Lupa password"** (`src/modules/auth/reset.ts`). Pen
 | `SMTP_PORT` | tidak | Default `587` (STARTTLS). `465` = TLS langsung. Tidak ada variabel `SMTP_SECURE`: mode ditentukan dari port |
 | `SMTP_USER` | tidak | Kosong = tanpa login. Bila diisi, TLS diwajibkan (`requireTLS`) |
 | `SMTP_PASS` | bila `SMTP_USER` ada | Password SMTP / App Password / API key |
-| `MAIL_FROM` | ya | Mis. `"CampusFlow <noreply@reezakim.my.id>"`. Domainnya harus domain yang diizinkan penyedia |
+| `MAIL_FROM` | ya | Mis. `"CampusFlow <noreply@sangkat.web.id>"`. Domainnya harus domain yang diizinkan penyedia |
 | `SUPPORT_EMAIL` | tidak | Kontak di halaman privasi, terpisah dari SMTP |
 
 Uji tanpa menyentuh database: `node scripts/test-email.mjs --verify` (cek login saja) lalu `node scripts/test-email.mjs alamatmu@gmail.com` (kirim email uji). Skrip membaca `.env` dan tidak mencetak password. Setelah lulus: `docker compose up -d app`, lalu coba "Lupa password" dengan akun sungguhan.
 
-### Record DNS untuk relay eksternal (domain `reezakim.my.id`)
+### Record DNS untuk relay eksternal (domain `sangkat.web.id`)
 
 Nilai pastinya diberikan dashboard penyedia; yang di bawah polanya. Di Cloudflare, set semua record email ke **DNS only** (awan abu-abu), bukan Proxied.
 
@@ -147,7 +147,7 @@ Nilai pastinya diberikan dashboard penyedia; yang di bawah polanya. Di Cloudflar
 |---|---|---|---|
 | TXT | `@` | `v=spf1 include:<spf-penyedia> ~all` | Satu record SPF per domain; bila sudah ada, gabungkan `include:`-nya. Contoh `<spf-penyedia>`: `spf.brevo.com`, `amazonses.com`, `_spf.resend.com` |
 | CNAME / TXT | `<selector>._domainkey` | dari penyedia | DKIM. Penyedia memberi 1–3 record; salin persis |
-| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:emailmu@reezakim.my.id; adkim=r; aspf=r` | Mulai `p=none` (hanya memantau). Setelah 2–4 minggu bersih, naikkan ke `p=quarantine` |
+| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:emailmu@sangkat.web.id; adkim=r; aspf=r` | Mulai `p=none` (hanya memantau). Setelah 2–4 minggu bersih, naikkan ke `p=quarantine` |
 | MX | `@` | (jangan diubah) | Hanya perlu bila ingin menerima email di domain itu; mengirim tidak butuh MX baru |
 
 Beberapa penyedia juga meminta record `return-path`/bounce (CNAME, mis. `bounce` atau `send`) dan TXT verifikasi domain. Pasang juga. Verifikasi dengan tombol "Verify" di dashboard penyedia, lalu kirim email uji ke Gmail dan cek "Show original": SPF, DKIM, DMARC harus `PASS`.

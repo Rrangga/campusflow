@@ -4,7 +4,7 @@ Aturan kerja dan perintah ada di [AGENTS.md](../AGENTS.md); baca itu dulu. Dokum
 
 ## Ringkasnya
 
-Semua task Sprint Kelas (KLS-00 sampai KLS-19), Revisi Lampiran & Panduan AI (REV-01..08), Sprint Kelas v2 (Wakosma, Profil Avatar/WA, Cropper 1:1, Semester/Checkpoint, Mode Online/GMeet, Materi, Silabus/Ujian, Presensi/Izin, Logo), dan Kalender Cerdas sudah selesai dan berjalan di https://campusflow.reezakim.my.id. **Login Google, AI mode Cepat (Groq gratis), dan email SMTP lupa password semuanya sudah aktif di produksi.**
+Semua task Sprint Kelas (KLS-00 sampai KLS-19), Revisi Lampiran & Panduan AI (REV-01..08), Sprint Kelas v2 (Wakosma, Profil Avatar/WA, Cropper 1:1, Semester/Checkpoint, Mode Online/GMeet, Materi, Silabus/Ujian, Presensi/Izin, Logo), dan Kalender Cerdas sudah selesai dan berjalan di https://campusflow.sangkat.web.id. **Login Google, AI mode Cepat (Groq gratis), dan email SMTP lupa password semuanya sudah aktif di produksi.**
 
 ## Keadaan saat ini
 

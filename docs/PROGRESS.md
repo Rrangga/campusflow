@@ -465,3 +465,8 @@ Titik awal: `npm test` 215/215 lulus, CSS 37.259 B.
 - **Belum diuji**: push sungguhan untuk pemberitahuan kelas baru (A-07), Safari/Firefox, beban banyak pengguna.
 - **Domain**: pemilik memilih `campusflow.sangkat.web.id`. Zona `sangkat.web.id` sudah di Cloudflare tetapi belum ada record/Public Hostname `campusflow`, jadi `APP_ORIGIN` produksi belum diganti (situs lama tetap jalan). Setelah hostname aktif: ganti `APP_ORIGIN`, `docker compose up -d app`, perbarui AGENTS/HANDOFF/SETUP_EKSTERNAL, dan tambahkan redirect URI Google.
 - **Keputusan pemilik** (AUDIT_REPO §3, tidak dikerjakan): repo GitHub publik; cadangan hanya di VPS dan arsipnya berisi `.env` tanpa enkripsi.
+
+## 22 Des 2026 — Ganti domain produksi ke `campusflow.sangkat.web.id`
+- Pemilik menambahkan Public Hostname tunnel dan redirect URI Google. `APP_ORIGIN` di `.env` produksi diganti (cadangan `.env.bak-*`), lalu `docker compose up -d app`.
+- Diverifikasi: `/healthz` ok, `GET /api/auth/google/start` mengirim `redirect_uri=https://campusflow.sangkat.web.id/api/auth/google/callback` dan Google menerimanya (halaman pilih akun, bukan `redirect_uri_mismatch`), smoke produksi 86 cek lulus. Login Google sampai selesai belum dicoba dengan akun sungguhan.
+- Domain lama `campusflow.reezakim.my.id` tidak lagi menjawab. Referensi domain di `AGENTS.md`, `docs/HANDOFF.md`, `docs/SETUP_EKSTERNAL.md` diperbarui.
