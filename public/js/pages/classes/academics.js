@@ -226,8 +226,8 @@ export function mountCourseAcademics(container, { basePath, cls, course, tz, onC
   let loading = true;
 
   async function load() {
-    loading = true;
-    draw();
+    loading = !att; // muat ulang setelah aksi tidak mengosongkan layar
+    if (loading) draw();
     try {
       const [mRes, eRes, aRes, cRes] = await Promise.all([
         get(`${basePath}/materials`),
@@ -314,7 +314,7 @@ export function mountCourseAcademics(container, { basePath, cls, course, tz, onC
     if (!att) return '';
     const mine = att.mine;
     const can = course.canManage;
-    const myBar = `<div class="row wrap small"><span class="pill t-safe">Hadir ${mine.hadir}</span><span class="pill t-info">Izin ${mine.izin}</span><span class="pill t-today">Sakit ${mine.sakit}</span><span class="pill t-over">Alpha ${mine.alpha}</span><span class="text-2">Sisa kuota absen: <b>${mine.absencesRemaining}</b>/${mine.maxAbsences}</span></div>`;
+    const myBar = `<div class="row wrap small"><span class="pill t-safe">Hadir ${mine.hadir}</span><span class="pill t-info">Izin ${mine.izin}</span><span class="pill t-today">Sakit ${mine.sakit}</span><span class="pill t-over">Alpha ${mine.alpha}</span>${mine.pending ? `<span class="pill t-done">Menunggu ${mine.pending}</span>` : ''}<span class="text-2">Sisa kuota absen: <b>${mine.absencesRemaining}</b>/${mine.maxAbsences}</span></div>`;
     const myRows = mine.records.length
       ? `<div class="stack-xs">${mine.records
           .map(
@@ -343,10 +343,10 @@ export function mountCourseAcademics(container, { basePath, cls, course, tz, onC
           const btns = ['hadir', 'izin', 'sakit', 'alpha']
             .map(
               (st) =>
-                `<button type="button" class="att-btn${cur === st ? ' active' : ''}" data-att-set="${st}" data-att-user="${esc(r.userId)}">${st[0].toUpperCase()}</button>`,
+                `<button type="button" class="att-btn" aria-pressed="${cur === st}" aria-label="${esc(`${ATT_LABEL[st]}: ${r.name}`)}" data-att-set="${st}" data-att-user="${esc(r.userId)}">${st[0].toUpperCase()}</button>`,
             )
             .join('');
-          return `<div class="doc-item row wrap"><div class="grow"><b>${esc(r.name)}</b><p class="small text-2">H:${r.hadir} I:${r.izin} S:${r.sakit} A:${r.alpha} · Sisa absen: <b>${r.absencesRemaining}</b></p></div><div class="row">${btns}</div></div>`;
+          return `<div class="doc-item row wrap"><div class="grow att-who"><b>${esc(r.name)}</b><p class="small text-2">H:${r.hadir} I:${r.izin} S:${r.sakit} A:${r.alpha} · Sisa absen: <b>${r.absencesRemaining}</b></p></div><div class="row">${btns}</div></div>`;
         })
         .join('');
       pjSection = `<div class="stack-sm doc-panel">${pendingHTML}<div class="row wrap"><b class="grow small">Rekap & input presensi anggota</b><select class="mat-select" data-att-meeting aria-label="Pilih pertemuan presensi">${mOpts}</select></div><div class="stack-xs">${rosterRows}</div></div>`;

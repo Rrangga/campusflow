@@ -6,6 +6,7 @@ import { emptyHTML, errorHTML, loadingHTML } from '../ui/feedback.js';
 import { icon } from '../ui/icon.js';
 import { openMenu } from '../ui/menu.js';
 import { closeModal, openModal } from '../ui/overlay.js';
+import { schedItem } from '../ui/sched-row.js';
 import { $, addDays, courseUrl, dateKey, emit, esc, formatClock, on, shortDateKey, toast } from '../utils.js';
 import { openCalendarOverrideForm } from './classes/academics.js';
 import { openTaskDetail } from './tasks.js';
@@ -70,40 +71,44 @@ function drawGrid() {
   $('#calendarGrid').innerHTML = html;
 }
 
+/** Pill dan tombol "Atur" untuk pertemuan kelas. Ujian dari daftar evaluasi diubah di halaman mata kuliah. */
+function courseSide(e) {
+  const [tone, label] =
+    e.status === 'holiday'
+      ? ['t-done', 'Libur']
+      : e.type === 'exam'
+        ? ['t-accent', 'Evaluasi']
+        : ['t-info', 'Kelas'];
+  const pill = `<span class="pill ${tone}">${label}</span>`;
+  if (!e.canManage || !e.courseId || (e.type === 'exam' && !e.overrideId)) return pill;
+  return `${pill}<button type="button" class="btn ghost sm" data-cal-ov-class="${esc(e.classId)}" data-cal-ov-course="${esc(e.courseId)}" data-cal-ov-date="${esc(e.date)}" data-cal-ov-id="${esc(e.overrideId ?? '')}" data-cal-ov-kind="${esc(e.overrideKind ?? 'holiday')}" data-cal-ov-m="${esc(e.meetingNumber ?? '')}" data-cal-ov-note="${esc(e.note ?? '')}" aria-label="${esc(`Atur ${e.title}, ${shortDateKey(e.date)}`)}">Atur</button>`;
+}
+
 function eventRow(e) {
-  const time =
-    e.type === 'class' && e.time
-      ? `${esc(formatClock(e.time))}${e.endTime ? `<small>${esc(formatClock(e.endTime))}</small>` : ''}`
-      : e.time
-        ? esc(formatClock(e.time))
-        : '<small>Sepanjang hari</small>';
   const pTag =
     e.meetingNumber && e.totalMeetings
-      ? e.meetingNumber === e.totalMeetings
-        ? `P${e.meetingNumber}/${e.totalMeetings} (Terakhir)`
-        : `P${e.meetingNumber}/${e.totalMeetings}`
+      ? `P${e.meetingNumber}/${e.totalMeetings}${e.meetingNumber === e.totalMeetings ? ' (Terakhir)' : ''}`
       : null;
-  const meta = [TYPE_LABEL[e.type], pTag, e.course, e.room].filter(Boolean).join(' · ');
-  const body = `<span class="sched-time">${time}</span><span class="sched-bar"></span><span><span class="sched-name">${esc(e.title)}</span><span class="sched-meta">${esc(meta)}</span></span>`;
   const k = kind(e);
-  if (k === 'deadline')
-    return `<button type="button" class="sched ev k-deadline" data-open-task="${esc(e.refId)}">${body}${e.status === 'done' ? '<span class="pill t-done">Selesai</span>' : icon('chevron-right', 'i-sm')}</button>`;
-  if (k === 'agenda' && !e.classId)
-    return `<div class="sched ev k-agenda">${body}<button type="button" class="icon-btn" data-agenda-menu="${esc(e.refId)}" aria-label="${esc(`Opsi agenda ${e.title}`)}">${icon('ellipsis')}</button></div>`;
-  const ovBtn =
-    e.canManage && e.classId && e.courseId
-      ? `<button type="button" class="btn ghost sm" data-cal-ov-class="${esc(e.classId)}" data-cal-ov-course="${esc(e.courseId)}" data-cal-ov-date="${esc(e.date)}" data-cal-ov-id="${esc(e.overrideId ?? '')}" data-cal-ov-kind="${esc(e.status === 'holiday' ? 'holiday' : e.status === 'reschedule' ? 'reschedule' : e.type === 'exam' ? 'uas' : 'holiday')}" data-cal-ov-m="${esc(e.meetingNumber ?? '')}" data-cal-ov-note="${esc(e.note ?? '')}">Atur</button>`
-      : '';
-  if (e.classId) {
-    const pillHTML =
-      e.status === 'holiday'
-        ? '<span class="pill t-done">Libur</span>'
-        : e.type === 'exam'
-          ? '<span class="pill t-accent">Evaluasi</span>'
-          : '<span class="pill t-info">Kelas</span>';
-    return `<div class="sched ev k-${k}" data-color="${esc(e.color ?? '')}"><a class="row grow" href="${esc(courseUrl(e.classId, e.courseId))}">${body}</a>${pillHTML}${ovBtn}</div>`;
-  }
-  return `<div class="sched ev k-class" data-color="${esc(e.color)}">${body}<span></span></div>`;
+  const row = {
+    start: e.time ? formatClock(e.time) : '',
+    end: e.type === 'class' && e.time && e.endTime ? formatClock(e.endTime) : '',
+    title: e.title,
+    meta: [TYPE_LABEL[e.type], pTag, e.course, e.room].filter(Boolean).join(' · '),
+    cls: `ev k-${k}`,
+  };
+  if (k === 'deadline') {
+    row.attrs = `data-open-task="${esc(e.refId)}"`;
+    row.trail =
+      e.status === 'done' ? '<span class="pill t-done">Selesai</span>' : icon('chevron-right', 'i-sm');
+  } else if (e.classId) {
+    row.color = e.color;
+    row.href = courseUrl(e.classId, e.courseId);
+    row.side = courseSide(e);
+  } else if (k === 'agenda')
+    row.side = `<button type="button" class="icon-btn" data-agenda-menu="${esc(e.refId)}" aria-label="${esc(`Opsi agenda ${e.title}`)}">${icon('ellipsis')}</button>`;
+  else row.color = e.color;
+  return schedItem(row);
 }
 
 function renderDay() {
@@ -113,7 +118,7 @@ function renderDay() {
   const box = $('#dayEvents');
   box.innerHTML = ev.length
     ? ev.map(eventRow).join('')
-    : emptyHTML('Hari ini kosong', 'Tidak ada kuliah, agenda, atau deadline di tanggal ini.');
+    : emptyHTML('Tidak ada acara', 'Tidak ada kuliah, agenda, atau deadline di tanggal ini.');
   box.querySelectorAll('[data-color]').forEach((el) => el.style.setProperty('--c', el.dataset.color));
 }
 

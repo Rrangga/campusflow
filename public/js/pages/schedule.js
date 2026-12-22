@@ -37,6 +37,28 @@ export async function loadSchedule() {
   return schedule;
 }
 
+/** Kelas yang jamnya bentrok dibagi menjadi lajur berdampingan: Map(id → [lajur, jumlah lajur]). */
+export function assignLanes(list) {
+  const out = new Map();
+  let group = [];
+  let ends = []; // menit selesai per lajur
+  const flush = () => {
+    for (const [id, lane] of group) out.set(id, [lane, ends.length]);
+    group = [];
+    ends = [];
+  };
+  for (const c of [...list].sort(byStart)) {
+    const start = minutes(c.startTime);
+    if (ends.length && start >= Math.max(...ends)) flush();
+    let lane = ends.findIndex((e) => e <= start);
+    if (lane < 0) lane = ends.length;
+    ends[lane] = minutes(c.endTime);
+    group.push([c.id, lane]);
+  }
+  flush();
+  return out;
+}
+
 /** Desktop: kolom per hari dengan sumbu jam 07.00–18.00 (melebar bila ada kelas di luar itu). */
 function weekHTML(days) {
   const from = Math.min(7, ...schedule.map((c) => Math.floor(minutes(c.startTime) / 60)));
@@ -49,19 +71,23 @@ function weekHTML(days) {
   const axis = hours.map((h) => `<span>${String(h).padStart(2, '0')}.00</span>`).join('');
   const cols = days
     .map((d) => {
-      const blocks = schedule
-        .filter((c) => c.dayOfWeek === d)
+      const list = schedule.filter((c) => c.dayOfWeek === d);
+      const lanes = assignLanes(list);
+      const blocks = list
         .sort(byStart)
         .map((c) => {
           const top = ((minutes(c.startTime) - from * 60) / 60) * HOUR_PX;
           const h = ((minutes(c.endTime) - minutes(c.startTime)) / 60) * HOUR_PX;
           const where = [c.room, classTag(c)].filter(Boolean).join(' · ');
+          const [lane, of] = lanes.get(c.id);
+          const time = `${formatClock(c.startTime)}–${formatClock(c.endTime)}`;
+          const size = h < 52 ? ' is-short' : h < 84 ? ' is-mid' : '';
           const shared = c.source === 'class';
           const el = shared ? 'a' : 'button';
           const attrs = shared
             ? `href="${esc(courseUrl(c.classId, c.courseId))}"`
             : `type="button" data-edit-class="${esc(c.id)}"`;
-          return `<${el} ${attrs} class="wk-block" data-color="${esc(c.color)}" data-top="${top}" data-h="${h}"><b>${esc(c.course)}</b><span>${esc(formatClock(c.startTime))}–${esc(formatClock(c.endTime))}</span>${where ? `<span>${esc(where)}</span>` : ''}</${el}>`;
+          return `<${el} ${attrs} class="wk-block${size}" title="${esc([c.course, time, where].filter(Boolean).join(' · '))}" data-lane="${lane}" data-of="${of}" data-color="${esc(c.color)}" data-top="${top}" data-h="${h}"><b>${esc(c.course)}</b><span>${esc(time)}</span>${where ? `<span>${esc(where)}</span>` : ''}</${el}>`;
         })
         .join('');
       return `<div class="wk-col${d === t ? ' is-today' : ''}" role="group" aria-label="${DAYS[d - 1]}">${blocks}</div>`;
@@ -73,7 +99,7 @@ function weekHTML(days) {
 /** Mobile: chip hari + daftar baris jadwal. */
 function dayHTML() {
   const list = schedule.filter((c) => c.dayOfWeek === day).sort(byStart);
-  return `<div class="card flush wk-list">${
+  return `<div class="card flush wk-list sched-list">${
     list.length
       ? list.map((c) => schedRow(c, true)).join('')
       : emptyHTML(`Tidak ada kuliah hari ${DAYS[day - 1]}`, 'Pilih hari lain atau tambah jadwal.')
@@ -111,6 +137,9 @@ function draw() {
   box.querySelectorAll('.wk-block').forEach((b) => {
     b.style.top = `${b.dataset.top}px`;
     b.style.height = `${b.dataset.h}px`;
+    const w = 100 / Number(b.dataset.of);
+    b.style.left = `calc(${w * Number(b.dataset.lane)}% + 3px)`;
+    b.style.width = `calc(${w}% - 6px)`;
   });
   applyColors(box);
 }

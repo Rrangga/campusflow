@@ -4,6 +4,7 @@ import { emptyHTML, errorHTML, loadingHTML, actionBtn } from '/js/ui/feedback.js
 import { icon } from '/js/ui/icon.js';
 import { openMenu } from '/js/ui/menu.js';
 import { initModals, openModal } from '/js/ui/overlay.js';
+import { schedItem } from '/js/ui/sched-row.js';
 import { taskRow } from '/js/ui/task-row.js';
 import { $, toast } from '/js/utils.js';
 
@@ -113,10 +114,11 @@ $('#tasksAdmin').innerHTML = SAMPLES.map((t) =>
   taskRow({ ...t, assignment: { courseName: 'Basis Data' } }),
 ).join('');
 
-const sched = (state, tone, label, cls = '') =>
-  `<div class="sched ${cls}"><span class="sched-time">08.00<small>09.40</small></span><span class="sched-bar"></span><span><span class="sched-name">Basis Data</span><span class="sched-meta">Gedung B · R.301 · Bu Rina</span></span><span class="pill ${tone}">${label}</span></div>`;
+const SCHED = { start: '08.00', end: '09.40', title: 'Basis Data', meta: 'Gedung B · R.301 · Bu Rina' };
+const sched = (tone, label, cls = '') =>
+  schedItem({ ...SCHED, cls, trail: `<span class="pill ${tone}">${label}</span>` });
 $('#sched').innerHTML =
-  `<div class="card flush dev-pad">${sched('now', 't-safe', 'Berlangsung', 'is-now')}${sched('next', 't-info', 'Berikutnya')}${sched('done', 't-done', 'Selesai')}</div>`;
+  `<div class="card flush dev-pad sched-list">${sched('t-safe', 'Berlangsung', 'is-now')}${sched('t-info', 'Berikutnya')}${sched('t-done', 'Selesai')}${schedItem({ ...SCHED, title: 'Pendidikan Pancasila dan Kewarganegaraan', href: '#', side: '<span class="pill t-info">Kelas</span><button type="button" class="btn ghost sm">Atur</button>' })}</div>`;
 const notif = (unread) =>
   `<button type="button" class="notif${unread ? ' unread' : ''}"><span><b>Laporan routing dikumpulkan malam ini</b><span>Jaringan Komputer · Batas pukul 23.59.</span><small>2 jam lalu</small></span></button>`;
 $('#notifs').innerHTML = `<div class="card dev-pad">${notif(true)}${notif(false)}</div>`;

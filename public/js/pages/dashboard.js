@@ -2,6 +2,7 @@ import { get } from '../api.js';
 import { state } from '../state.js';
 import { navigate } from '../router.js';
 import { actionBtn, emptyHTML, errorHTML, loadingHTML } from '../ui/feedback.js';
+import { schedItem } from '../ui/sched-row.js';
 import { taskRow } from '../ui/task-row.js';
 import {
   $,
@@ -42,14 +43,17 @@ export const classTag = (c) =>
 export function schedRow(c, editable = false) {
   const tag = CLASS_TAG[c.state];
   const meta = [c.room, classTag(c), c.lecturer].filter(Boolean).join(' · ');
-  const shared = c.source === 'class';
-  const el = shared ? 'a' : editable ? 'button' : 'div';
-  const attrs = shared
-    ? ` href="${esc(courseUrl(c.classId, c.courseId))}"`
-    : editable
-      ? ` type="button" data-edit-class="${esc(c.id)}"`
-      : '';
-  return `<${el}${attrs} class="sched${c.state === 'ongoing' ? ' is-now' : ''}" data-color="${esc(c.color)}"><span class="sched-time">${esc(formatClock(c.startTime))}<small>${esc(formatClock(c.endTime))}</small></span><span class="sched-bar"></span><span><span class="sched-name">${esc(c.course)}</span>${meta ? `<span class="sched-meta">${esc(meta)}</span>` : ''}</span>${tag ? `<span class="pill ${tag[1]}">${tag[0]}</span>` : '<span></span>'}</${el}>`;
+  return schedItem({
+    start: formatClock(c.startTime),
+    end: formatClock(c.endTime),
+    title: c.course,
+    meta,
+    cls: c.state === 'ongoing' ? 'is-now' : '',
+    color: c.color,
+    href: c.source === 'class' ? courseUrl(c.classId, c.courseId) : '',
+    attrs: editable ? `data-edit-class="${esc(c.id)}"` : '',
+    trail: tag ? `<span class="pill ${tag[1]}">${tag[0]}</span>` : '',
+  });
 }
 
 /** Warna kelas lewat CSSOM (CSP melarang style inline). */

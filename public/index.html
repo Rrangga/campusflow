@@ -139,13 +139,13 @@
         <div class="page-head"><div><p class="display" id="greeting">Selamat datang</p><p id="todayDate"></p></div><button type="button" class="btn primary desk-only" data-add-task><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#plus"/></svg><span>Tambah tugas</span></button></div>
         <div class="dash">
           <div class="dash-col">
-            <section id="dFocus" aria-labelledby="focusHeading"><div class="sec-head"><h2 id="focusHeading"><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=2#star4"/></svg>Fokus hari ini</h2><a class="btn ghost sm" href="#tasks">Lihat semua</a></div><div id="focusList"></div></section>
-            <section id="dWeek" aria-labelledby="weekHeading"><div class="sec-head"><h2 id="weekHeading">Deadline minggu ini</h2></div><div id="weekList"></div></section>
+            <section id="dFocus" aria-labelledby="focusHeading"><div class="sec-head"><h2 id="focusHeading"><svg class="i i-sm" aria-hidden="true"><use href="/icons/sprite.svg?v=2#star4"/></svg>Fokus hari ini</h2><a class="btn ghost sm" href="#tasks">Lihat semua</a></div><div id="focusList" class="task-list"></div></section>
+            <section id="dWeek" aria-labelledby="weekHeading"><div class="sec-head"><h2 id="weekHeading">Deadline minggu ini</h2></div><div id="weekList" class="task-list"></div></section>
             <div id="dashboardBanners" class="stack"></div>
           </div>
           <div class="dash-col">
             <section id="dStats" class="card" aria-labelledby="statsHeading"><h2 id="statsHeading" class="sr-only">Ringkasan tugas</h2><div id="statsBody"></div></section>
-            <section id="dSched" aria-labelledby="schedHeading"><div class="sec-head"><h2 id="schedHeading">Jadwal hari ini</h2><a class="btn ghost sm" href="#schedule">Lihat jadwal</a></div><div id="todayClasses" class="card flush"></div></section>
+            <section id="dSched" aria-labelledby="schedHeading"><div class="sec-head"><h2 id="schedHeading">Jadwal hari ini</h2><a class="btn ghost sm" href="#schedule">Lihat jadwal</a></div><div id="todayClasses" class="card flush sched-list"></div></section>
             <div id="dClass"></div>
           </div>
         </div>
@@ -176,7 +176,7 @@
           <button type="button" class="btn primary desk-only" data-add-task><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#plus"/></svg><span>Tambah tugas</span></button>
         </div>
         <div class="seg fit" role="group" aria-label="Filter tugas" id="taskFilters"><button type="button" data-filter="active" aria-pressed="true">Aktif <span class="count" id="cnt-active"></span></button><button type="button" data-filter="overdue" aria-pressed="false">Terlambat <span class="count" id="cnt-overdue"></span></button><button type="button" data-filter="done" aria-pressed="false">Selesai <span class="count" id="cnt-done"></span></button><button type="button" data-filter="all" aria-pressed="false">Semua <span class="count" id="cnt-all"></span></button></div>
-        <div id="allTasks" aria-live="polite"></div>
+        <div id="allTasks" class="task-list" aria-live="polite"></div>
       </section>
 
       <section id="page-calendar" class="page">
@@ -184,15 +184,15 @@
         <div class="page-head"><div class="row cal-nav"><button type="button" id="prevMonth" class="icon-btn" aria-label="Bulan sebelumnya"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#chevron-left"/></svg></button><h2 id="monthLabel" aria-live="polite"></h2><button type="button" id="nextMonth" class="icon-btn" aria-label="Bulan berikutnya"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#chevron-right"/></svg></button><button type="button" id="todayMonth" class="btn ghost sm">Hari ini</button></div><button type="button" id="addAgendaBtn" class="btn primary"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#plus"/></svg><span>Tambah agenda</span></button></div>
         <div class="cols cal-cols">
           <div><div class="cal-grid" id="calendarGrid"></div><p class="cal-legend small"><span class="k-deadline">Deadline</span><span class="k-class">Kuliah</span><span class="k-agenda">Agenda</span></p></div>
-          <aside aria-labelledby="dayPanelTitle"><div class="sec-head"><h2 id="dayPanelTitle">Hari ini</h2></div><div id="dayEvents" class="card flush ev-list" aria-live="polite"></div>
-            <div class="sec-head section"><h2>Agenda mendatang</h2></div><div id="agendaList" class="card flush ev-list"></div></aside>
+          <aside aria-labelledby="dayPanelTitle"><div class="sec-head"><h2 id="dayPanelTitle">Hari ini</h2></div><div id="dayEvents" class="card flush ev-list sched-list" aria-live="polite"></div>
+            <div class="sec-head section"><h2>Agenda mendatang</h2></div><div id="agendaList" class="card flush ev-list sched-list"></div></aside>
         </div>
       </section>
 
       <section id="page-schedule" class="page">
         <nav class="seg mob-only cal-switch" aria-label="Kalender atau jadwal"><a href="#calendar">Kalender</a><a href="#schedule" aria-current="page">Jadwal</a></nav>
         <div class="page-head"><p class="text-2" id="scheduleInfo"></p><button type="button" id="addClassBtn" class="btn primary"><svg class="i" aria-hidden="true"><use href="/icons/sprite.svg?v=2#plus"/></svg><span>Tambah jadwal</span></button></div>
-        <div class="choices mob-only day-chips" id="dayChips" role="group" aria-label="Pilih hari"></div>
+        <div class="day-chips" id="dayChips" role="group" aria-label="Pilih hari"></div>
         <div id="weekGrid"></div>
       </section>
 

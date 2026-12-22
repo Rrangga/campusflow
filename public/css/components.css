@@ -114,16 +114,27 @@ input.switch:checked::after{transform:translateX(12px);background:var(--accent)}
 .task-side .icon-btn{color:var(--meta)}
 .task.is-focus{background:var(--surface-2)}
 .task-why{display:block;font-size:12px;color:var(--text-2)}
-@media (max-width:833px){.task{align-items:start}.task-side{display:grid;grid-template-columns:auto 44px;justify-items:end;align-items:center;gap:0;padding-top:var(--s1)}.task-side .pill{grid-column:1}.task-side .dot{grid-column:1;margin:var(--s2) var(--s2) 0 0}.task-side>.icon-btn{grid-column:2;grid-row:1/span 2;align-self:start;margin-top:-10px}}
+.prio{display:inline-flex;align-items:center;gap:6px;min-width:58px;font-size:12px;color:var(--text-2)}
+/* Pembungkus daftar tugas wajib punya class .task-list (container query) */
+.task-list{container-type:inline-size}
+@container (max-width:599px){.task{grid-template-columns:44px auto minmax(0,1fr) 44px;align-items:start;row-gap:2px}.task-body{grid-column:2/4}.task-side{display:contents}.task-side .pill{grid-area:2/2}.task-side .prio{grid-area:2/3;align-self:center}.task-side>.icon-btn{grid-area:1/4}}
 /* Baris jadwal */
-.sched{display:grid;grid-template-columns:52px 3px minmax(0,1fr) auto;align-items:center;column-gap:var(--s3);padding:var(--s3) var(--s2);border-radius:var(--r)}
+.sched-list{container-type:inline-size}
+.sched{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);padding:var(--s2);border-radius:var(--r)}
 .sched+.sched{margin-top:2px}
 .sched.is-now{background:var(--surface-2)}
+.sched-main{flex:1 1 240px;min-width:0;display:grid;grid-template-columns:52px 3px minmax(0,1fr);grid-auto-flow:column;align-items:center;column-gap:var(--s3);min-height:var(--tap);color:inherit;text-align:left;text-decoration:none}
+:is(a,button).sched-main{border-radius:6px}
+.sched:has(:is(a,button).sched-main:hover){background:var(--rose)}
 .sched-time{display:flex;flex-direction:column;font-size:13px;font-weight:600;line-height:1.4}
 .sched-time small{font-weight:400;color:var(--meta-strong)}
 .sched-bar{align-self:stretch;width:3px;border-radius:2px;background:var(--c,var(--info))}
-.sched-name{font-weight:500}
+.sched-text{min-width:0;overflow-wrap:anywhere}
+.sched-name{display:block;font-weight:500;line-height:1.4}
 .sched-meta{display:block;font-size:13px;color:var(--meta-strong)}
+.sched-side{flex:none;display:flex;align-items:center;gap:var(--s2);margin-left:auto}
+.sched-side .pill,.sched-main .pill{flex:none}
+@container (max-width:400px){.sched-main:has(+.sched-side>:nth-child(2)){flex-basis:100%}.sched-side:has(>:nth-child(2)){margin-left:79px}}
 /* Notifikasi */
 .notif{display:grid;grid-template-columns:8px 1fr;gap:var(--s3);width:100%;padding:var(--s3) var(--s4);text-align:left;border-radius:var(--r);background:var(--surface)}
 .notif.unread{background:var(--surface-2)}
@@ -180,7 +191,7 @@ input.switch:checked::after{transform:translateX(12px);background:var(--accent)}
 .menu{position:fixed;z-index:70;width:220px;padding:var(--s1);background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-overlay)}
 .menu button{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:var(--tap);padding:0 var(--s3);border-radius:6px;font-size:14px;text-align:left}
 .menu button:hover,.menu button:focus-visible{background:var(--rose);outline:0}
-.menu .danger{color:var(--danger)}
+.menu .danger{color:var(--late)}
 .menu .i{color:var(--meta)}
 .menu .danger .i{color:inherit}
 /* Modal, drawer, sheet */

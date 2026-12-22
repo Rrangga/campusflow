@@ -57,6 +57,7 @@ export interface CalendarEvent {
   note?: string | null;
   canManage?: boolean;
   overrideId?: string | null;
+  overrideKind?: CourseCalendarOverride['kind'];
 }
 
 const TYPE_ORDER: Record<CalendarEventType, number> = {
@@ -281,6 +282,7 @@ export async function monthEvents(
               note: ov.note,
               canManage,
               overrideId: ov.id,
+              overrideKind: ov.kind,
             });
             continue;
           }
@@ -304,6 +306,7 @@ export async function monthEvents(
               note: ov.note,
               canManage,
               overrideId: ov.id,
+              overrideKind: ov.kind,
             });
             continue;
           }
@@ -326,6 +329,7 @@ export async function monthEvents(
               note: ov.note,
               canManage,
               overrideId: ov.id,
+              overrideKind: ov.kind,
             });
             continue;
           }

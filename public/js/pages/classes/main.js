@@ -80,7 +80,7 @@ function semesterCard(c) {
   const stepBtns = isAdmin(c.role)
     ? `<div class="row wrap">${c.currentMeeting > 1 ? `<button type="button" class="btn ghost sm" data-step-meeting="-1">-1 Pertemuan</button>` : ''}${c.currentMeeting < c.totalMeetings ? `<button type="button" class="btn secondary sm" data-step-meeting="1">Pertemuan berikutnya (+1)</button>` : ''}<button type="button" class="btn ghost sm" data-class-edit>Atur semester</button></div>`
     : '';
-  return `<section class="card stack-sm"><div class="row wrap"><h2 class="grow">Progres semester</h2><span class="pill t-accent">${esc(`Pertemuan ke-${c.currentMeeting ?? 1} dari ${c.totalMeetings ?? 16}`)}</span></div><p class="small text-2">${esc(`${pct}% perjalanan semester${end}`)}</p><div class="sem-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span data-sem-pct="${pct}"></span></div>${stepBtns}</section>`;
+  return `<section class="card stack-sm"><div class="row wrap"><h2 class="grow">Progres semester</h2><span class="pill t-accent">${esc(`Pertemuan ke-${c.currentMeeting ?? 1} dari ${c.totalMeetings ?? 16}`)}</span></div><p class="small text-2">${esc(`${pct}% perjalanan semester${end}`)}</p><div class="sem-bar" role="progressbar" aria-label="Progres semester" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span data-sem-pct="${pct}"></span></div>${stepBtns}</section>`;
 }
 
 function infoTab(c) {
